@@ -51,7 +51,7 @@ export function DataStatusModal({
       data-testid="status-modal"
     >
       <div className="anim-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <div ref={dialogRef} tabIndex={-1} className="anim-sheet relative flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-t-2xl border border-line bg-bgsoft outline-none sm:max-h-[88vh] sm:rounded-2xl">
+      <div ref={dialogRef} tabIndex={-1} className="anim-sheet relative flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-none border border-line2 bg-bgsoft outline-none sm:max-h-[88vh]">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
             {rec.ok ? (
@@ -67,7 +67,7 @@ export function DataStatusModal({
               onClick={onRefresh}
               disabled={refreshing}
               data-testid="refresh-data"
-              className="hit-expand inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink disabled:opacity-55"
+              className="hit-expand inline-flex h-8 items-center gap-1.5 rounded-none border border-line px-3 text-[12px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink disabled:opacity-55"
             >
               <RefreshCw className={cx('h-3.5 w-3.5', refreshing && 'animate-spin')} />
               {refreshing ? '刷新中…' : '刷新数据'}
@@ -76,7 +76,7 @@ export function DataStatusModal({
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-panel2 hover:text-ink"
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-none text-muted transition hover:bg-panel2 hover:text-ink"
               aria-label="关闭"
             >
               <X className="h-4 w-4" />
@@ -87,12 +87,12 @@ export function DataStatusModal({
         <div className="scroll-thin flex-1 space-y-4 overflow-y-auto px-4 py-4 text-[12.5px]">
           {/* 更新时间 */}
           <section className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl border border-line bg-panel px-3 py-2.5">
+            <div className="rounded-none border border-line bg-panel px-3 py-2.5">
               <div className="text-[10.5px] font-semibold tracking-wide text-muted">数据快照</div>
               <div className="num mt-0.5 text-[13px] font-bold text-ink">{fmtBeijing(snap.generatedAtBeijing)}</div>
               <div className="num text-[10.5px] text-muted">北京时间 · {fmtUtc(snap.generatedAtUtc)}</div>
             </div>
-            <div className="rounded-xl border border-line bg-panel px-3 py-2.5">
+            <div className="rounded-none border border-line bg-panel px-3 py-2.5">
               <div className="text-[10.5px] font-semibold tracking-wide text-muted">官方榜最近更新</div>
               <div className="mt-0.5 text-[13px] font-bold text-ink">
                 {updated ? `${updated.nameZh || updated.nameEn}结束后` : '—'}
@@ -104,7 +104,7 @@ export function DataStatusModal({
           </section>
 
           {/* 白话口径 */}
-          <section className="rounded-xl border border-line bg-panel px-3.5 py-3 leading-relaxed text-ink2">
+          <section className="rounded-none border border-line bg-panel px-3.5 py-3 leading-relaxed text-ink2">
             <h3 className="mb-1.5 text-[12.5px] font-bold text-ink">两种口径，一句话看懂</h3>
             <p><span className="font-semibold text-ink">正式</span>＝官网最新世界排名：下一站开打前，不提前扣两年前同站分，也不加本站保底。</p>
             <p className="mt-1"><span className="font-semibold text-ink">预览</span>＝把下一站按「打完之后」先算好：提前扣掉两年前同站分，并计入本站资格赛保底 / 已得，所以德国大师赛开打前一个月就能看到变化。</p>
@@ -131,7 +131,7 @@ export function DataStatusModal({
                 const g = rec.groups[k]
                 const bad = g.mismatchCount > 0
                 return (
-                  <div key={k} className={cx('rounded-xl border px-2.5 py-2', bad ? 'border-danger/40 bg-danger/[0.05]' : 'border-line bg-panel')}>
+                  <div key={k} className={cx('rounded-none border px-2.5 py-2', bad ? 'border-danger/40 bg-danger/[0.05]' : 'border-line bg-panel')}>
                     <div className="text-[10.5px] font-semibold text-muted">{k === 'top20' ? 'Top 20' : k === 'top64' ? 'Top 64' : '全部球员'}</div>
                     <div className={cx('num mt-0.5 text-[14px] font-bold', bad ? 'text-danger' : 'text-ink')}>
                       {g.ok}/{g.checked}
@@ -141,7 +141,7 @@ export function DataStatusModal({
                 )
               })}
             </div>
-            <div className="mt-2 rounded-xl border border-line bg-panel px-3 py-2 text-[11.5px] leading-relaxed text-ink2">
+            <div className="mt-2 rounded-none border border-line bg-panel px-3 py-2 text-[11.5px] leading-relaxed text-ink2">
               对账公式：实时 − 后续待扣 + 已锁定保底 ＝ 赛季末底盘，逐人校验、容差 £0。
               <span className="text-muted"> 含积分重置 {resetCount} 人、特例覆盖 {overrideCount} 条；完整自检项见下方。</span>
             </div>
@@ -149,7 +149,7 @@ export function DataStatusModal({
             {rec.mismatches.length > 0 && (
               <ul className="mt-2 space-y-1.5">
                 {rec.mismatches.map((m) => (
-                  <li key={m.playerId} className="rounded-lg border border-danger/40 bg-danger/[0.05] px-3 py-2">
+                  <li key={m.playerId} className="rounded-none border border-danger/40 bg-danger/[0.05] px-3 py-2">
                     <div className="font-bold text-ink">#{m.provisionalRank} {m.nameZh || m.name}</div>
                     <div className="num mt-0.5 text-[11px] text-ink2">
                       差异 {m.diff > 0 ? '+' : ''}£{m.diff.toLocaleString('en-US')} · 涉及站点：{m.defendingSites.length ? m.defendingSites.map((s) => s.eventSlug).join('、') : '无'}
@@ -159,7 +159,7 @@ export function DataStatusModal({
               </ul>
             )}
 
-            <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
+            <details className="mt-2 rounded-none border border-line bg-panel px-3 py-2">
               <summary className="flex cursor-pointer list-none items-center justify-between text-[11.5px] font-semibold text-ink2">
                 <span>全部自检项（{rec.checks.length}）</span>
                 <span className="text-muted">展开</span>
@@ -189,7 +189,7 @@ export function DataStatusModal({
           </section>
 
           {/* 工程细节（渐进披露） */}
-          <details className="rounded-xl border border-line bg-panel px-3 py-2">
+          <details className="rounded-none border border-line bg-panel px-3 py-2">
             <summary className="flex cursor-pointer list-none items-center justify-between text-[11.5px] font-semibold text-ink2">
               <span>数据来源与抓取记录（{meta.dataSource.docs.length} 个页面）</span>
               <span className="text-muted">展开</span>
@@ -199,7 +199,7 @@ export function DataStatusModal({
                 数据来源：{meta.dataSource.name}（{meta.dataSource.buildMode === 'live' ? '实时抓取' : '离线夹具'}，低频 ≥{meta.dataSource.lowFrequency?.minIntervalSeconds ?? 2}s，非商业个人项目）。
                 实时榜 template=35；赛季末底盘 template=42；单赛季榜 template=43；官方榜 template=31。完整榜单仅供展示，排名以 WST 官方公布为准。
               </p>
-              <div className="scroll-thin overflow-x-auto rounded-lg border border-line">
+              <div className="scroll-thin overflow-x-auto rounded-none border border-line">
                 <table className="tbl w-full min-w-[500px] text-[10.5px]">
                   <thead>
                     <tr>

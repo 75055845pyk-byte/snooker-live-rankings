@@ -12,7 +12,7 @@ import type {
 } from '../types'
 import { cx, fmtBeijingShort, fmtMonthDayZh, fmtMoney } from '../lib/format'
 import { Flag } from './ui'
-import { TrianglePattern } from './Brand'
+import { RackTrianglesSvg } from './Brand'
 
 function refName(p: TriplePlayerRef | null | undefined): string {
   if (!p) return '待定'
@@ -428,7 +428,7 @@ function HonourCard({ h, onOpenPlayer }: { h: InvitationalHonour; onOpenPlayer?:
 
 function ClStageCard({ st }: { st: ChampionshipLeagueStage }) {
   return (
-    <div className="rounded-xl border border-line bg-panel px-3 py-2" data-testid={`cl-stage-${st.id}`}>
+    <div className="rounded-none border border-line bg-panel px-3 py-2" data-testid={`cl-stage-${st.id}`}>
       <div className="flex items-center justify-between gap-1.5">
         <span className="truncate text-[12px] font-semibold text-ink">{st.stageZh || st.nameZh}</span>
         <StatusPill status={st.status} />
@@ -469,70 +469,110 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
         </div>
       )}
 
-      {/* 焦点头卡 — 与赛程首页同款台呢墨绿 Hero */}
-      <section className="felt-hero px-4 py-5 sm:px-7 sm:py-6" data-testid="majors-focus">
-        <TrianglePattern className="pointer-events-none absolute -right-6 top-0 h-full w-[360px] text-[#e6c678] opacity-[0.08]" />
-        <div className="relative max-w-3xl space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e6c678]/50 bg-[#e6c678]/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#f6dc93]">
-              <i className="ball-dot is-major !h-1.5 !w-1.5" aria-hidden="true" />
-              不计排名积分
-            </span>
-            <span className="felt-hero-kicker">
-              {tc.seasonLabel || data.season.label} · Triple Crown
-            </span>
-            <span className="num ml-auto text-[10.5px] text-[#c7d4cc]">
-              更新 {data.builtAtUtc ? new Date(data.builtAtUtc).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' }) : '—'}
-            </span>
-          </div>
-          <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-[#f8f5ec] sm:text-[40px]">
-            2027 大师赛
-          </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#d6dfd9]">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#f8f5ec]">
-              <CalendarDays className="h-3.5 w-3.5 text-[#e6c678]" />
-              {masters?.datesLabel || '2027-01-10 ~ 01-17'}
-            </span>
-            {masters?.venue && <span>{masters.venue}{masters.city ? `，${masters.city}` : ''}</span>}
-            {masters?.prizePool && <span className="num text-[#f8f5ec]">总奖金 {fmtMoney(masters.prizePool)}</span>}
-            {masters?.prizeWinner && <span className="num font-semibold text-[#f6dc93]">冠军 {fmtMoney(masters.prizeWinner)}</span>}
-          </div>
-          <div className="space-y-1 pt-1 text-[12.5px] leading-relaxed text-[#dbe4de]">
-            <p>
-              <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
-              16 强签表已就位：首轮 8 场静候开杆{qfTbd > 0 ? `，1/4 决赛起全部待定（${qfTbd} 场待定）` : ''}。
-              {masters?.status && (
-                <span className="ml-1.5 inline-flex align-middle rounded-full border border-[#f6f3ea]/28 bg-white/10 px-2 py-px text-[10px] font-semibold text-[#f6f3ea]">
-                  {masters.status === 'completed' ? '已完赛' : masters.status === 'in_progress' ? '进行中' : '未开赛'}
+      {/* 焦点头卡 — 收藏级实体球票美学（仅用于三大赛 2027 大师赛主卡） */}
+      <section className="masters-ticket" data-testid="majors-focus" aria-label="2027 伦敦大师赛纪念球票">
+        <span className="masters-ticket-notch-l hidden sm:block" aria-hidden="true" />
+        <span className="masters-ticket-notch-r hidden sm:block" aria-hidden="true" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_270px]">
+          {/* 主票面 */}
+          <div className="relative space-y-2.5 px-5 py-5 sm:px-7 sm:py-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 border border-[#0c4630]/35 bg-[#0c4630] px-2.5 py-0.5 text-[10.5px] font-bold text-white">
+                <i className="ball-dot is-major !h-1.5 !w-1.5" aria-hidden="true" />
+                不计排名积分
+              </span>
+              <span className="font-display text-[11.5px] font-bold uppercase tracking-[0.2em] text-gold">
+                {tc.seasonLabel || data.season.label} · TRIPLE CROWN SERIES
+              </span>
+              <span className="num ml-auto text-[10.5px] opacity-70">
+                更新 {data.builtAtUtc ? new Date(data.builtAtUtc).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' }) : '—'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h1 className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.025em] sm:text-[42px]">
+                2027 大师赛
+              </h1>
+              <span className="font-display text-[13px] font-bold uppercase tracking-[0.16em] opacity-75">
+                ALEXANDRA PALACE · LONDON
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-current/15 py-2 text-[12.5px]">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <CalendarDays className="h-3.5 w-3.5 text-gold" />
+                {masters?.datesLabel || '2027-01-10 ~ 01-17'}
+              </span>
+              {masters?.venue && (
+                <span className="opacity-85">
+                  {masters.venue}
+                  {masters.city ? `，${masters.city}` : ''}
                 </span>
               )}
-            </p>
-            {oneAway.length > 0 && (
+              {masters?.prizePool && <span className="num font-semibold">总奖金 {fmtMoney(masters.prizePool)}</span>}
+              {masters?.prizeWinner && <span className="num font-bold text-gold">冠军 {fmtMoney(masters.prizeWinner)}</span>}
+            </div>
+
+            <div className="space-y-1.5 text-[12.5px] leading-relaxed">
               <p>
                 <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
-                听牌悬念：
-                {oneAway.map((p, i) => (
-                  <span key={p.pid}>
-                    {i > 0 && '、'}
-                    <span className="font-semibold text-[#f8f5ec]">{p.nameZh || p.nameEn}</span>
-                    <span className="text-[#c7d4cc]">（缺{missingLabel(p.missing)}）</span>
+                16 强签表已就位：首轮 8 场静候开杆{qfTbd > 0 ? `，1/4 决赛起全部待定（${qfTbd} 场待定）` : ''}。
+                {masters?.status && (
+                  <span className="ml-2 inline-flex align-middle border border-current/25 px-2 py-px text-[10px] font-bold">
+                    {masters.status === 'completed' ? '已完赛' : masters.status === 'in_progress' ? '进行中' : '未开赛'}
                   </span>
-                ))}
-                —— 谁先补上最后一块拼图？
+                )}
               </p>
-            )}
-            {uk?.status === 'completed' && uk.winner && (
-              <p>
-                <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
-                英锦赛已落幕：<span className="font-semibold text-[#f8f5ec]">{refName(uk.winner)}</span>
-                {uk.score ? ` ${uk.score} ` : ' '}
-                <span className="font-semibold text-[#f8f5ec]">{refName(uk.runnerUp)}</span>；世界冠军 {world?.defendingChampion ? refName(world.defendingChampion) : '—'} 静待克鲁斯堡。
-              </p>
-            )}
+              {oneAway.length > 0 && (
+                <p>
+                  <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
+                  听牌悬念：
+                  {oneAway.map((p, i) => (
+                    <span key={p.pid} className="inline-block whitespace-nowrap">
+                      {i > 0 && '、'}
+                      <span className="font-bold">{p.nameZh || p.nameEn}</span>
+                      <span className="opacity-75">（缺{missingLabel(p.missing)}）</span>
+                    </span>
+                  ))}
+                  —— 谁先补上最后一块拼图？
+                </p>
+              )}
+              {uk?.status === 'completed' && uk.winner && (
+                <p>
+                  <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
+                  英锦赛已落幕：<span className="font-bold">{refName(uk.winner)}</span>
+                  {uk.score ? ` ${uk.score} ` : ' '}
+                  <span className="font-bold">{refName(uk.runnerUp)}</span>；世界冠军 {world?.defendingChampion ? refName(world.defendingChampion) : '—'} 静待克鲁斯堡。
+                </p>
+              )}
+            </div>
+
+            <p className="text-[11px] opacity-70" data-testid="inv-disclaimer">
+              {data.disclaimerZh || '邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。'}
+            </p>
           </div>
-          <p className="text-[11px] text-[#b9c9bf]" data-testid="inv-disclaimer">
-            {data.disclaimerZh || '邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。'}
-          </p>
+
+          {/* 副券（虚线齿孔 + 印章 + 15 红球 SVG + 条形码） */}
+          <div className="masters-ticket-stub flex flex-row items-center justify-between gap-4 px-5 py-4 lg:flex-col lg:items-start lg:justify-between lg:px-6 lg:py-6">
+            <div className="space-y-2">
+              <div className="font-display text-[10.5px] font-bold uppercase tracking-[0.2em] opacity-70">
+                OFFICIAL STUB · NO. 0016
+              </div>
+              <div className="masters-ticket-stamp">MASTERS · BO11</div>
+              <div className="num font-display text-[24px] font-extrabold leading-none tracking-[0.04em] lg:text-[28px]">
+                JAN 10–17
+              </div>
+            </div>
+
+            <div className="flex flex-col items-end gap-2 lg:w-full lg:items-start">
+              <RackTrianglesSvg className="masters-ticket-rack h-11 w-12" />
+              <div className="masters-barcode" aria-hidden="true" />
+              <div className="num font-mono text-[10px] tracking-[0.14em] opacity-70">
+                WST-TC-2027-LDN
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -555,7 +595,7 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
         </div>
         <div className="px-3 pb-3 pt-2.5 sm:px-4">
           {rounds.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line px-3.5 py-6 text-center text-[12.5px] text-muted">
+            <div className="rounded-none border border-dashed border-line px-3.5 py-6 text-center text-[12.5px] text-muted">
               大师赛签表暂未解析到数据。
             </div>
           ) : (

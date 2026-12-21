@@ -5,7 +5,7 @@ import { cx, fmtCompact, fmtMoney, fmtSignedMoney, playerName } from '../lib/for
 import { modeDefendingTotal } from '../lib/simulate'
 import { NextStopStrip } from './CurrentEventBanner'
 import { OneYearView } from './OneYearView'
-import { EmptyState, Flag } from './ui'
+import { EmptyState, Flag, TelemetryBar } from './ui'
 
 type Sub = 'world' | 'oneyear'
 
@@ -72,7 +72,7 @@ function WorldList({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="mt-2 rounded-full border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                className="mt-2 rounded-none border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
               >
                 重置筛选与搜索
               </button>
@@ -150,6 +150,7 @@ function WorldList({
                 {defTotal <= 0 && transition && <span> · 开打后 {fmtMoney(p.liveTotal)}</span>}
                 <span className="rank-floor-extra"> · 底盘 {fmtMoney(p.floorTotal)}</span>
               </span>
+              <TelemetryBar floor={p.floorTotal} defending={defTotal} compact className="ml-auto mt-1 w-[92px] sm:w-[132px]" />
             </span>
           </button>
         )
@@ -240,7 +241,7 @@ export function RankingsView({
                 type="button"
                 onClick={onFollowAuto}
                 data-testid="mode-follow"
-                className="rounded-full px-1.5 py-1 text-[11.5px] font-semibold text-muted transition hover:text-brandtext"
+                className="px-1.5 py-1 text-[11.5px] font-semibold text-muted transition hover:text-brandtext"
                 title="清除手动选择，跟随当前窗口自动切换"
               >
                 跟随自动
@@ -284,7 +285,7 @@ export function RankingsView({
           <span>
             搜索「<span className="font-semibold text-ink">{q}</span>」：{sub === 'world' ? players.length : oneYearPlayers.length} 人
           </span>
-          <button type="button" onClick={onClearQuery} className="rounded-full border border-line px-2 py-0.5 text-[10.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
+          <button type="button" onClick={onClearQuery} className="border border-line px-2 py-0.5 text-[10.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
             清除
           </button>
         </div>

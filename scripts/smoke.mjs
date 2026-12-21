@@ -155,25 +155,25 @@ try {
   await page.waitForTimeout(260)
   const rows = page.locator('[data-testid="rankings-list"] .rank-row')
 
-  // ---- topbar: unified 4 tabs (赛程 first) + default landing 赛程 + focus strip
-  const navLabels = (await page.locator('nav[aria-label="视图切换"] button').allInnerTexts()).map((s) => s.trim())
+  // ---- topbar: unified 4 tabs (01 赛程 first) + default landing 赛程 + focus band
+  const navLabels = (await page.locator('nav[aria-label="视图切换"] button').allInnerTexts()).map((s) => norm(s))
   check(
-    'desktop topbar has 4 primary tabs in order 赛程 / 榜单 / 待扣 / 三大赛 and lands on 赛程 by default',
-    navLabels.join('|') === '赛程|榜单|待扣|三大赛' &&
+    'desktop topbar has 4 primary tabs in order 01 赛程 / 02 榜单 / 03 待扣 / 04 三大赛 and lands on 赛程 by default',
+    navLabels.join('|') === '01 赛程|02 榜单|03 待扣|04 三大赛' &&
       (await page.locator('[data-testid="nav-schedule"]').getAttribute('data-active')) === 'true' &&
       (await page.locator('[data-testid="schedule-view"]').isVisible()) &&
       (await page.locator('[data-testid="rankings-list"]').count()) === 0,
     navLabels.join('|'),
   )
-  // ---- schedule v2: compact 2-line focus strip (≤120px) + 近期对阵 core + merged CL series
+  // ---- Swiss 7:5 hero + 近期对阵秩序表 + merged CL series
   const focusBox = await page.locator('[data-testid="schedule-focus"]').boundingBox()
   const focusText = norm(await page.locator('[data-testid="schedule-focus"]').innerText())
   check(
-    `赛程 Hero card is editorial & compact (≤195px): nearest focus 冠军联赛第 1 组 今日开赛 + 看榜单 / ${focusSimLabel} (精确目标站，非 推演本站)`,
-    !!focusBox && focusBox.height <= 195 && focusText.includes('冠军联赛（邀请赛版）') && focusText.includes('第 1 组') &&
+    `赛程 Hero band (7:5 Swiss grid, ≤360px): nearest focus 冠军联赛第 1 组 今日开赛 + 查看世界排名 / ${focusSimLabel}`,
+    !!focusBox && focusBox.height <= 360 && focusText.includes('冠军联赛（邀请赛版）') && focusText.includes('第 1 组') &&
       focusText.includes('今日开赛') && !focusText.includes('进行中') &&
       focusText.includes('2026年12月21日–22日') && focusText.includes('Mattioli Arena') && focusText.includes('Leicester') &&
-      (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('看榜单') &&
+      (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('查看世界排名') &&
       norm(await page.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
       focusSimLabel === `推演${whatIfTarget.shortZh}` && !focusText.includes('推演本站') &&
       (await page.locator('[data-testid="schedule-simulate"]').getAttribute('title')).includes(whatIfTarget.shortZh) &&
@@ -187,8 +187,8 @@ try {
   const firstTimeHeadText = norm(await page.locator('[data-testid="match-time-head"]').first().innerText())
   const firstMatchBox = await matchRows.first().boundingBox()
   check(
-    `近期对阵 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} compact cards grouped by date/stage + time slot`,
-    matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 50 && firstMatchBox.height <= 68 &&
+    `近期对阵秩序表 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} rows grouped by date/stage + time rail`,
+    matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 36 && firstMatchBox.height <= 72 &&
       firstGroupHeadText.includes('今日') && firstGroupHeadText.includes('冠军联赛 · 第 1 组 · A 组 · BO5') &&
       firstTimeHeadText.includes('19:00') && firstMatchText.includes('威尔逊') && firstMatchText.includes('VS') && firstMatchText.includes('穆迪') &&
       (await page.locator('[data-testid="match-odds"]').count()) === 0 && oddsDoc.matches.length === 0,
@@ -319,7 +319,7 @@ try {
   const headText = norm(await page.locator('header').innerText())
   check(
     'topbar right side is lightweight: status pill + search icon + 推演 + theme toggle',
-    headText.includes('斯诺克排名') &&
+    headText.includes('斯诺克秩序册') &&
       (await page.locator('[data-testid="status-pill"]').isVisible()) &&
       (await page.locator('[data-testid="status-pill"]').innerText()).trim() === (meta.reconciliation.ok ? '已校' : '待核') &&
       (await page.locator('[data-testid="status-pill"]').getAttribute('data-state')) === (meta.reconciliation.ok ? 'ok' : 'warn') &&
@@ -1363,9 +1363,9 @@ try {
     JSON.stringify(iosMeta),
   )
   check(
-    'default light editorial theme tokens: ivory paper #F5F1E8, white card #FFFEFB, theme-color #F5F1E8, safe-top #0F4C35',
-    iosMeta.theme === 'light' && iosMeta.bodyBg === 'rgb(245, 241, 232)' && iosMeta.panelBg === 'rgb(255, 254, 251)' &&
-      iosMeta.themeColor === '#F5F1E8' && iosMeta.safeBg === 'rgb(15, 76, 53)',
+    'default light swiss theme tokens: cotton paper #F2EDE2, white card #FFFEFB, theme-color #F2EDE2, safe-top #0C4630',
+    iosMeta.theme === 'light' && iosMeta.bodyBg === 'rgb(242, 237, 226)' && iosMeta.panelBg === 'rgb(255, 254, 251)' &&
+      iosMeta.themeColor === '#F2EDE2' && iosMeta.safeBg === 'rgb(12, 70, 48)',
     JSON.stringify(iosMeta),
   )
   await page.getByRole('button', { name: '切换深浅色主题' }).click()
@@ -1381,9 +1381,9 @@ try {
     }
   })
   check(
-    'toggled dark editorial theme tokens: charcoal bg #0F1311, panel #161C19, theme-color #0F1311, safe-top matches bg',
-    darkInfo.theme === 'dark' && darkInfo.bodyBg === 'rgb(15, 19, 17)' && darkInfo.panelBg === 'rgb(22, 28, 25)' &&
-      darkInfo.themeColor === '#0F1311' && darkInfo.safeBg === 'rgb(15, 19, 17)',
+    'toggled dark studio theme tokens: arena black #050807, panel #0E1311, theme-color #050807, safe-top matches bg',
+    darkInfo.theme === 'dark' && darkInfo.bodyBg === 'rgb(5, 8, 7)' && darkInfo.panelBg === 'rgb(14, 19, 17)' &&
+      darkInfo.themeColor === '#050807' && darkInfo.safeBg === 'rgb(5, 8, 7)',
     JSON.stringify(darkInfo),
   )
   await page.getByRole('button', { name: '切换深浅色主题' }).click()
@@ -1445,8 +1445,8 @@ try {
   const mFocusBox = await m.locator('[data-testid="schedule-focus"]').boundingBox()
   const mFocus = norm(await m.locator('[data-testid="schedule-focus"]').innerText())
   check(
-    `mobile 赛程 first screen: felt Hero card (≤180px) for 冠军联赛第 1 组 今日开赛 with 看榜单 / ${focusSimLabel}, no overflow`,
-    !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 180 && mFocusBox.y + mFocusBox.height <= 788 &&
+    `mobile 赛程 first screen: 7:5 poster Hero (≤440px) for 冠军联赛第 1 组 今日开赛 with 查看世界排名 / ${focusSimLabel}, no overflow`,
+    !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 440 && mFocusBox.y + mFocusBox.height <= 788 &&
       mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes('今日开赛') &&
       !mFocus.includes('Mat...') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
@@ -1467,8 +1467,8 @@ try {
     return { total: rowsEls.length, visible: vis.length, rowH: rowsEls[0]?.getBoundingClientRect().height || 0, over: document.documentElement.scrollWidth > window.innerWidth }
   })
   check(
-    `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures fully visible (target >= 5, card ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
-    mMatchesFirst.total === 8 && mMatchesFirst.visible >= 5 && mMatchesFirst.rowH >= 50 && mMatchesFirst.rowH <= 68 && !mMatchesFirst.over,
+    `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures below the 7:5 Hero (target >= 2, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
+    mMatchesFirst.total === 8 && mMatchesFirst.visible >= 2 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
     JSON.stringify(mMatchesFirst),
   )
   await m.locator('[data-testid="schedule-go-rankings"]').click()
@@ -1490,7 +1490,7 @@ try {
   check(
     'mobile topbar stays compact: brand + status pill + search + 推演 + theme (desktop nav hidden)',
     !(await m.locator('nav[aria-label="视图切换"]').isVisible()) &&
-      mHeaderText.includes('斯诺克') && !mHeaderText.includes('斯诺克排名') &&
+      mHeaderText.includes('斯诺克') && !mHeaderText.includes('斯诺克秩序册') &&
       (await m.locator('[data-testid="status-pill"]').isVisible()) &&
       (await m.locator('[data-testid="search-toggle"]').isVisible()) &&
       (await m.locator('[data-testid="open-whatif"]').isVisible()) &&
@@ -1519,8 +1519,8 @@ try {
     }
   })
   check(
-    `mobile 390×844 first screen shows ${mFirst.visible} fully visible player rows (target >= 6, row ≈ ${Math.round(mFirst.rowH)}px)`,
-    mFirst.total === top16n && mFirst.visible >= 6 && mFirst.rowH >= 44 && mFirst.rowH <= 68 && !mFirst.over,
+    `mobile 390×844 first screen shows ${mFirst.visible} fully visible player rows (target >= 8, row ≈ ${Math.round(mFirst.rowH)}px)`,
+    mFirst.total === top16n && mFirst.visible >= 8 && mFirst.rowH >= 44 && mFirst.rowH <= 72 && !mFirst.over,
     JSON.stringify(mFirst),
   )
   check('mobile rankings has no horizontal overflow', await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -2056,8 +2056,8 @@ try {
     bodyBg: getComputedStyle(document.body).backgroundColor,
   }))
   check(
-    'mobile default light theme + iOS safe-area strip: ivory paper #F5F1E8, felt-green safe-top #0F4C35',
-    mSafe.theme === 'light' && mSafe.bodyBg === 'rgb(245, 241, 232)' && mSafe.bg === 'rgb(15, 76, 53)',
+    'mobile default light theme + iOS safe-area strip: cotton paper #F2EDE2, felt-green safe-top #0C4630',
+    mSafe.theme === 'light' && mSafe.bodyBg === 'rgb(242, 237, 226)' && mSafe.bg === 'rgb(12, 70, 48)',
     JSON.stringify(mSafe),
   )
   await mctx.close()

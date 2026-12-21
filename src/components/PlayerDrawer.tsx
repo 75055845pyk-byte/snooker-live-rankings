@@ -4,7 +4,7 @@ import type { HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, Player, Ranking
 import { cx, fmtBeijing, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, playerName } from '../lib/format'
 import { nodeProjection } from '../lib/simulate'
 import { useModalA11y } from '../lib/useModalA11y'
-import { Flag, Pill, RankDelta } from './ui'
+import { Flag, Pill, RankDelta, TelemetryBar } from './ui'
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'gold' | 'accent' }) {
   return (
@@ -196,7 +196,7 @@ export function PlayerDrawer({
               type="button"
               onClick={() => onToggleWatch(p.id)}
               className={cx(
-                'hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full border transition',
+                'hit-expand inline-flex h-9 w-9 items-center justify-center rounded-none border transition',
                 watched ? 'border-gold/50 bg-gold/10 text-gold' : 'border-line text-muted hover:text-ink',
               )}
               aria-pressed={watched}
@@ -209,7 +209,7 @@ export function PlayerDrawer({
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-panel2 hover:text-ink"
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-none text-muted hover:bg-panel2 hover:text-ink"
               aria-label="关闭详情"
             >
               <X className="h-4 w-4" />
@@ -220,7 +220,7 @@ export function PlayerDrawer({
         {/* body */}
         <div className="scroll-thin flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {/* 官方 → 预览 差额 */}
-          <div className="rounded-xl border border-line bg-panel px-3 py-2.5" data-testid="drawer-window-bridge">
+          <div className="rounded-none border border-line bg-panel px-3 py-2.5" data-testid="drawer-window-bridge">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-[11px] font-semibold text-muted">官方 → 预览</span>
               <span className="num text-[13px] font-semibold text-ink2">{fmtMoney(officialTotal)}</span>
@@ -235,7 +235,7 @@ export function PlayerDrawer({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-none border border-line bg-line">
             <div className="bg-panel">
               <Stat
                 label="预览积分"
@@ -277,7 +277,7 @@ export function PlayerDrawer({
               type="button"
               onClick={() => onSimulate(p.id)}
               data-testid="drawer-simulate"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand/35 bg-brand/10 px-3.5 text-[12.5px] font-semibold text-brandtext transition hover:bg-brand/15"
+              className="inline-flex h-9 items-center gap-1.5 rounded-none border border-ink bg-ink px-3.5 text-[12.5px] font-bold text-panel transition hover:border-brand hover:bg-brand hover:text-white"
             >
               <FlaskConical className="h-3.5 w-3.5" />
               快速推演该球员
@@ -290,7 +290,7 @@ export function PlayerDrawer({
           </div>
 
           {/* 三大赛荣誉徽章 */}
-          <section className="rounded-xl border border-line bg-panel px-3 py-2.5" data-testid="drawer-honours">
+          <section className="rounded-none border border-line bg-panel px-3 py-2.5" data-testid="drawer-honours">
             <h3 className="mb-1.5 text-[12px] font-bold text-ink">三大赛荣誉</h3>
             {honour?.player ? (
               <>
@@ -327,15 +327,18 @@ export function PlayerDrawer({
             )}
           </section>
 
-          <div className="rounded-xl border border-line bg-panel px-3 py-2 text-[11.5px] leading-relaxed text-ink2">
-            <span className="num font-semibold text-ink">{fmtMoney(p.liveTotal)}</span> 预览 − <span className="num font-semibold text-warn">{fmtMoney(p.defendingTotal)}</span> 待扣 + <span className="num font-semibold text-gold">{fmtMoney(p.lockedGuaranteed)}</span> 锁定保底 = <span className="num font-bold text-accent">{fmtMoney(p.floorTotal)}</span> 底盘
+          <div className="rounded-none border border-line bg-panel px-3 py-2.5 text-[11.5px] leading-relaxed text-ink2">
+            <div>
+              <span className="num font-semibold text-ink">{fmtMoney(p.liveTotal)}</span> 预览 − <span className="num font-semibold text-danger">{fmtMoney(p.defendingTotal)}</span> 待扣 + <span className="num font-semibold text-gold">{fmtMoney(p.lockedGuaranteed)}</span> 锁定保底 = <span className="num font-bold text-brandtext">{fmtMoney(p.floorTotal)}</span> 底盘
+            </div>
+            <TelemetryBar floor={p.floorTotal} defending={p.defendingTotal} className="mt-2" />
           </div>
 
           {/* 当前站 */}
           {ce && (
             <section>
               <h3 className="mb-1.5 text-[12.5px] font-bold text-ink">{ce.inProgress ? '当前站 · 进行中' : '下一站'} · {ce.nameZh}</h3>
-              <div className="overflow-hidden rounded-xl border border-line bg-panel">
+              <div className="overflow-hidden rounded-none border border-line bg-panel">
                 <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-[11.5px]">
                   <span className="text-ink2">{ce.inProgress ? '本站已计入' : '已计入预览的资格赛保底/已得'}（{ce.datesLabel}）</span>
                   <span className="num font-bold text-ink">{p.currentEvent.points != null && p.currentEvent.points > 0 ? `+${fmtMoney(p.currentEvent.points)}` : p.currentEvent.kind === 'zero' ? '£0' : '—'}</span>
@@ -360,7 +363,7 @@ export function PlayerDrawer({
               <span>未来逐站待扣清单</span>
               <span className="text-[10px] font-normal text-muted">实时含待扣 · 底盘已剔除</span>
             </h3>
-            <ul className="overflow-hidden rounded-xl border border-line bg-panel">
+            <ul className="overflow-hidden rounded-none border border-line bg-panel">
               {events.map((ev, i) => {
                 const d = p.defending[i]
                 const locked = p.locked[i]
@@ -421,7 +424,7 @@ export function PlayerDrawer({
           </section>
 
           {/* 扣分时间轴 */}
-          <section className="rounded-xl border border-line bg-panel px-3 py-3">
+          <section className="rounded-none border border-line bg-panel px-3 py-3">
             <h3 className="mb-1 flex items-baseline justify-between text-[12.5px] font-bold text-ink">
               <span>扣分时间轴</span>
               <span className="text-[10px] font-normal text-muted">现在 → 赛季末（{events.length} 站）</span>
@@ -436,7 +439,7 @@ export function PlayerDrawer({
                 <span>单赛季积分构成（#{oy.rank}）</span>
                 <span className="num text-[12px] text-accent">{fmtMoney(oy.total)}</span>
               </h3>
-              <div className="rounded-xl border border-line bg-panel px-3 py-2.5">
+              <div className="rounded-none border border-line bg-panel px-3 py-2.5">
                 {oy.points.filter((v) => v != null && v > 0).length === 0 ? (
                   <div className="text-[11.5px] text-muted">本赛季暂无单赛季积分。</div>
                 ) : (
@@ -452,8 +455,8 @@ export function PlayerDrawer({
                             {ev?.shortZh || ev?.nameEn}
                             {champ && <span className="ml-0.5 text-gold">★</span>}
                           </span>
-                          <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-panel2">
-                            <span className={cx('absolute inset-y-0 left-0 rounded-full', champ ? 'bg-gold' : still ? 'bg-accent' : 'bg-info/70')} style={{ width: `${Math.max(2, (v / Math.max(1, oneYearTotal)) * 100)}%` }} />
+                          <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-none bg-panel2">
+                            <span className={cx('absolute inset-y-0 left-0 rounded-none', champ ? 'bg-gold' : still ? 'bg-accent' : 'bg-info/70')} style={{ width: `${Math.max(2, (v / Math.max(1, oneYearTotal)) * 100)}%` }} />
                           </span>
                           <span className="num w-[64px] shrink-0 text-right font-semibold text-ink">{fmtMoney(v)}</span>
                         </li>

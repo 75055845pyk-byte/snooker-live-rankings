@@ -118,7 +118,7 @@ export function OneYearView({
             title="当前筛选下没有匹配的球员"
             hint="试试切换筛选条件或清空搜索关键词。"
             action={
-              <button type="button" onClick={onResetFilters} className="mt-2 rounded-full border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
+              <button type="button" onClick={onResetFilters} className="mt-2 rounded-none border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
                 重置筛选与搜索
               </button>
             }
@@ -166,8 +166,8 @@ export function OneYearView({
                         <span className="num shrink-0 text-[13px] font-bold text-ink">{fmtMoney(p.total)}</span>
                       </span>
                       <span className="mt-1 flex items-center gap-2">
-                        <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-panel2">
-                          <span className={cx('absolute inset-y-0 left-0 rounded-full', ZONE_STYLE[zone], p.rank > 32 && 'opacity-60')} style={{ width: `${width}%` }} />
+                        <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-none bg-panel2">
+                          <span className={cx('absolute inset-y-0 left-0 rounded-none', ZONE_STYLE[zone], p.rank > 32 && 'opacity-60')} style={{ width: `${width}%` }} />
                         </span>
                         <span className={cx('num w-9 shrink-0 text-right text-[10px] font-semibold', dm.cls)}>
                           {p.stillIn ? '本站中' : dm.text}

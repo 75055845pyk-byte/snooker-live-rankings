@@ -103,7 +103,7 @@ export function IconBtn({
       title={title}
       aria-label={ariaLabel || title}
       className={cx(
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-panel/70 text-ink2 transition hover:border-line2 hover:text-ink',
+        'inline-flex h-8 w-8 items-center justify-center rounded-none border border-line bg-panel text-ink2 transition hover:border-line2 hover:text-ink',
         className,
       )}
     >
@@ -118,6 +118,36 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
       <div className="text-base font-semibold text-ink">{title}</div>
       {hint && <div className="max-w-md text-sm text-muted">{hint}</div>}
       {action}
+    </div>
+  )
+}
+
+export function TelemetryBar({
+  floor,
+  defending,
+  compact = false,
+  className,
+  label,
+}: {
+  floor: number
+  defending: number
+  compact?: boolean
+  className?: string
+  label?: string
+}) {
+  const safeFloor = Math.max(0, floor)
+  const safeDef = Math.max(0, defending)
+  const total = Math.max(1, safeFloor + safeDef)
+  const floorPct = Math.round((safeFloor / total) * 1000) / 10
+  const defPct = Math.max(0, Math.round((100 - floorPct) * 10) / 10)
+  return (
+    <div
+      className={cx('telemetry-track', compact && 'telemetry-track--sm', className)}
+      title={label || `安全底盘 ${floorPct.toFixed(0)}% · 待扣 ${defPct.toFixed(0)}%`}
+      aria-hidden="true"
+    >
+      {floorPct > 0 && <span className="telemetry-floor" style={{ width: `${floorPct}%` }} />}
+      {defPct > 0 && <span className="telemetry-defending" style={{ width: `${defPct}%` }} />}
     </div>
   )
 }

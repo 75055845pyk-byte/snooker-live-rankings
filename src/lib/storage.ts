@@ -42,7 +42,7 @@ export function useTheme(): ['dark' | 'light', () => void] {
       /* ignore */
     }
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1311' : '#F5F1E8')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#050807' : '#F2EDE2')
   }, [theme])
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))]
 }

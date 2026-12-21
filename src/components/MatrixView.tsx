@@ -262,7 +262,7 @@ export function MatrixView({
                 type="button"
                 onClick={onFollowAuto}
                 data-testid="matrix-mode-follow"
-                className="rounded-full px-1.5 py-1 text-[11.5px] font-semibold text-muted transition hover:text-brandtext"
+                className="rounded-none px-1.5 py-1 text-[11.5px] font-semibold text-muted transition hover:text-brandtext"
                 title="清除手动选择，跟随当前窗口自动切换"
               >
                 跟随自动
@@ -318,7 +318,7 @@ export function MatrixView({
                 title="当前筛选下没有匹配的球员"
                 hint="试试切换筛选条件或清空搜索关键词。"
                 action={
-                  <button type="button" onClick={onResetFilters} className="mt-2 rounded-full border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
+                  <button type="button" onClick={onResetFilters} className="mt-2 rounded-none border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
                     重置筛选与搜索
                   </button>
                 }
@@ -355,7 +355,7 @@ export function MatrixView({
                           <div className="flex flex-col items-center gap-0.5 leading-tight">
                             <span className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[12px] font-bold text-ink">
                               {ev.shortZh}
-                              {j === activeNode && <span className="rounded-full bg-brand px-1.5 py-px text-[8.5px] font-bold leading-[1.5] text-[var(--c-brand-fg)]">下一待扣</span>}
+                              {j === activeNode && <span className="rounded-none bg-brand px-1.5 py-px text-[8.5px] font-bold leading-[1.5] text-[var(--c-brand-fg)]">下一待扣</span>}
                             </span>
                             <span className="num text-[9.5px] font-medium text-muted">
                               {ev.discontinued || ev.estimated ? `~${fmtMonthDay(ev.cutoffDate || ev.end)} 到期` : `${fmtMonthDay(ev.start)}–${fmtMonthDay(ev.end)}`}
@@ -473,7 +473,7 @@ export function MatrixView({
                 title="当前筛选下没有匹配的球员"
                 hint="试试切换筛选条件或清空搜索关键词。"
                 action={
-                  <button type="button" onClick={onResetFilters} className="mt-2 rounded-full border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
+                  <button type="button" onClick={onResetFilters} className="mt-2 rounded-none border border-line px-4 py-1.5 text-[12.5px] font-semibold text-ink2 hover:border-line2 hover:text-ink">
                     重置筛选与搜索
                   </button>
                 }

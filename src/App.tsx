@@ -55,7 +55,7 @@ function Footer({ embed }: { embed: boolean }) {
   if (embed) {
     return (
       <footer className="mt-4 border-t border-line">
-        <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-2 px-3 py-2.5 text-[10.5px] text-muted sm:px-5">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-2 px-3 py-2.5 text-[10.5px] text-muted sm:px-5">
           <span>Data source: snooker.org · 排名以 WST 官方公布为准</span>
           <span className="hidden sm:inline">非商业个人项目</span>
         </div>
@@ -64,7 +64,7 @@ function Footer({ embed }: { embed: boolean }) {
   }
   return (
     <footer className="mt-8 border-t border-line">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-5 text-[11px] leading-relaxed text-muted sm:px-5">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-5 text-[11px] leading-relaxed text-muted sm:px-5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <BrandMark className="h-4 w-4" />
           <span className="font-semibold text-ink2">Data source: snooker.org</span>
@@ -281,7 +281,7 @@ export default function App() {
         onOpenStatus={() => setStatusOpen(true)}
       />
 
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-3 pb-[calc(env(safe-area-inset-bottom)+80px)] pt-3 sm:px-5 sm:pt-4 md:pb-8">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 pb-[calc(env(safe-area-inset-bottom)+80px)] pt-3 sm:px-5 sm:pt-4 md:pb-8">
         {!data && !error && <LoadingState />}
 
         {error && (

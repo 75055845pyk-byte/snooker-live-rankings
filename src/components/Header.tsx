@@ -3,11 +3,11 @@ import { CalendarDays, FlaskConical, Grid3X3, ListOrdered, Moon, Search, Sun, Tr
 import type { ViewKey } from '../types'
 import { BrandMark } from './Brand'
 
-export const NAV_VIEWS: { key: ViewKey; label: string; icon: typeof ListOrdered }[] = [
-  { key: 'schedule', label: '赛程', icon: CalendarDays },
-  { key: 'rankings', label: '榜单', icon: ListOrdered },
-  { key: 'matrix', label: '待扣', icon: Grid3X3 },
-  { key: 'majors', label: '三大赛', icon: Trophy },
+export const NAV_VIEWS: { key: ViewKey; code: string; label: string; icon: typeof ListOrdered }[] = [
+  { key: 'schedule', code: '01', label: '赛程', icon: CalendarDays },
+  { key: 'rankings', code: '02', label: '榜单', icon: ListOrdered },
+  { key: 'matrix', code: '03', label: '待扣', icon: Grid3X3 },
+  { key: 'majors', code: '04', label: '三大赛', icon: Trophy },
 ]
 
 export function TopBar({
@@ -48,45 +48,50 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="safe-top" aria-hidden="true" />
-      <div className="mx-auto flex h-[54px] max-w-[1180px] items-center gap-2 px-3 sm:px-5">
+      {/* 极克制报头眉标（仅桌面显示，?embed=1 自动隐藏） */}
+      <div className="masthead-strip hidden md:block">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-1.5 font-display text-[10.5px] font-bold uppercase tracking-[0.2em] text-ink2">
+          <span>CRUCIBLE PROGRAMME · 2026/27 · BEIJING TIME</span>
+          <span>DATA SOURCE: SNOOKER.ORG · {statusOk === false ? 'RECONCILIATION WARN' : '£0 RECONCILED'}</span>
+        </div>
+      </div>
+
+      <div className="mx-auto flex h-[54px] max-w-[1320px] items-stretch gap-2 px-3 sm:px-5">
         <button
           type="button"
           onClick={() => onView('schedule')}
-          className="flex min-w-0 shrink-0 items-center gap-2.5 text-left"
+          className="flex min-w-0 shrink-0 items-center gap-2.5 pr-3 text-left md:border-r md:border-line md:pr-5"
           aria-label="回到首页"
         >
-          <BrandMark className="h-8 w-8" />
+          <BrandMark className="h-7 w-7 sm:h-8 sm:w-8" />
           <span className="hidden min-w-0 sm:block">
-            <span className="block truncate text-[16px] font-bold leading-none tracking-[0.02em] text-ink">
-              斯诺克排名
+            <span className="block truncate text-[16px] font-extrabold leading-none tracking-[0.03em] text-ink">
+              斯诺克秩序册
             </span>
-            <span className="mt-1 block truncate font-display text-[9.5px] font-semibold uppercase leading-none tracking-[0.2em] text-muted">
+            <span className="mt-1 block truncate font-display text-[9.5px] font-bold uppercase leading-none tracking-[0.2em] text-muted">
               Rankings · To Defend
             </span>
           </span>
-          <span className="truncate text-[15px] font-bold tracking-[0.02em] text-ink sm:hidden">斯诺克</span>
+          <span className="truncate text-[15px] font-extrabold tracking-[0.02em] text-ink sm:hidden">斯诺克</span>
         </button>
 
-        <nav className="ml-3 hidden items-center gap-0.5 md:flex" aria-label="视图切换">
-          {NAV_VIEWS.map((v) => {
-            const Icon = v.icon
-            return (
-              <button
-                key={v.key}
-                type="button"
-                className="nav-tab"
-                data-active={view === v.key}
-                data-testid={`nav-${v.key}`}
-                onClick={() => onView(v.key)}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {v.label}
-              </button>
-            )
-          })}
+        <nav className="ml-1 hidden items-stretch gap-0.5 md:flex" aria-label="视图切换">
+          {NAV_VIEWS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              className="nav-tab"
+              data-active={view === v.key}
+              data-testid={`nav-${v.key}`}
+              onClick={() => onView(v.key)}
+            >
+              <span className="font-display text-[11px] font-bold tracking-[0.12em] opacity-60">{v.code}</span>
+              <span>{v.label}</span>
+            </button>
+          ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 md:border-l md:border-line md:pl-4">
           <button
             type="button"
             className="status-pill hit-expand"
@@ -113,17 +118,17 @@ export function TopBar({
           </button>
           <button
             type="button"
-            className="tool-btn"
+            className="tool-btn tool-btn--solid"
             data-testid="open-whatif"
             onClick={onOpenWhatIf}
             aria-label="推演"
             title="情景推演：任意球员 × 任意站 × 预计成绩"
           >
-            <FlaskConical className="h-4 w-4" />
+            <FlaskConical className="h-3.5 w-3.5" />
             <span>推演</span>
             {whatIfCount > 0 && (
               <span
-                className="num inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-[var(--c-brand-fg)]"
+                className="num inline-flex h-[16px] min-w-[16px] items-center justify-center bg-[var(--c-brass)] px-1 text-[10px] font-extrabold text-[#0B1F16]"
                 data-testid="whatif-count"
               >
                 {whatIfCount}
@@ -135,7 +140,7 @@ export function TopBar({
             className="tool-btn tool-btn--icon"
             onClick={onToggleTheme}
             aria-label="切换深浅色主题"
-            title={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+            title={theme === 'dark' ? '切换到浅色秩序册主题' : '切换到深色演播室主题'}
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -145,7 +150,7 @@ export function TopBar({
       {/* 搜索：顶栏只保留放大镜，点击后平滑展开 */}
       <div className="search-expand" data-open={searchOpen} data-testid="search-panel" aria-hidden={!searchOpen}>
         <div>
-          <div className="mx-auto max-w-[1180px] px-3 pb-3 sm:px-5">
+          <div className="mx-auto max-w-[1320px] px-3 pb-3 sm:px-5">
             <div className="search-field">
               <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               <input
@@ -172,7 +177,7 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => onQuery('')}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-panel2 hover:text-ink"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-muted transition hover:bg-panel2 hover:text-ink"
                   aria-label="清空搜索"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -181,7 +186,7 @@ export function TopBar({
               <button
                 type="button"
                 onClick={onToggleSearch}
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-muted transition hover:text-ink"
+                className="shrink-0 px-1.5 py-0.5 text-[11px] font-semibold text-muted transition hover:text-ink"
                 aria-label="收起搜索"
               >
                 收起

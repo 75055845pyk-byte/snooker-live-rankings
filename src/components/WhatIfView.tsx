@@ -58,7 +58,7 @@ function PlayerPicker({
   return (
     <div ref={boxRef} className="relative min-w-0 flex-1">
       {selected ? (
-        <div className="flex h-10 items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3">
+        <div className="flex h-10 items-center justify-between gap-2 rounded-none border border-line bg-panel px-3">
           <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-ink">
             <Flag code={selected.flag} />
             <span className="truncate">{playerName(selected)}</span>
@@ -76,21 +76,21 @@ function PlayerPicker({
             onChange={(e) => { setQ(e.target.value); setOpen(true) }}
             onFocus={() => setOpen(true)}
             placeholder="选择球员：中文 / 英文 / 拼音 / 首字母"
-            className="h-10 w-full rounded-xl border border-line bg-panel px-9 text-[13px] text-ink outline-none placeholder:text-muted focus:border-brand/60"
+            className="h-10 w-full rounded-none border border-line bg-panel px-9 text-[13px] text-ink outline-none placeholder:text-muted focus:border-brand/60"
             aria-label="搜索并选择球员"
             data-testid="whatif-player-input"
           />
         </div>
       )}
       {open && !selected && (
-        <div className="scroll-thin absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-y-auto rounded-xl border border-line2 bg-panel3 p-1 shadow-2xl">
+        <div className="scroll-thin absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-y-auto rounded-none border border-line2 bg-panel3 p-1">
           {list.length === 0 && <div className="px-3 py-3 text-[12.5px] text-muted">没有匹配的球员</div>}
           {list.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => { onChange(p.id); setOpen(false); setQ('') }}
-              className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] hover:bg-panel2"
+              className="flex w-full items-center justify-between gap-2 rounded-none px-2.5 py-2 text-left text-[12.5px] hover:bg-panel2"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="num w-6 shrink-0 text-right text-[10.5px] text-muted">#{p.provisionalRank}</span>
@@ -208,7 +208,7 @@ function ImpactTable({
                 data-testid={`impact-card-${p.id}`}
                 data-conflict={conflict ? 'true' : undefined}
                 className={cx(
-                  'w-full rounded-xl border px-3 py-2.5 text-left',
+                  'w-full rounded-none border px-3 py-2.5 text-left',
                   conflict ? 'border-danger/45 bg-danger/[0.05]' : 'border-line bg-panel',
                 )}
               >
@@ -569,7 +569,7 @@ export function WhatIfView({
                         else onAssumptionsChange([...assumptions.filter((a) => a.source !== 'auto'), autoA])
                       }}
                       className={cx(
-                        'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition',
+                        'flex items-center justify-between gap-2 rounded-none border px-3 py-2 text-left transition',
                         active ? 'border-brand bg-brand/10' : 'border-line bg-panel hover:border-line2',
                       )}
                       aria-pressed={active}
@@ -612,7 +612,7 @@ export function WhatIfView({
             <select
               value={eventKey}
               onChange={(e) => setEventKey(e.target.value)}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-[13px] font-medium text-ink outline-none focus:border-brand/60 md:font-semibold"
+              className="h-10 min-w-0 flex-1 rounded-none border border-line bg-panel px-3 text-[13px] font-medium text-ink outline-none focus:border-brand/60 md:font-semibold"
               aria-label="选择赛事"
             >
               {eventOptions.map((o) => (
@@ -622,7 +622,7 @@ export function WhatIfView({
             <button
               type="button"
               onClick={addManual}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-[13px] font-bold text-[var(--c-brand-fg)] transition hover:bg-brandhot"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-none bg-brand px-4 text-[13px] font-bold text-[var(--c-brand-fg)] transition hover:bg-brandhot"
             >
               <Plus className="h-4 w-4" />
               添加假设
@@ -669,7 +669,7 @@ export function WhatIfView({
                       if (!opt.feasible) setStageHint({ pid: playerId ?? -1, key: opt.key, reason: opt.reason || '与现有假设冲突' })
                     }}
                     className={cx(
-                      'flex min-w-0 items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11.5px] leading-tight transition',
+                      'flex min-w-0 items-center justify-between gap-1.5 rounded-none border px-2.5 py-2 text-left text-[11.5px] leading-tight transition',
                       !opt.feasible
                         ? selected
                           ? 'border-dashed border-danger/55 bg-danger/[0.08] text-ink2'
@@ -720,7 +720,7 @@ export function WhatIfView({
                   data-conflict={chipConflict ? 'true' : 'false'}
                   data-player-id={a.playerId}
                   className={cx(
-                    'inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px]',
+                    'inline-flex max-w-full items-center gap-1.5 rounded-none border px-2.5 py-1.5 text-[11.5px]',
                     chipConflict
                       ? 'border-danger/50 bg-danger/10'
                       : isAuto
@@ -749,7 +749,7 @@ export function WhatIfView({
                   <button
                     type="button"
                     onClick={() => onAssumptionsChange(isAuto ? assumptions.filter((x) => x.source !== 'auto') : assumptions.filter((x) => x.id !== a.id))}
-                    className="hit-expand inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel2 hover:text-ink"
+                    className="hit-expand inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-muted hover:bg-panel2 hover:text-ink"
                     aria-label="移除假设"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -764,7 +764,7 @@ export function WhatIfView({
       {/* 未解决冲突：明确标出不可行 + 一键调整建议 */}
       {!validation.feasible && (
         <section
-          className="rounded-xl border border-danger/45 bg-danger/[0.06] px-3 py-2.5 text-[12px]"
+          className="rounded-none border border-danger/45 bg-danger/[0.06] px-3 py-2.5 text-[12px]"
           data-testid="conflict-banner"
           role="alert"
         >
@@ -792,7 +792,7 @@ export function WhatIfView({
                   onClick={() => applyFix(f)}
                   data-testid={`fix-${f.action}-${f.playerId}`}
                   className={cx(
-                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
+                    'inline-flex items-center gap-1 rounded-none border px-2.5 py-1 text-[11px] font-semibold transition',
                     f.action === 'lower'
                       ? 'border-brand/40 bg-brand/10 text-brandtext hover:bg-brand/15'
                       : 'border-line bg-panel text-ink2 hover:border-line2 hover:text-ink',
@@ -828,7 +828,7 @@ export function WhatIfView({
           </label>
         </div>
         {assumptions.length === 0 && !showAll ? (
-          <div className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-[12px] text-muted">
+          <div className="rounded-none border border-dashed border-line px-3 py-6 text-center text-[12px] text-muted">
             选择决赛胜者或添加一条假设后，这里会列出受影响的球员及其总分 / 位次变化。
           </div>
         ) : (
@@ -876,7 +876,7 @@ export function WhatIfDrawer({
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-stretch md:justify-end" role="dialog" aria-modal="true" aria-label="情景推演" data-testid="whatif-drawer">
       <div className="anim-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <aside ref={dialogRef} tabIndex={-1} className="anim-drawer relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bgsoft shadow-2xl outline-none md:h-full md:max-h-none md:w-[620px] md:max-w-[96vw] md:rounded-none md:border-l md:border-t-0">
+      <aside ref={dialogRef} tabIndex={-1} className="anim-drawer relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-none border-t border-line2 bg-bgsoft outline-none md:h-full md:max-h-none md:w-[620px] md:max-w-[96vw] md:border-l md:border-t-0">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <FlaskConical className="h-4 w-4 text-gold" />
@@ -892,7 +892,7 @@ export function WhatIfDrawer({
               <button
                 type="button"
                 onClick={() => onAssumptionsChange([])}
-                className="hit-expand rounded-full border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                className="hit-expand rounded-none border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
               >
                 清空全部假设
               </button>
@@ -901,7 +901,7 @@ export function WhatIfDrawer({
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink2 transition hover:text-ink"
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-none border border-line text-ink2 transition hover:text-ink"
               aria-label="关闭推演"
             >
               <X className="h-4 w-4" />

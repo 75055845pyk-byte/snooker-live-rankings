@@ -1,24 +1,67 @@
 import { cx } from '../lib/format'
 
-/** 原创标记：台呢墨绿底 + 象牙白球架三角 + 三颗小球（金 / 象牙 / 珊瑚）。 */
+/** 锋利直角 147 台呢印章标记，用于瑞士秩序册报头与页脚。 */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      className={cx('h-8 w-8 shrink-0', className)}
+    <span
+      className={cx(
+        'inline-flex h-8 w-8 shrink-0 items-center justify-center bg-[#0C4630] font-display text-[15px] font-extrabold leading-none tracking-[-0.02em] text-[#F2EDE2]',
+        className,
+      )}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="bm-felt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#176246" />
-          <stop offset="1" stopColor="#0f4c35" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#bm-felt)" />
-      <path d="M32 12 L51 46.5 L13 46.5 Z" fill="none" stroke="#F6F4EE" strokeWidth="4" strokeLinejoin="round" />
-      <circle cx="32" cy="28" r="4.4" fill="#F6F4EE" />
-      <circle cx="25.6" cy="38.6" r="4.1" fill="#DFB15B" />
-      <circle cx="38.4" cy="38.6" r="4.1" fill="#D86358" />
+      147
+    </span>
+  )
+}
+
+/** 15 颗红球三角排阵 SVG（用于三大赛实体球票与通告装饰）。 */
+export function RackTrianglesSvg({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 58" className={cx('shrink-0', className)} aria-hidden="true">
+      <circle cx="32" cy="8" r="4.6" fill="currentColor" />
+      <circle cx="25" cy="20" r="4.6" fill="currentColor" />
+      <circle cx="39" cy="20" r="4.6" fill="currentColor" />
+      <circle cx="18" cy="32" r="4.6" fill="currentColor" />
+      <circle cx="32" cy="32" r="4.6" fill="currentColor" />
+      <circle cx="46" cy="32" r="4.6" fill="currentColor" />
+      <circle cx="11" cy="44" r="4.6" fill="currentColor" />
+      <circle cx="25" cy="44" r="4.6" fill="currentColor" />
+      <circle cx="39" cy="44" r="4.6" fill="currentColor" />
+      <circle cx="53" cy="44" r="4.6" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** 演播室精密斯诺克球桌几何线框水印（开球线 / D 区 / 袋口弧线 / 置球点）。 */
+export function SnookerTableWatermark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 680 340"
+      preserveAspectRatio="xMidYMid slice"
+      fill="none"
+      className={cx('pointer-events-none select-none', className)}
+      aria-hidden="true"
+    >
+      <rect x="24" y="20" width="632" height="300" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1" />
+      <rect x="34" y="30" width="612" height="280" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1" />
+      {/* 开球线与 D 区 */}
+      <line x1="176" y1="30" x2="176" y2="310" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
+      <path d="M176 112 A58 58 0 0 0 176 228" stroke="currentColor" strokeOpacity="0.34" strokeWidth="1" />
+      {/* 六袋口 */}
+      <circle cx="34" cy="30" r="14" stroke="#DFB15B" strokeOpacity="0.28" strokeWidth="1" />
+      <circle cx="340" cy="30" r="12" stroke="#DFB15B" strokeOpacity="0.24" strokeWidth="1" />
+      <circle cx="646" cy="30" r="14" stroke="#DFB15B" strokeOpacity="0.28" strokeWidth="1" />
+      <circle cx="34" cy="310" r="14" stroke="#DFB15B" strokeOpacity="0.28" strokeWidth="1" />
+      <circle cx="340" cy="310" r="12" stroke="#DFB15B" strokeOpacity="0.24" strokeWidth="1" />
+      <circle cx="646" cy="310" r="14" stroke="#DFB15B" strokeOpacity="0.28" strokeWidth="1" />
+      {/* 置球点：绿/棕/黄/蓝/粉/黑 */}
+      <circle cx="176" cy="112" r="2.8" fill="#2CC285" fillOpacity="0.45" />
+      <circle cx="176" cy="170" r="2.8" fill="#C8A252" fillOpacity="0.45" />
+      <circle cx="176" cy="228" r="2.8" fill="#DFB15B" fillOpacity="0.5" />
+      <circle cx="340" cy="170" r="3.2" fill="#5EA2E0" fillOpacity="0.5" />
+      <circle cx="496" cy="170" r="3.2" fill="#EB8FA9" fillOpacity="0.45" />
+      <circle cx="596" cy="170" r="3.2" fill="currentColor" fillOpacity="0.35" />
     </svg>
   )
 }

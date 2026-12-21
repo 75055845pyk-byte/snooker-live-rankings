@@ -13,7 +13,8 @@ import type {
   ScheduleItem,
 } from '../types'
 import { cx, fmtCompact, fmtMoney, fmtSignedMoney, playerName } from '../lib/format'
-import { Flag } from './ui'
+import { RackTrianglesSvg, SnookerTableWatermark } from './Brand'
+import { Flag, TelemetryBar } from './ui'
 
 type Phase = 'in_progress' | 'today_start' | 'upcoming' | 'completed'
 type PhaseOrFinished = Phase | 'finished'
@@ -36,10 +37,10 @@ function PhasePill({ phase, onDark }: { phase: PhaseOrFinished; onDark?: boolean
     return (
       <span
         className={cx(
-          'inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-[10px] font-bold leading-[1.5]',
+          'inline-flex items-center gap-1.5 border px-2 py-px text-[10px] font-bold leading-[1.5]',
           onDark
-            ? 'border-[#ff8f85]/45 bg-[#c82e24]/28 text-[#ffd9d4]'
-            : 'border-danger/30 bg-danger/10 text-danger',
+            ? 'border-[#ff8f85]/60 bg-[#a32019] text-[#fff6f4]'
+            : 'border-danger/45 bg-danger/12 text-danger',
         )}
       >
         <i className="ball-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
@@ -51,10 +52,10 @@ function PhasePill({ phase, onDark }: { phase: PhaseOrFinished; onDark?: boolean
     return (
       <span
         className={cx(
-          'inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-[10px] font-bold leading-[1.5]',
+          'inline-flex items-center gap-1.5 border px-2 py-px text-[10px] font-bold leading-[1.5]',
           onDark
-            ? 'border-[#e6c678]/50 bg-[#e6c678]/16 text-[#f6dc93]'
-            : 'border-gold/45 bg-gold/10 text-gold',
+            ? 'border-[#e6c678]/65 bg-[#e6c678]/18 text-[#f6dc93]'
+            : 'border-gold/50 bg-gold/10 text-gold',
         )}
       >
         <i className="ball-dot is-major !h-1.5 !w-1.5" aria-hidden="true" />
@@ -63,9 +64,9 @@ function PhasePill({ phase, onDark }: { phase: PhaseOrFinished; onDark?: boolean
     )
   }
   if (phase === 'upcoming') {
-    return <span className={cx('text-[10px] font-medium', onDark ? 'text-[#d6dfd9]' : 'text-muted')}>未开赛</span>
+    return <span className={cx('text-[10.5px] font-medium', onDark ? 'text-[#d6dfd9]' : 'text-muted')}>未开赛</span>
   }
-  return <span className={cx('text-[10px] font-medium', onDark ? 'text-[#d6dfd9]' : 'text-muted')}>已完赛</span>
+  return <span className={cx('text-[10.5px] font-medium', onDark ? 'text-[#d6dfd9]' : 'text-muted')}>已完赛</span>
 }
 
 function ballDotClass(item: { slug?: string | null; type: string }): string {
@@ -76,12 +77,12 @@ function ballDotClass(item: { slug?: string | null; type: string }): string {
 
 function microBadge(item: { slug?: string | null; type: string }): { text: '排名' | '邀请' | '三大赛'; cls: string; dot: string } {
   if (item.slug === 'masters' || item.slug === 'uk' || item.slug === 'world') {
-    return { text: '三大赛', cls: 'border-gold/40 bg-gold/10 text-gold', dot: 'is-major' }
+    return { text: '三大赛', cls: 'border-gold/45 bg-gold/10 text-gold', dot: 'is-major' }
   }
   if (item.type === 'ranking') {
-    return { text: '排名', cls: 'border-accent/35 bg-accent/10 text-accent', dot: 'is-ranking' }
+    return { text: '排名', cls: 'border-accent/40 bg-accent/10 text-accent', dot: 'is-ranking' }
   }
-  return { text: '邀请', cls: 'border-info/35 bg-info/10 text-info', dot: 'is-invite' }
+  return { text: '邀请', cls: 'border-info/40 bg-info/10 text-info', dot: 'is-invite' }
 }
 
 function splitDate(iso: string): { y: number; m: number; d: number } {
@@ -153,16 +154,18 @@ function beijingHmFromUtc(iso: string | null | undefined): string {
   return `${String(bj.getUTCHours()).padStart(2, '0')}:${String(bj.getUTCMinutes()).padStart(2, '0')}`
 }
 
-function MatchCard({
+function MatchOrderRow({
   m,
   odds,
   duplicateSurnames,
   rankById,
+  onOpenPlayer,
 }: {
   m: MatchEntry
   odds?: OddsMatchRef
   duplicateSurnames: Set<string>
   rankById: Map<number, number>
+  onOpenPlayer?: (id: number) => void
 }) {
   const done = m.status === 'completed'
   const live = m.status === 'live'
@@ -173,65 +176,116 @@ function MatchCard({
   const r2 = rankById.get(m.player2.id)
   const oddsTime = odds ? beijingHmFromUtc(odds.fetchedAtUtc) : null
   const showOdds = !!(odds && oddsTime && odds.player1Odds > 1 && odds.player2Odds > 1)
-  const showStatusLine = live || done || showOdds
+
+  const renderPlayer = (
+    p: MatchEntry['player1'],
+    rank: number | undefined,
+    side: 'left' | 'right',
+    win: boolean,
+  ) => {
+    const canOpen = !!onOpenPlayer && rank != null
+    const label = shortMatchPlayer(p, duplicateSurnames)
+    const content = (
+      <>
+        {side === 'left' ? (
+          <>
+            {rank != null && <span className="match-rank-tag">#{rank}</span>}
+            <span className={cx('truncate text-[13px] leading-tight sm:text-[13.5px]', win ? 'font-bold' : 'font-semibold')}>
+              {label}
+            </span>
+            <Flag code={p.flag} size="sm" />
+          </>
+        ) : (
+          <>
+            <Flag code={p.flag} size="sm" />
+            <span className={cx('truncate text-[13px] leading-tight sm:text-[13.5px]', win ? 'font-bold' : 'font-semibold')}>
+              {label}
+            </span>
+            {rank != null && <span className="match-rank-tag">#{rank}</span>}
+          </>
+        )}
+      </>
+    )
+
+    const cls = cx(
+      'flex min-w-0 items-center gap-1.5',
+      side === 'left' ? 'justify-end text-right' : 'justify-start text-left',
+      win ? 'text-brandtext' : 'text-ink',
+      canOpen && 'cursor-pointer hover:underline',
+    )
+
+    if (canOpen) {
+      return (
+        <button
+          type="button"
+          onClick={() => onOpenPlayer(p.id)}
+          className={cls}
+          title={`${p.nameZh || p.nameEn} · 点击查看积分详情`}
+        >
+          {content}
+        </button>
+      )
+    }
+    return (
+      <span className={cls} title={p.nameZh || p.nameEn}>
+        {content}
+      </span>
+    )
+  }
 
   return (
     <li
-      className="match-card"
+      className="swiss-mrow"
       data-testid="match-row"
       data-series={m.seriesKey || ''}
       data-match-id={m.id}
       data-status={m.status}
       data-date={m.dateBeijing}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+      {/* 赛制 / 轮次标签 */}
+      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted">
         <span
-          className={cx('flex min-w-0 items-center justify-end gap-1.5 text-right', p1Win ? 'text-brandtext' : 'text-ink')}
-          title={m.player1.nameZh || m.player1.nameEn}
-        >
-          {r1 != null && <span className="match-rank-tag">#{r1}</span>}
-          <span className={cx('truncate text-[13px] leading-tight', p1Win ? 'font-bold' : 'font-semibold')}>
-            {shortMatchPlayer(m.player1, duplicateSurnames)}
-          </span>
-          <Flag code={m.player1.flag} size="sm" />
+          className={cx(
+            'ball-dot !h-1.5 !w-1.5',
+            live ? 'is-live' : m.seriesKey === 'masters' ? 'is-major' : 'is-ranking',
+          )}
+          aria-hidden="true"
+        />
+        <span className="num truncate">
+          {[m.roundZh, m.bestOf ? `BO${m.bestOf}` : null].filter(Boolean).join(' · ') || '待赛'}
         </span>
+      </div>
+
+      {/* 球员对决居中记分铭牌 */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-2.5">
+        {renderPlayer(m.player1, r1, 'left', p1Win)}
 
         <span className={cx('match-vs-badge', live && 'is-live', done && 'is-done')}>
           {hasScore ? `${m.score1} - ${m.score2}` : 'VS'}
         </span>
 
-        <span
-          className={cx('flex min-w-0 items-center justify-start gap-1.5 text-left', p2Win ? 'text-brandtext' : 'text-ink')}
-          title={m.player2.nameZh || m.player2.nameEn}
-        >
-          <Flag code={m.player2.flag} size="sm" />
-          <span className={cx('truncate text-[13px] leading-tight', p2Win ? 'font-bold' : 'font-semibold')}>
-            {shortMatchPlayer(m.player2, duplicateSurnames)}
-          </span>
-          {r2 != null && <span className="match-rank-tag">#{r2}</span>}
-        </span>
+        {renderPlayer(m.player2, r2, 'right', p2Win)}
       </div>
 
-      {showStatusLine && (
-        <div className="flex items-center justify-between gap-2 text-[10px] leading-tight">
-          <span className="shrink-0">
-            {live ? (
-              <span className="inline-flex items-center gap-1 font-bold text-danger">
-                <i className="ball-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
-                进行中
-              </span>
-            ) : done ? (
-              <span className="font-semibold text-ink2">完赛</span>
-            ) : null}
-          </span>
+      {/* 右侧状态 / 可选赔率参考 */}
+      {(live || done || showOdds) && (
+        <div className="flex items-center justify-between gap-2 text-[10.5px] sm:justify-end">
+          {live ? (
+            <span className="inline-flex items-center gap-1 font-bold text-danger">
+              <i className="ball-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
+              进行中
+            </span>
+          ) : done ? (
+            <span className="font-semibold text-ink2">完赛</span>
+          ) : null}
           {showOdds && odds && oddsTime && (
             <span
-              className="num ml-auto inline-flex items-center gap-2 text-[10.5px] font-semibold text-ink2"
+              className="num inline-flex items-center gap-1.5 border border-line bg-panel2 px-1.5 py-0.5 text-[10.5px] font-semibold text-ink2"
               data-testid="match-odds"
               title={`赛前参考 · 非实时 · ${oddsTime}`}
             >
               <span>{odds.player1Odds.toFixed(2)}</span>
-              <span className="text-muted/60">/</span>
+              <span className="text-muted">/</span>
               <span>{odds.player2Odds.toFixed(2)}</span>
               <span className="text-[10px] font-normal text-muted">赛前参考 · {oddsTime}</span>
             </span>
@@ -296,9 +350,7 @@ function SeriesCard({
               <PhasePill phase={phase} />
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[10.5px] font-medium text-muted">
-              <span className="hidden sm:inline">
-                {expanded ? '收起' : heroShowsTarget ? `展开全部 ${stages.length} 组` : `展开全部 ${stages.length} 组`}
-              </span>
+              <span className="hidden sm:inline">{expanded ? '收起' : `展开全部 ${stages.length} 组`}</span>
               <span className="sm:hidden">{expanded ? '收起' : `${stages.length} 组`}</span>
               <ChevronDown className={cx('h-3 w-3 transition-transform', expanded && 'rotate-180')} />
             </span>
@@ -366,11 +418,11 @@ function EditorialSidebar({
   onGoMajors?: () => void
   onSimulate: () => void
 }) {
-  const top5: Player[] = useMemo(() => {
+  const top6: Player[] = useMemo(() => {
     if (!rankings) return []
     return [...rankings.players]
       .sort((a, b) => (a.officialRank ?? a.provisionalRank) - (b.officialRank ?? b.provisionalRank))
-      .slice(0, 5)
+      .slice(0, 6)
   }, [rankings])
 
   const nextDefendTop3 = useMemo(() => {
@@ -387,28 +439,95 @@ function EditorialSidebar({
   const oneAway = invitationals?.tripleCrown.players.filter((p) => p.status === 'one_away') ?? []
 
   return (
-    <aside className="hidden space-y-3.5 lg:block" data-testid="schedule-sidebar" aria-label="赛事导读边栏">
-      <div className="space-y-3.5 lg:sticky lg:top-[70px]">
-        {/* 1. 世界 Top 5 迷你榜 */}
-        {top5.length > 0 && (
-          <section className="editorial-card overflow-hidden">
+    <aside className="hidden space-y-4 lg:block" data-testid="schedule-sidebar" aria-label="赛事导读边栏">
+      <div className="space-y-4 lg:sticky lg:top-[70px]">
+        {/* 1. 绯红大满贯通告块 */}
+        {masters && (
+          <section className="crimson-slab px-4 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-display text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffd6cf]">
+                  TRIPLE CROWN · 2027
+                </div>
+                <h3 className="mt-1 flex items-center gap-1.5 text-[18px] font-bold leading-tight text-white">
+                  <Trophy className="h-4 w-4 shrink-0 text-[#f6dc93]" />
+                  <span>2027 伦敦大师赛</span>
+                </h3>
+                <p className="num mt-0.5 font-display text-[13px] font-semibold tracking-[0.06em] text-[#ffd6cf]">
+                  {masters.datesLabel || 'JAN 10 – 17'}
+                </p>
+              </div>
+              <RackTrianglesSvg className="h-10 w-11 shrink-0 text-[#f6dc93]/85" />
+            </div>
+
+            {oneAway.length > 0 ? (
+              <div className="mt-3 border-t border-white/20 pt-2.5 text-[12px] leading-relaxed text-[#fff2ef]">
+                <span className="font-semibold text-[#f6dc93]">大满贯听牌：</span>
+                <span className="inline-flex flex-wrap gap-x-2 gap-y-0.5">
+                  {oneAway.slice(0, 4).map((p) => {
+                    const missingKey = p.missing?.[0]
+                    const missing =
+                      missingKey === 'world' ? '缺世锦' : missingKey === 'uk' ? '缺英锦' : missingKey === 'masters' ? '缺大师' : ''
+                    return (
+                      <span key={p.pid} className="inline-block whitespace-nowrap">
+                        {p.nameZh || p.nameEn}
+                        {missing ? `（${missing}）` : ''}
+                      </span>
+                    )
+                  })}
+                </span>
+              </div>
+            ) : (
+              <p className="mt-3 border-t border-white/20 pt-2.5 text-[12px] leading-relaxed text-[#fff2ef]">
+                伦敦亚历山大宫 16 强签表已就位，不计世界排名积分。
+              </p>
+            )}
+
+            {onGoMajors && (
+              <button
+                type="button"
+                onClick={onGoMajors}
+                className="mt-3 inline-flex h-8 w-full items-center justify-between border border-white/35 bg-white/10 px-3 text-[12px] font-bold text-white transition hover:bg-white hover:text-[#0d100f]"
+              >
+                <span>查看 16 强签表</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </section>
+        )}
+
+        {/* 2. 世界排名 Top 6（含双色底盘 vs 待扣遥测条） */}
+        {top6.length > 0 && (
+          <section className="editorial-card overflow-hidden" data-testid="sidebar-top6">
             <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
               <div>
-                <div className="editorial-kicker">World Top 5</div>
-                <h3 className="text-[13.5px] font-bold text-ink">世界排名速览</h3>
+                <div className="editorial-kicker">World Top 06</div>
+                <h3 className="text-[14px] font-bold text-ink">世界排名速览</h3>
               </div>
               <button
                 type="button"
                 onClick={onGoRankings}
-                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brandtext transition hover:underline"
+                className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-brandtext transition hover:underline"
               >
                 完整榜单
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
+
+            <div className="flex items-center justify-between border-b border-line bg-panel2/60 px-3.5 py-1 text-[10px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <i className="inline-block h-1.5 w-3 bg-brand" aria-hidden="true" />
+                安全底盘
+                <i className="ml-1 inline-block h-1.5 w-3 bg-danger" aria-hidden="true" />
+                待扣积分
+              </span>
+              <span className="num">点击开球员详情</span>
+            </div>
+
             <div>
-              {top5.map((p) => {
+              {top6.map((p, idx) => {
                 const rank = p.officialRank ?? p.provisionalRank
+                const rankLabel = String(idx + 1).padStart(2, '0')
                 const total = p.officialTotal ?? p.liveTotal
                 const chg = p.officialChange ?? 0
                 return (
@@ -416,24 +535,32 @@ function EditorialSidebar({
                     key={p.id}
                     type="button"
                     onClick={() => onOpenPlayer?.(p.id)}
-                    className="mini-rank-row"
+                    className="block w-full border-b border-line px-3.5 py-2.5 text-left transition last:border-b-0 hover:bg-[var(--c-row-hover)]"
                   >
-                    <span className={cx('num font-display text-[17px] font-extrabold leading-none', rank <= 3 ? 'text-brandtext' : 'text-ink')}>
-                      {rank}
-                    </span>
-                    <Flag code={p.flag} size="sm" />
-                    <span className="truncate text-[12.5px] font-semibold text-ink">{playerName(p)}</span>
-                    <span className="text-right">
-                      <span className="num block text-[12px] font-bold leading-tight text-ink">{fmtMoney(total)}</span>
+                    <div className="grid grid-cols-[24px_auto_minmax(0,1fr)_auto] items-center gap-2">
                       <span
                         className={cx(
-                          'num block text-[10px] font-semibold leading-tight',
-                          chg > 0 ? 'text-accent' : chg < 0 ? 'text-danger' : 'text-muted',
+                          'num font-display text-[17px] font-extrabold leading-none',
+                          rank <= 3 ? 'text-brandtext' : 'text-ink',
                         )}
                       >
-                        {fmtSignedMoney(chg)}
+                        {rankLabel}
                       </span>
-                    </span>
+                      <Flag code={p.flag} size="sm" />
+                      <span className="truncate text-[13px] font-bold text-ink">{playerName(p)}</span>
+                      <span className="text-right leading-tight">
+                        <span className="num block text-[12.5px] font-bold text-ink">{fmtMoney(total)}</span>
+                        <span
+                          className={cx(
+                            'num block text-[10px] font-semibold',
+                            chg > 0 ? 'text-accent' : chg < 0 ? 'text-danger' : 'text-muted',
+                          )}
+                        >
+                          {chg !== 0 ? fmtSignedMoney(chg) : p.defendingTotal > 0 ? `扣 ${fmtCompact(p.defendingTotal)}` : '无待扣'}
+                        </span>
+                      </span>
+                    </div>
+                    <TelemetryBar floor={p.floorTotal} defending={p.defendingTotal} className="mt-1.5" />
                   </button>
                 )
               })}
@@ -441,13 +568,13 @@ function EditorialSidebar({
           </section>
         )}
 
-        {/* 2. 下站待扣焦点 */}
+        {/* 3. 下站待扣焦点 */}
         {ce && (
           <section className="editorial-card px-3.5 py-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="editorial-kicker">Next To Defend</div>
-                <h3 className="text-[13.5px] font-bold text-ink">{ce.nameZh}</h3>
+                <h3 className="text-[14px] font-bold text-ink">{ce.nameZh}</h3>
                 <p className="num mt-0.5 text-[11px] text-muted">{ce.datesLabel}</p>
               </div>
               <span className="ball-dot is-ranking mt-1" aria-hidden="true" />
@@ -465,7 +592,7 @@ function EditorialSidebar({
                         <Flag code={p.flag} size="sm" />
                         <span className="truncate text-[12px] font-semibold text-ink">{playerName(p)}</span>
                       </span>
-                      <span className="num shrink-0 text-[11.5px] font-bold text-warn">
+                      <span className="num shrink-0 text-[11.5px] font-bold text-danger">
                         −{fmtCompact(p.activeDefending)}
                       </span>
                     </button>
@@ -476,43 +603,11 @@ function EditorialSidebar({
             <button
               type="button"
               onClick={onSimulate}
-              className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-brand/35 bg-brand/10 text-[11.5px] font-semibold text-brandtext transition hover:bg-brand/15"
+              className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 border border-ink bg-ink text-[11.5px] font-bold text-panel transition hover:border-brand hover:bg-brand hover:text-white"
             >
               <FlaskConical className="h-3.5 w-3.5" />
               推演{whatIfShortZh || '下站'}
             </button>
-          </section>
-        )}
-
-        {/* 3. 三大赛入口卡 */}
-        {masters && (
-          <section className="editorial-card px-3.5 py-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="editorial-kicker">Triple Crown</div>
-                <h3 className="flex items-center gap-1.5 text-[13.5px] font-bold text-ink">
-                  <Trophy className="h-3.5 w-3.5 text-gold" />
-                  2027 大师赛
-                </h3>
-                <p className="num mt-0.5 text-[11px] text-muted">{masters.datesLabel || '2027-01-10 ~ 01-17'}</p>
-              </div>
-              <span className="ball-dot is-major mt-1" aria-hidden="true" />
-            </div>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-ink2">
-              {oneAway.length > 0
-                ? `${oneAway.map((p) => p.nameZh || p.nameEn).slice(0, 3).join('、')} 听牌大满贯，16 强签表已就位。`
-                : '伦敦亚历山大宫 16 强签表已就位，不计世界排名积分。'}
-            </p>
-            {onGoMajors && (
-              <button
-                type="button"
-                onClick={onGoMajors}
-                className="mt-2.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-gold transition hover:underline"
-              >
-                查看大师赛签表
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            )}
           </section>
         )}
       </div>
@@ -608,7 +703,7 @@ export function ScheduleView({
   }, [matchesList, matchFilter, today, tomorrow])
   const visibleMatches = showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
 
-  // 先按 日期 + 赛事/组别/BO 分组，再按 开球时间档 合并小标题
+  // 先按 日期 + 赛事/组别/BO 分组，再按 开球时间档 形成左侧宽时间轨
   const groupedMatchSections = useMemo(() => {
     const sections: {
       key: string
@@ -771,95 +866,174 @@ export function ScheduleView({
 
   const finished = schedule.finished ?? []
   const nextSeasonEvents = schedule.nextSeason.events
+  const heroIsLive = heroMatch?.status === 'live'
   const heroHasScore =
     heroMatch && (heroMatch.status === 'live' || heroMatch.status === 'completed') && heroMatch.score1 != null && heroMatch.score2 != null
+  const heroR1 = heroMatch ? rankById.get(heroMatch.player1.id) : undefined
+  const heroR2 = heroMatch ? rankById.get(heroMatch.player2.id) : undefined
 
   return (
-    <div className="space-y-4" data-testid="schedule-view">
-      {/* A. 台呢墨绿 Hero 压场主卡 */}
+    <div className="space-y-5" data-testid="schedule-view">
+      {/* A. 瑞士海报 7:5 撕裂 Hero */}
       {focus && (
-        <section
-          className="felt-hero px-3.5 py-2.5 sm:px-6 sm:py-4 lg:py-5"
-          data-testid="schedule-focus"
-          aria-label="近期焦点赛事"
-        >
-          <div className="relative flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-            <div className="min-w-0 flex-1">
+        <section className="swiss-poster-band" data-testid="schedule-focus" aria-label="近期焦点赛事">
+          {/* 左 7/12：台呢翠绿海报块 */}
+          <div className="swiss-hero-felt flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5">
+            <span
+              className="pointer-events-none absolute -bottom-5 right-3 select-none font-display text-[112px] font-extrabold leading-none text-white/[0.08] sm:text-[148px]"
+              aria-hidden="true"
+            >
+              01
+            </span>
+
+            <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="felt-hero-kicker">Fixture In Focus</span>
                 <PhasePill phase={focus.phase} onDark />
               </div>
-              <h1 className="mt-0.5 truncate text-[18px] font-bold leading-tight tracking-[-0.015em] text-[#f8f5ec] sm:mt-1 sm:text-[23px] lg:text-[26px]">
+
+              {heroMatch && (
+                <div className="mt-2 flex items-baseline gap-3">
+                  <span className="num font-display text-[48px] font-extrabold leading-[0.88] tracking-[-0.02em] text-[#f6dc93] sm:text-[66px] lg:text-[74px]">
+                    {heroIsLive ? 'LIVE' : heroMatch.timeBeijing}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-[#d0ddd5]">
+                      {heroIsLive ? 'IN PLAY NOW' : 'BEIJING TIME · 首个开球档'}
+                    </div>
+                    <div className="num text-[12px] font-medium text-[#e9f0eb]">
+                      {heroMatch.dateBeijing === today ? `今日 · ${heroMatch.dateBeijing.slice(5)}` : heroMatch.dateBeijing}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <h1 className="mt-2.5 text-[21px] font-bold leading-tight tracking-[-0.015em] text-[#ffffff] sm:text-[26px] lg:text-[28px]">
                 {focus.title}
               </h1>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#cfd9d2] sm:mt-1 sm:text-[11.5px]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-[#d4e0d9]">
                 <span className="num">{focus.datesLabel}</span>
-                {focus.venueLine && <span className="hidden sm:inline">· {focus.venueLine}</span>}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3">
-                <button
-                  type="button"
-                  onClick={onGoRankings}
-                  data-testid="schedule-go-rankings"
-                  className="felt-hero-btn-ghost !h-7 sm:!h-[30px]"
-                >
-                  <ListOrdered className="h-3.5 w-3.5" />
-                  看榜单
-                </button>
-                <button
-                  type="button"
-                  onClick={onSimulate}
-                  data-testid="schedule-simulate"
-                  title={simulateIsCurrentTarget ? '打开情景推演（本站）' : `打开情景推演（目标：${whatIfShortZh || '下一站'}）`}
-                  className="felt-hero-btn-brass !h-7 sm:!h-[30px]"
-                >
-                  <FlaskConical className="h-3.5 w-3.5" />
-                  {simulateLabel}
-                </button>
+                {focus.venueLine && <span>· {focus.venueLine}</span>}
               </div>
             </div>
 
-            {heroMatch && (
-              <div className="border-t border-[#e6c678]/20 pt-1.5 lg:min-w-[235px] lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 lg:text-right">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 lg:block">
-                  <div className="flex items-baseline gap-1.5 lg:justify-end lg:gap-2">
-                    <span className="font-display text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c7d4cc] sm:text-[11px]">
-                      {heroMatch.status === 'live' ? 'LIVE NOW' : 'OPENING · 北京时间'}
-                    </span>
-                    <span className="num font-display text-[19px] font-extrabold leading-none text-[#f6dc93] sm:text-[22px] lg:text-[40px]">
-                      {heroMatch.timeBeijing}
-                    </span>
+            <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onGoRankings}
+                data-testid="schedule-go-rankings"
+                className="felt-hero-btn-brass"
+              >
+                <ListOrdered className="h-3.5 w-3.5" />
+                查看世界排名
+              </button>
+              <button
+                type="button"
+                onClick={onSimulate}
+                data-testid="schedule-simulate"
+                title={simulateIsCurrentTarget ? '打开情景推演（本站）' : `打开情景推演（目标：${whatIfShortZh || '下一站'}）`}
+                className="felt-hero-btn-ghost"
+              >
+                <FlaskConical className="h-3.5 w-3.5" />
+                {simulateLabel}
+              </button>
+            </div>
+          </div>
+
+          {/* 右 5/12：深墨黑演播室记分台（严禁写假比分，纯数据驱动） */}
+          <div className="swiss-hero-slate flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5">
+            <SnookerTableWatermark className="hero-table-watermark pointer-events-none absolute inset-0 h-full w-full" />
+
+            {heroMatch ? (
+              <>
+                <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/15 pb-2">
+                  <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#e6c678]">
+                    {heroIsLive ? 'LIVE SCOREBOARD' : 'NEXT MATCH · 焦点对阵'}
+                  </span>
+                  <span className="num font-display text-[12px] font-bold tracking-[0.08em] text-[#c8d4cd]">
+                    {[heroMatch.stageZh, heroMatch.roundZh, heroMatch.bestOf ? `BO${heroMatch.bestOf}` : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+
+                <div className="relative z-10 my-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:my-4">
+                  {/* 球员 A */}
+                  <div className="min-w-0 text-right">
+                    <div className="flex items-center justify-end gap-1.5 text-[11px] font-semibold text-[#b8c6be]">
+                      {heroR1 != null && <span className="num font-display text-[13px] font-bold text-[#e6c678]">#{heroR1}</span>}
+                      <Flag code={heroMatch.player1.flag} size="sm" />
+                    </div>
+                    <div className="mt-0.5 truncate text-[16px] font-bold text-white sm:text-[18px]">
+                      {shortMatchPlayer(heroMatch.player1, duplicateSurnames)}
+                    </div>
+                    <div className="truncate text-[10.5px] font-medium text-[#9fb0a6]">{heroMatch.player1.nameEn}</div>
                   </div>
-                  <div className="text-[11.5px] font-semibold text-[#f1efe7] lg:mt-1.5 lg:text-[12.5px]">
-                    <span>{shortMatchPlayer(heroMatch.player1, duplicateSurnames)}</span>
-                    <span className="mx-1.5 font-display text-[11px] text-[#e6c678]">
-                      {heroHasScore ? `${heroMatch.score1}-${heroMatch.score2}` : 'VS'}
-                    </span>
-                    <span>{shortMatchPlayer(heroMatch.player2, duplicateSurnames)}</span>
+
+                  {/* 居中大比分或锋利 VS */}
+                  <div className="flex flex-col items-center justify-center">
+                    {heroHasScore ? (
+                      <div
+                        className={cx(
+                          'num border px-3 py-1 font-display text-[30px] font-extrabold leading-none tracking-[0.04em] sm:text-[36px]',
+                          heroIsLive ? 'border-[#e05a52] bg-[#8e1b16] text-white' : 'border-white/30 bg-white/10 text-white',
+                        )}
+                      >
+                        {heroMatch.score1} : {heroMatch.score2}
+                      </div>
+                    ) : (
+                      <div className="border border-[#e6c678]/65 bg-white/[0.06] px-3 py-1.5 font-display text-[22px] font-extrabold leading-none tracking-[0.12em] text-[#f6dc93] sm:text-[26px]">
+                        VS
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 球员 B */}
+                  <div className="min-w-0 text-left">
+                    <div className="flex items-center justify-start gap-1.5 text-[11px] font-semibold text-[#b8c6be]">
+                      <Flag code={heroMatch.player2.flag} size="sm" />
+                      {heroR2 != null && <span className="num font-display text-[13px] font-bold text-[#e6c678]">#{heroR2}</span>}
+                    </div>
+                    <div className="mt-0.5 truncate text-[16px] font-bold text-white sm:text-[18px]">
+                      {shortMatchPlayer(heroMatch.player2, duplicateSurnames)}
+                    </div>
+                    <div className="truncate text-[10.5px] font-medium text-[#9fb0a6]">{heroMatch.player2.nameEn}</div>
                   </div>
                 </div>
-                <div className="mt-0.5 hidden text-[10.5px] text-[#bfd0c6] lg:block">
-                  {[heroMatch.stageZh, heroMatch.roundZh, heroMatch.bestOf ? `BO${heroMatch.bestOf}` : null]
-                    .filter(Boolean)
-                    .join(' · ')}
+
+                <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/15 pt-2 text-[11px] text-[#c4d1ca]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className={cx('ball-dot !h-1.5 !w-1.5', heroIsLive ? 'is-live' : 'is-ranking')} aria-hidden="true" />
+                    {heroMatch.eventShortZh}
+                  </span>
+                  <span className="num font-display font-bold tracking-[0.06em] text-[#f6dc93]">
+                    {heroIsLive ? '实时更新中' : `${heroMatch.dateBeijing} · ${heroMatch.timeBeijing} CST`}
+                  </span>
                 </div>
+              </>
+            ) : (
+              <div className="relative z-10 flex h-full flex-col justify-center py-4 text-left">
+                <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#e6c678]">
+                  ORDER OF PLAY
+                </span>
+                <p className="mt-1.5 text-[14px] font-semibold text-white">暂无近期对阵明细</p>
+                <p className="mt-1 text-[12px] text-[#b4c2ba]">可在下方站级赛程查看本季及下赛季全部排期。</p>
               </div>
             )}
           </div>
         </section>
       )}
 
-      {/* B. 桌面双栏杂志布局（≥1024px 生效，手机单栏直看对阵） */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_326px] lg:items-start">
-        {/* 左主栏 */}
-        <div className="min-w-0 space-y-5">
-          {/* 近期对阵（matches.json 缺失时整段优雅隐藏） */}
+      {/* B. 桌面双栏 8:4 杂志网格（≥1024px 生效，手机单栏直看对阵） */}
+      <div className="swiss-schedule-grid">
+        {/* 左主栏：近期对阵秩序表 + 站级赛程 */}
+        <div className="min-w-0 space-y-6">
           {matchesList.length > 0 && (
-            <section className="space-y-2" data-testid="matches-section">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-0.5">
-                <div className="flex items-baseline gap-2">
-                  <h2 className="text-[15px] font-bold tracking-[-0.01em] text-ink">近期对阵</h2>
-                  <span className="text-[11px] text-muted">北京时间 · 共 {matchesList.length} 场</span>
+            <section className="space-y-2.5" data-testid="matches-section">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b-2 border-ink pb-2">
+                <div className="flex items-baseline gap-2.5">
+                  <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">近期对阵秩序表</h2>
+                  <span className="num text-[11.5px] text-muted">北京时间 · 共 {matchesList.length} 场</span>
                 </div>
                 <div
                   className="match-filter-rail"
@@ -879,20 +1053,20 @@ export function ScheduleView({
                       className="filter-pill"
                     >
                       {f.label}
-                      <span className="num ml-0.5 text-[10px] opacity-65">{filterCounts[f.key]}</span>
+                      <span className="num ml-0.5 text-[10px] opacity-70">{filterCounts[f.key]}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               {filteredMatches.length === 0 ? (
-                <div className="sheet flex flex-col items-center gap-2 px-3 py-6 text-center text-[12px] text-muted">
+                <div className="sheet flex flex-col items-center gap-2.5 px-4 py-7 text-center text-[12.5px] text-muted">
                   <span>{matchFilter === 'today' ? '今日及次日凌晨暂无待赛对阵' : '该筛选下暂无对阵'}</span>
                   {matchFilter !== 'all' && matchesList.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setMatchFilter('all')}
-                      className="rounded-full border border-line px-3.5 py-1.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                      className="border border-ink bg-ink px-4 py-1.5 text-[12px] font-bold text-panel transition hover:bg-brand hover:border-brand hover:text-white"
                     >
                       查看全部对阵（{matchesList.length}）
                     </button>
@@ -901,33 +1075,38 @@ export function ScheduleView({
               ) : (
                 <div className="sheet" data-testid="matches-list">
                   {groupedMatchSections.map((sec) => (
-                    <div key={sec.key}>
+                    <div key={sec.key} className="border-b border-line2 last:border-b-0">
                       <div className="match-group-head" data-testid="match-group-head">
                         <span className="num shrink-0 font-bold text-ink">{sec.dateLabel}</span>
-                        <span className="truncate font-medium text-muted">{sec.metaLabel}</span>
+                        <span className="truncate font-medium text-ink2">{sec.metaLabel}</span>
                       </div>
+
                       {sec.timeSlots.map((slot) => (
-                        <div key={slot.key}>
-                          <div className="time-slot-head" data-testid="match-time-head">
-                            <span className="num font-display text-[14px] font-bold leading-none text-ink">
-                              {slot.time}
-                            </span>
+                        <div key={slot.key} className="swiss-time-slot">
+                          <div className="swiss-time-rail" data-testid="match-time-head">
+                            <div className="flex items-baseline gap-2 md:block">
+                              <span className="num font-display text-[22px] font-extrabold leading-none text-ink md:text-[26px]">
+                                {slot.time}
+                              </span>
+                              <span className="num text-[10.5px] font-semibold text-muted md:mt-1 md:block">
+                                {slot.items.length} 场
+                              </span>
+                            </div>
                             {slot.lateNext && (
-                              <span className="pill border border-line bg-panel2 !px-1.5 !py-0 !text-[9.5px] font-semibold text-ink2">
+                              <span className="border border-gold/50 bg-gold/12 px-1.5 py-px text-[10px] font-bold text-gold">
                                 次日凌晨
                               </span>
                             )}
-                            <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                            <span className="num text-[10px] text-muted">{slot.items.length} 场</span>
                           </div>
-                          <ul className="match-grid">
+                          <ul className="min-w-0">
                             {slot.items.map((m) => (
-                              <MatchCard
+                              <MatchOrderRow
                                 key={m.id}
                                 m={m}
                                 odds={oddsByKey.get(m.matchKey)}
                                 duplicateSurnames={duplicateSurnames}
                                 rankById={rankById}
+                                onOpenPlayer={onOpenPlayer}
                               />
                             ))}
                           </ul>
@@ -944,7 +1123,7 @@ export function ScheduleView({
                   onClick={() => setShowAllMatches((v) => !v)}
                   data-testid="match-expand"
                   aria-expanded={showAllMatches}
-                  className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-line bg-panel/70 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                  className="inline-flex h-9 w-full items-center justify-center gap-1 border border-line2 bg-panel text-[12px] font-bold text-ink transition hover:border-ink hover:bg-panel2"
                 >
                   {showAllMatches ? `收起，仅看最近 ${RECENT_MATCH_LIMIT} 场` : `展开全部 ${filteredMatches.length} 场`}
                   <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', showAllMatches && 'rotate-180')} />
@@ -953,22 +1132,22 @@ export function ScheduleView({
             </section>
           )}
 
-          {/* 站级赛程：彩球微点 + 收起图例说明 */}
-          <section className="space-y-2" data-testid="schedule-agenda">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <div className="flex items-baseline gap-2">
-                <h2 className="text-[15px] font-bold tracking-[-0.01em] text-ink">站级赛程</h2>
-                <span className="text-[11px] text-muted">本季剩余站点</span>
+          {/* 站级赛程：0px 报纸网格结构 + 收起图例说明 */}
+          <section className="space-y-2.5" data-testid="schedule-agenda">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-ink pb-2">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="text-[16px] font-bold tracking-[-0.01em] text-ink">站级赛程</h2>
+                <span className="text-[11.5px] text-muted">本季剩余站点</span>
               </div>
-              <details className="relative text-[10.5px] text-muted">
+              <details className="relative text-[11px] text-muted">
                 <summary
-                  className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-line bg-panel/60 px-2 py-0.5 text-[10.5px] font-medium text-muted transition hover:border-line2 hover:text-ink"
+                  className="inline-flex cursor-pointer list-none items-center gap-1 border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
                   title="查看类别彩球说明"
                 >
                   <HelpCircle className="h-3 w-3" />
                   <span>图例</span>
                 </summary>
-                <div className="absolute right-0 top-[calc(100%+6px)] z-30 flex w-max flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line2 bg-panel px-3 py-2 text-[11px] text-ink2 shadow-[var(--shadow-pop)]">
+                <div className="absolute right-0 top-[calc(100%+6px)] z-30 flex w-max flex-wrap items-center gap-x-3 gap-y-1 border border-line2 bg-panel px-3 py-2 text-[11px] text-ink2">
                   <span className="inline-flex items-center gap-1.5">
                     <i className="ball-dot is-ranking" aria-hidden="true" />
                     排名赛（计积分）
@@ -991,7 +1170,7 @@ export function ScheduleView({
 
           {nextSeasonEvents.length > 0 && (
             <details className="sheet px-3.5 py-2.5" data-testid="schedule-next-season">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-semibold text-ink2">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-bold text-ink">
                 <span>
                   {schedule.nextSeason.season.label} 赛季初赛程（已公布 {nextSeasonEvents.length} 站）
                 </span>
@@ -1005,9 +1184,9 @@ export function ScheduleView({
 
           {finished.length > 0 && (
             <details className="sheet px-3.5 py-2.5" data-testid="schedule-finished">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-semibold text-ink2">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-bold text-ink">
                 <span>已完赛（{finished.length}）</span>
-                <span className="ml-auto text-[10.5px] font-normal text-muted">最近结束在前 · 已结算</span>
+                <span className="ml-auto text-[11px] font-normal text-muted">最近结束在前 · 已结算</span>
                 <ChevronDown className="h-3.5 w-3.5 text-muted" />
               </summary>
               <div className="-mx-3.5 mt-2 border-t border-line">
@@ -1016,7 +1195,7 @@ export function ScheduleView({
             </details>
           )}
 
-          <p className="px-1 text-[10.5px] text-muted">日期为当地赛期；对阵开球时间均为北京时间。</p>
+          <p className="px-0.5 text-[11px] text-muted">日期为当地赛期；对阵开球时间均为北京时间。</p>
         </div>
 
         {/* 右粘性杂志边栏（仅 ≥1024px 显示） */}
