@@ -1,242 +1,520 @@
-import { CalendarDays, ChevronDown, FlaskConical, ListOrdered, MapPin, Trophy } from 'lucide-react'
-import type { ScheduleDoc, ScheduleItem } from '../types'
-import { cx, fmtMoney } from '../lib/format'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ChevronDown, FlaskConical, ListOrdered } from 'lucide-react'
+import type { MatchEntry, MatchEventInfo, MatchesDoc, OddsDoc, OddsMatchRef, ScheduleDoc, ScheduleItem } from '../types'
+import { cx } from '../lib/format'
+import { Flag } from './ui'
 
-function FocusStrip({
-  item,
-  live,
-  onGoRankings,
-  onSimulate,
-}: {
-  item: ScheduleItem
-  live: boolean
-  onGoRankings: () => void
-  onSimulate: () => void
-}) {
+type Phase = 'in_progress' | 'today_start' | 'upcoming' | 'completed'
+type PhaseOrFinished = Phase | 'finished'
+type MatchFilter = 'all' | 'today' | 'masters' | 'german'
+
+const RECENT_MATCH_LIMIT = 8
+const CL_SERIES_KEY = 'championship-league'
+
+function itemPhase(item: ScheduleItem, me: MatchEventInfo | undefined, today: string): PhaseOrFinished {
+  if (item.status === 'finished') return 'finished'
+  if (me?.status) return me.status
+  if (item.status === 'in_progress') return 'in_progress'
+  if (item.start <= today && today <= item.end) return 'in_progress'
+  if (item.start > today) return 'upcoming'
+  return 'completed'
+}
+
+function PhasePill({ phase }: { phase: PhaseOrFinished }) {
+  if (phase === 'in_progress') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-danger/30 bg-danger/10 px-1.5 py-px text-[9.5px] font-bold leading-[1.5] text-danger">
+        <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
+        进行中
+      </span>
+    )
+  }
+  if (phase === 'today_start') {
+    return (
+      <span className="rounded-full border border-gold/45 bg-gold/10 px-1.5 py-px text-[9.5px] font-bold leading-[1.5] text-gold">
+        今日开赛
+      </span>
+    )
+  }
+  if (phase === 'upcoming') {
+    return <span className="text-[9.5px] font-medium text-muted">未开赛</span>
+  }
+  return <span className="text-[9.5px] font-medium text-muted">已完赛</span>
+}
+
+function microBadge(item: { slug?: string | null; type: string }): { text: '排名' | '邀请' | '三大赛'; cls: string } {
+  if (item.slug === 'masters') return { text: '三大赛', cls: 'border-gold/40 bg-gold/10 text-gold' }
+  if (item.type === 'ranking') return { text: '排名', cls: 'border-accent/35 bg-accent/10 text-accent' }
+  return { text: '邀请', cls: 'border-violet/35 bg-violet/10 text-violet' }
+}
+
+function splitDate(iso: string): { y: number; m: number; d: number } {
+  const [y, m, d] = (iso || '2026-01-01').split('-')
+  return { y: Number(y), m: Number(m), d: Number(d) }
+}
+
+function dateRangeCompact(start: string, end: string): { top: string; bottom: string } {
+  const s = splitDate(start)
+  const e = splitDate(end || start)
+  const top = `${s.m}/${s.d}`
+  if (start === end || !end) return { top, bottom: '' }
+  const bottom = s.y === e.y && s.m === e.m ? `–${e.d}` : `–${e.m}/${e.d}`
+  return { top, bottom }
+}
+
+function DateCol({ start, end }: { start: string; end: string }) {
+  const r = dateRangeCompact(start, end)
   return (
-    <section className="card px-3.5 py-3 sm:px-4" data-testid="schedule-focus" aria-label="当前或下一站焦点">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {live ? (
-              <span className="pill border border-danger/30 bg-danger/10 text-danger">
-                <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
-                进行中
-              </span>
-            ) : (
-              <span className="pill border border-accent/35 bg-accent/10 text-accent">
-                <i className="live-dot is-next !h-1.5 !w-1.5" aria-hidden="true" />
-                下一站
-              </span>
-            )}
-            <span className="pill border border-line bg-panel2 text-muted">排名赛</span>
-            {item.prizeWinner ? (
-              <span className="num ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-gold">
-                <Trophy className="h-3 w-3" />
-                冠军 {fmtMoney(item.prizeWinner)}
-              </span>
-            ) : null}
-          </div>
-          <h1 className="mt-1.5 truncate text-[18px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[21px]">
-            {item.nameZh}
-          </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-muted">
-            <span className="num inline-flex items-center gap-1 font-semibold text-ink2">
-              <CalendarDays className="h-3 w-3 shrink-0" />
-              {item.datesLabel}
-            </span>
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="h-3 w-3 shrink-0" />
-              <span className="truncate">{(item.venue ? `${item.venue} · ` : '')}{item.city}</span>
-            </span>
-            {item.deducts && (
-              <span className="hidden text-warn sm:inline">本站结算 · 扣 {item.deducts.labelZh}</span>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="mt-2.5 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onGoRankings}
-          data-testid="schedule-go-rankings"
-          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-line px-3.5 text-[12.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink sm:flex-none"
-        >
-          <ListOrdered className="h-3.5 w-3.5" />
-          看榜单
-        </button>
-        <button
-          type="button"
-          onClick={onSimulate}
-          data-testid="schedule-simulate"
-          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-brand/35 bg-brand/10 px-3.5 text-[12.5px] font-semibold text-brandtext transition hover:bg-brand/15 sm:flex-none"
-        >
-          <FlaskConical className="h-3.5 w-3.5" />
-          推演本站
-        </button>
-        <span className="ml-auto hidden text-[10.5px] text-muted sm:inline">
-          {live ? '实时临时排名已按本站结算口径计入' : '首屏先看赛程；完整签表推演可点「推演本站」'}
-        </span>
-      </div>
-    </section>
+    <div className="w-[38px] shrink-0 text-center sm:w-[42px]">
+      <div className="num font-display text-[14px] font-extrabold leading-none text-ink">{r.top}</div>
+      {r.bottom ? <div className="num mt-1 text-[9.5px] leading-none text-muted">{r.bottom}</div> : null}
+    </div>
   )
 }
 
-function monthLabel(iso: string): string {
-  const [y, m] = iso.split('-')
-  return `${y}年${Number(m)}月`
+function shortMatchPlayer(p: { nameEn: string; nameZh?: string | null }): string {
+  if (p.nameZh) {
+    if (p.nameZh.includes('·')) return p.nameZh.split('·').pop() || p.nameZh
+    return p.nameZh
+  }
+  const parts = (p.nameEn || '').trim().split(/\s+/)
+  return parts[parts.length - 1] || p.nameEn || ''
 }
 
-function AgendaRow({ item, showDeducts }: { item: ScheduleItem; showDeducts?: boolean }) {
-  const isRanking = item.type === 'ranking'
-  const [, sm, sd] = item.start.split('-')
-  const [, em, ed] = item.end.split('-')
-  const sameMonth = sm === em
-  const sameDay = sameMonth && sd === ed
-  const note = isRanking
-    ? [
-        item.deducts ? `扣除 ${item.deducts.labelZh}` : '',
-        (item.qualifiers ?? []).map((q) => `资格赛：${q.datesLabel} · ${q.city}`).join('；'),
-      ].filter(Boolean).join(' · ')
-    : (item.noteZh || '')
+function beijingHmFromUtc(iso: string | null | undefined): string {
+  if (!iso) return '--:--'
+  const t = new Date(iso)
+  if (Number.isNaN(t.getTime())) return '--:--'
+  const bj = new Date(t.getTime() + 8 * 3600 * 1000)
+  return `${String(bj.getUTCHours()).padStart(2, '0')}:${String(bj.getUTCMinutes()).padStart(2, '0')}`
+}
+
+function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: OddsMatchRef }) {
+  const isToday = m.dateBeijing === today
+  const d = splitDate(m.dateBeijing)
+  const timeText = isToday ? `今日 ${m.timeBeijing}` : `${d.m}/${d.d} ${m.timeBeijing}`
+  const meta = `${[m.eventShortZh, m.stageZh, m.roundZh].filter(Boolean).join(' · ')}${m.bestOf ? ` · BO${m.bestOf}` : ''}`
+  const done = m.status === 'completed'
+  const live = m.status === 'live'
+  const hasScore = (done || live) && m.score1 != null && m.score2 != null
+  const p1Win = done && m.winnerId != null && m.winnerId === m.player1.id
+  const p2Win = done && m.winnerId != null && m.winnerId === m.player2.id
+  const oddsTime = odds ? beijingHmFromUtc(odds.fetchedAtUtc) : null
   return (
     <li
-      className={cx(
-        'agenda-row',
-        item.status === 'in_progress' && 'is-live',
-        item.isNext && 'is-next',
-        item.status === 'finished' && 'opacity-80',
-      )}
-      data-testid={`agenda-${item.id}`}
-      data-status={item.status}
-      title={note || undefined}
+      className="match-row"
+      data-testid="match-row"
+      data-series={m.seriesKey || ''}
+      data-match-id={m.id}
+      data-status={m.status}
+      data-date={m.dateBeijing}
     >
-      <div className="agenda-date">
-        <div className="agenda-day">{Number(sd)}</div>
-        <div className="agenda-month">
-          {Number(sm)}月{!sameDay ? (sameMonth ? `–${Number(ed)}` : `–${Number(em)}.${Number(ed)}`) : ''}
-        </div>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="text-[13.5px] font-semibold leading-snug text-ink">{item.nameZh}</span>
-          {item.status === 'in_progress' && (
-            <span className="pill border border-danger/30 bg-danger/10 text-danger">
+      <div className="match-row-top">
+        <span className="match-time">{timeText}</span>
+        <span className="match-meta" title={m.eventNameZh}>{meta}</span>
+        <span className="ml-auto shrink-0">
+          {live ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-danger">
               <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
               进行中
             </span>
-          )}
-          {item.isNext && <span className="pill border border-accent/35 bg-accent/10 text-accent">下一站</span>}
-          {isRanking ? (
-            item.status !== 'finished' && <span className="pill border border-line bg-panel2 text-muted">排名赛</span>
+          ) : done ? (
+            <span className="text-[10px] font-semibold text-ink2">完赛</span>
           ) : (
-            <span className="pill border border-violet/35 bg-violet/10 text-violet">邀请赛 · 不计/不扣积分</span>
+            <span className="text-[10px] font-medium text-muted">未开赛</span>
           )}
-          {item.status === 'finished' && <span className="text-[10.5px] text-muted">{item.tagZh || '已完赛'}</span>}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted">
-          <span className="num">{item.datesLabel}</span>
-          <span className="inline-flex min-w-0 items-center gap-1">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="truncate">{(item.venue ? `${item.venue} · ` : '')}{item.city}, {item.countryZh}</span>
-          </span>
-          {isRanking && item.deducts && showDeducts !== false && (
-            <span className={cx('num', item.status === 'in_progress' || item.isNext ? 'text-accent' : item.status === 'finished' ? '' : 'text-warn')}>
-              {item.status === 'in_progress' || item.isNext
-                ? `已按本站结算 · ${item.deducts.labelZh}`
-                : item.status === 'finished'
-                  ? `已结算 · 扣 ${item.deducts.labelZh}`
-                  : `届时扣 ${item.deducts.labelZh}`}
-            </span>
-          )}
-          {item.prizeWinner ? (
-            <span className="num inline-flex items-center gap-1 text-gold">
-              <Trophy className="h-3 w-3" />冠军 {fmtMoney(item.prizeWinner)}
-            </span>
-          ) : null}
-        </div>
+        </span>
       </div>
+      <div className="match-row-bottom">
+        <div className="match-players">
+          <span className={cx('match-pname left', p1Win && 'is-winner')} title={m.player1.nameZh || m.player1.nameEn}>
+            <span className="truncate">{shortMatchPlayer(m.player1)}</span>
+            <Flag code={m.player1.flag} size="sm" />
+          </span>
+          <span className={cx('match-mid', live ? 'text-danger' : done ? 'text-ink' : 'text-muted')}>
+            {hasScore ? `${m.score1} - ${m.score2}` : 'vs'}
+          </span>
+          <span className={cx('match-pname right', p2Win && 'is-winner')} title={m.player2.nameZh || m.player2.nameEn}>
+            <Flag code={m.player2.flag} size="sm" />
+            <span className="truncate">{shortMatchPlayer(m.player2)}</span>
+          </span>
+        </div>
+        {odds && oddsTime && odds.player1Odds > 1 && odds.player2Odds > 1 && (
+          <div className="match-odds" data-testid="match-odds" title={`赛前参考 · 非实时 · ${oddsTime}`}>
+            <div className="match-odds-nums">
+              <span>{odds.player1Odds.toFixed(2)}</span>
+              <span>{odds.player2Odds.toFixed(2)}</span>
+            </div>
+            <div className="match-odds-note">赛前参考 · 非实时 · {oddsTime}</div>
+          </div>
+        )}
+      </div>
+    </li>
+  )
+}
+
+interface AgendaGroup {
+  key: string
+  series: boolean
+  items: ScheduleItem[]
+  start: string
+  end: string
+  active?: ScheduleItem
+}
+
+function SeriesCard({
+  group,
+  today,
+  matchEventsById,
+  expanded,
+  onToggle,
+}: {
+  group: AgendaGroup
+  today: string
+  matchEventsById: Map<number, MatchEventInfo>
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const target = group.active || group.items[0]
+  const phase = itemPhase(target, matchEventsById.get(Number(target.id)), today)
+  const stageMatch = target.nameZh.match(/(第\s*\d+\s*组|冠军组)/)
+  const seriesName = target.nameZh.replace(/\s*(第\s*\d+\s*组|冠军组)\s*$/, '').trim() || target.nameZh
+  const badge = microBadge(target)
+  const venueLine = [target.venue, target.city].filter(Boolean).join(' · ')
+  const stages = group.items
+  const visibleStages = expanded ? stages : [target]
+  const targetIsFirst = stages[0]?.id === target.id
+  return (
+    <li data-testid={`schedule-series-${group.key}`} data-status={phase}>
+      <button type="button" className="series-head" aria-expanded={expanded} onClick={onToggle} data-testid={`series-toggle-${group.key}`}>
+        <DateCol start={group.start} end={group.end} />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13.5px] font-bold leading-snug text-ink">{seriesName}</span>
+            <span className={cx('pill shrink-0 border !px-1.5 !py-0 !text-[9px] font-bold', badge.cls)}>{badge.text}</span>
+            <span className="shrink-0"><PhasePill phase={phase} /></span>
+            <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[10px] font-medium text-muted">
+              {expanded ? '收起' : `展开全部 ${stages.length} 组`}
+              <ChevronDown className={cx('h-3 w-3 transition-transform', expanded && 'rotate-180')} />
+            </span>
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted">
+            <span className="num shrink-0">共 {stages.length} 组</span>
+            {venueLine && <span className="truncate">· {venueLine}</span>}
+            {stageMatch && (
+              <span className="ml-auto shrink-0 truncate text-[10.5px] text-ink2">
+                {expanded ? '' : `当前/下一组：${stageMatch[1]}`}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+      <ul className="series-stages">
+        {visibleStages.map((it, idx) => {
+          const ph = itemPhase(it, matchEventsById.get(Number(it.id)), today)
+          const d = dateRangeCompact(it.start, it.end)
+          const stageName = it.nameZh.match(/(第\s*\d+\s*组|冠军组)/)?.[1] || it.nameZh
+          const showMonthTag = idx === 0 && !targetIsFirst
+          return (
+            <li
+              key={it.id}
+              className="series-stage-row"
+              data-testid={`agenda-${it.id}`}
+              data-status={ph}
+              data-active={it.id === target.id}
+            >
+              <span className="num w-[62px] shrink-0 text-[10.5px] text-muted">
+                {d.top}{d.bottom}
+              </span>
+              <span className="truncate font-semibold text-ink">{stageName}</span>
+              {showMonthTag && (
+                <span className="hidden text-[10px] text-muted sm:inline">· {splitDate(it.start).m}月</span>
+              )}
+              <span className="ml-auto shrink-0"><PhasePill phase={ph} /></span>
+            </li>
+          )
+        })}
+      </ul>
     </li>
   )
 }
 
 export function ScheduleView({
   schedule,
+  matchesDoc,
+  oddsDoc,
+  whatIfSlug,
+  whatIfShortZh,
   onGoRankings,
   onSimulate,
 }: {
   schedule: ScheduleDoc
+  matchesDoc: MatchesDoc | null
+  oddsDoc: OddsDoc | null
+  whatIfSlug?: string | null
+  whatIfShortZh?: string | null
   onGoRankings: () => void
   onSimulate: () => void
 }) {
-  const groups: { month: string; items: ScheduleItem[] }[] = []
-  for (const item of schedule.remaining) {
-    const key = monthLabel(item.start)
-    const g = groups.find((x) => x.month === key)
-    if (g) g.items.push(item)
-    else groups.push({ month: key, items: [item] })
+  const today = matchesDoc?.today || schedule.today
+  const matchesList = matchesDoc?.matches ?? []
+  const matchEventsById = useMemo(
+    () => new Map((matchesDoc?.events ?? []).map((e) => [Number(e.id), e])),
+    [matchesDoc],
+  )
+  const oddsByKey = useMemo(() => {
+    const map = new Map<string, OddsMatchRef>()
+    for (const o of oddsDoc?.matches ?? []) map.set(o.matchKey, o)
+    return map
+  }, [oddsDoc])
+
+  // ---- 「近期对阵」筛选与展开 ----
+  const [matchFilter, setMatchFilter] = useState<MatchFilter>('all')
+  const [showAllMatches, setShowAllMatches] = useState(false)
+  useEffect(() => {
+    setShowAllMatches(false)
+  }, [matchFilter])
+  const filterCounts: Record<MatchFilter, number> = useMemo(
+    () => ({
+      all: matchesList.length,
+      today: matchesList.filter((m) => m.dateBeijing === today).length,
+      masters: matchesList.filter((m) => m.seriesKey === 'masters').length,
+      german: matchesList.filter((m) => m.seriesKey === 'german-masters').length,
+    }),
+    [matchesList, today],
+  )
+  const filteredMatches = useMemo(() => {
+    if (matchFilter === 'today') return matchesList.filter((m) => m.dateBeijing === today)
+    if (matchFilter === 'masters') return matchesList.filter((m) => m.seriesKey === 'masters')
+    if (matchFilter === 'german') return matchesList.filter((m) => m.seriesKey === 'german-masters')
+    return matchesList
+  }, [matchesList, matchFilter, today])
+  const visibleMatches = showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
+  const matchFilterTabs: { key: MatchFilter; label: string }[] = [
+    { key: 'all', label: '全部' },
+    { key: 'today', label: '今日' },
+    { key: 'masters', label: '大师赛' },
+    { key: 'german', label: '德国赛' },
+  ]
+
+  // ---- 站级赛程：冠军联赛多组折叠为一张父级赛事卡 ----
+  const agendaGroups: AgendaGroup[] = useMemo(() => {
+    const map = new Map<string, ScheduleItem[]>()
+    for (const it of [...schedule.current, ...schedule.remaining]) {
+      const key = it.slug === CL_SERIES_KEY ? CL_SERIES_KEY : `event:${it.id}`
+      const arr = map.get(key) ?? []
+      arr.push(it)
+      map.set(key, arr)
+    }
+    const groups: AgendaGroup[] = []
+    for (const [key, items] of map) {
+      const sorted = [...items].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+      const start = sorted[0].start
+      const end = sorted.reduce((m, it) => (it.end > m ? it.end : m), sorted[0].end)
+      const isCl = key === CL_SERIES_KEY
+      let active: ScheduleItem | undefined
+      if (isCl) {
+        const phaseOf = (it: ScheduleItem) => itemPhase(it, matchEventsById.get(Number(it.id)), today)
+        active =
+          sorted.find((it) => phaseOf(it) === 'in_progress' || phaseOf(it) === 'today_start') ||
+          sorted.find((it) => phaseOf(it) === 'upcoming') ||
+          sorted[sorted.length - 1]
+      }
+      groups.push({ key, series: isCl, items: sorted, start, end, active })
+    }
+    groups.sort((a, b) => a.start.localeCompare(b.start))
+    return groups
+  }, [schedule.current, schedule.remaining, matchEventsById, today])
+
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({})
+
+  // ---- 焦点条：最近的「进行中 / 今日开赛」优先，其次最近未开赛 ----
+  const focus = useMemo(() => {
+    if (!agendaGroups.length) return null
+    const scored = agendaGroups.map((g) => {
+      const target = g.series ? g.active || g.items[0] : g.items[0]
+      const phase = itemPhase(target, matchEventsById.get(Number(target.id)), today)
+      const score = phase === 'in_progress' ? 0 : phase === 'today_start' ? 1 : phase === 'upcoming' ? 2 : 3
+      return { g, target, phase, score }
+    })
+    scored.sort((a, b) => a.score - b.score || a.g.start.localeCompare(b.g.start))
+    const { g, target, phase } = scored[0]
+    const stageMatch = target.nameZh.match(/(第\s*\d+\s*组|冠军组)/)
+    const seriesName = target.nameZh.replace(/\s*(第\s*\d+\s*组|冠军组)\s*$/, '').trim() || target.nameZh
+    const title = g.series && stageMatch ? `${seriesName} · ${stageMatch[1]}` : target.nameZh
+    const venueLine = [target.venue, target.city].filter(Boolean).join(' · ')
+    return { title, datesLabel: target.datesLabel, venueLine, phase, slug: target.slug ?? null }
+  }, [agendaGroups, matchEventsById, today])
+
+  // 推演目标的精确文案：焦点即 What-If 目标站时用「推演本站」，否则用目标站短名（如 推演德国赛）避免与邀请赛混淆
+  const simulateIsCurrentTarget = !!focus?.slug && !!whatIfSlug && focus.slug === whatIfSlug
+  const simulateLabel = simulateIsCurrentTarget ? '推演本站' : `推演${whatIfShortZh || '下站'}`
+
+  const agendaRow = (item: ScheduleItem, opts?: { finished?: boolean }) => {
+    const phase = itemPhase(item, matchEventsById.get(Number(item.id)), today)
+    const badge = microBadge(item)
+    const venueLine = [item.venue, item.city].filter(Boolean).join(' · ') || item.countryZh
+    return (
+      <li key={item.id} className="agenda-row compact" data-testid={`agenda-${item.id}`} data-status={phase}>
+        <DateCol start={item.start} end={item.end} />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold leading-snug text-ink">{item.nameZh}</span>
+            <span className={cx('pill shrink-0 border !px-1.5 !py-0 !text-[9px] font-bold', badge.cls)}>{badge.text}</span>
+            <span className="ml-auto shrink-0">
+              <PhasePill phase={opts?.finished ? 'finished' : phase} />
+            </span>
+          </div>
+          <div className="mt-0.5 truncate text-[11px] text-muted">{venueLine}</div>
+        </div>
+      </li>
+    )
   }
+
+  const agendaElements: ReactNode[] = []
+  let lastMonth = ''
+  for (const g of agendaGroups) {
+    const ym = g.start.slice(0, 7)
+    if (ym !== lastMonth) {
+      const [y, m] = ym.split('-')
+      agendaElements.push(
+        <li key={`month-${ym}`} className="agenda-month-head">
+          <span>{y}年{Number(m)}月</span>
+          <span className="h-px flex-1 bg-line" aria-hidden="true" />
+        </li>,
+      )
+      lastMonth = ym
+    }
+    if (g.series) {
+      agendaElements.push(
+        <SeriesCard
+          key={g.key}
+          group={g}
+          today={today}
+          matchEventsById={matchEventsById}
+          expanded={!!expandedSeries[g.key]}
+          onToggle={() => setExpandedSeries((prev) => ({ ...prev, [g.key]: !prev[g.key] }))}
+        />,
+      )
+    } else {
+      agendaElements.push(<Fragment key={g.key}>{agendaRow(g.items[0])}</Fragment>)
+    }
+  }
+
   const finished = schedule.finished ?? []
-  const liveRanking = schedule.current.find((it) => it.type === 'ranking')
-  const nextRanking =
-    schedule.remaining.find((it) => it.type === 'ranking' && it.isNext) ||
-    schedule.remaining.find((it) => it.type === 'ranking')
-  const focus = liveRanking || nextRanking
+  const nextSeasonEvents = schedule.nextSeason.events
 
   return (
-    <div className="space-y-5" data-testid="schedule-view">
+    <div className="space-y-4" data-testid="schedule-view">
+      {/* 紧凑两行焦点条（≤120px），保留 看榜单 / 推演（精确目标站）轻入口 */}
       {focus && (
-        <FocusStrip item={focus} live={!!liveRanking} onGoRankings={onGoRankings} onSimulate={onSimulate} />
-      )}
-      {schedule.current.length > 0 && (
-        <section>
-          <div className="mb-1.5 flex items-center gap-2 px-1">
-            <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
-              <i className="live-dot is-live" aria-hidden="true" />
-              正在进行
-            </h2>
-            <span className="h-px flex-1 bg-line" />
+        <section className="card px-3 py-2.5 sm:px-4" data-testid="schedule-focus" aria-label="近期焦点赛事">
+          <div className="flex min-w-0 items-center gap-2">
+            <PhasePill phase={focus.phase} />
+            <h1 className="truncate text-[14.5px] font-bold leading-tight tracking-[-0.01em] text-ink sm:text-[16px]">
+              {focus.title}
+            </h1>
           </div>
-          <div className="sheet">
-            <ul>
-              {schedule.current.map((it) => (
-                <AgendaRow key={it.id} item={it} showDeducts />
-              ))}
-            </ul>
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted">
+              {focus.datesLabel}{focus.venueLine ? ` · ${focus.venueLine}` : ''}
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onGoRankings}
+                data-testid="schedule-go-rankings"
+                className="inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+              >
+                <ListOrdered className="h-3 w-3" />
+                看榜单
+              </button>
+              <button
+                type="button"
+                onClick={onSimulate}
+                data-testid="schedule-simulate"
+                title={simulateIsCurrentTarget ? '打开情景推演（本站）' : `打开情景推演（目标：${whatIfShortZh || '下一站'}）`}
+                className="inline-flex h-7 items-center gap-1 rounded-full border border-brand/35 bg-brand/10 px-2.5 text-[11.5px] font-semibold text-brandtext transition hover:bg-brand/15"
+              >
+                <FlaskConical className="h-3 w-3" />
+                {simulateLabel}
+              </button>
+            </div>
           </div>
         </section>
       )}
 
-      {groups.map((g) => (
-        <section key={g.month}>
-          <div className="mb-1.5 flex items-center gap-2 px-1">
-            <h2 className="text-[12px] font-bold tracking-[0.06em] text-ink2">{g.month}</h2>
-            <span className="h-px flex-1 bg-line" />
-            <span className="num text-[10.5px] text-muted">{g.items.length} 站</span>
-          </div>
-          <div className="sheet">
-            <ul>
-              {g.items.map((it) => (
-                <AgendaRow key={it.id} item={it} showDeducts />
+      {/* 近期对阵（具体对阵核心区；matches.json 缺失时整段优雅隐藏） */}
+      {matchesList.length > 0 && (
+        <section className="space-y-2" data-testid="matches-section">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-0.5">
+            <h2 className="text-[14px] font-bold text-ink">近期对阵</h2>
+            <span className="text-[10.5px] text-muted">北京时间 · 共 {matchesList.length} 场</span>
+            <div className="ml-auto flex max-w-full items-center gap-1 overflow-x-auto scroll-thin" role="tablist" aria-label="对阵筛选" data-testid="match-filters">
+              {matchFilterTabs.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={matchFilter === f.key}
+                  data-active={matchFilter === f.key}
+                  data-testid={`match-filter-${f.key}`}
+                  onClick={() => setMatchFilter(f.key)}
+                  className="chip shrink-0 !px-2.5 !py-1 text-[11px] font-semibold"
+                >
+                  {f.label}
+                  <span className="num ml-1 text-[9.5px] opacity-65">{filterCounts[f.key]}</span>
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
+          {filteredMatches.length === 0 ? (
+            <div className="sheet px-3 py-4 text-center text-[12px] text-muted">该筛选下暂无对阵</div>
+          ) : (
+            <div className="sheet" data-testid="matches-list">
+              <ul>
+                {visibleMatches.map((m) => (
+                  <MatchRow key={m.id} m={m} today={today} odds={oddsByKey.get(m.matchKey)} />
+                ))}
+              </ul>
+            </div>
+          )}
+          {filteredMatches.length > RECENT_MATCH_LIMIT && (
+            <button
+              type="button"
+              onClick={() => setShowAllMatches((v) => !v)}
+              data-testid="match-expand"
+              aria-expanded={showAllMatches}
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-full border border-line bg-panel/50 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+            >
+              {showAllMatches ? `收起，仅看最近 ${RECENT_MATCH_LIMIT} 场` : `展开全部 ${filteredMatches.length} 场`}
+              <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', showAllMatches && 'rotate-180')} />
+            </button>
+          )}
         </section>
-      ))}
+      )}
 
-      {schedule.nextSeason.events.length > 0 && (
+      {/* 站级赛程：清爽紧凑，冠军联赛多组合并为一张父级赛事卡 */}
+      <section className="space-y-2" data-testid="schedule-agenda">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-0.5">
+          <h2 className="text-[14px] font-bold text-ink">站级赛程</h2>
+          <span className="text-[10.5px] text-muted">
+            微标：<span className="font-semibold text-accent">排名</span> 计入世界排名 · <span className="font-semibold text-violet">邀请</span> / <span className="font-semibold text-gold">三大赛</span> 不计排名积分
+          </span>
+        </div>
+        <div className="sheet">
+          <ul>{agendaElements}</ul>
+        </div>
+      </section>
+
+      {nextSeasonEvents.length > 0 && (
         <details className="sheet px-3.5 py-2.5" data-testid="schedule-next-season">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-semibold text-ink2">
-            <CalendarDays className="h-3.5 w-3.5 text-muted" />
-            {schedule.nextSeason.season.label} 赛季初赛程（已公布 {schedule.nextSeason.events.length} 站）
+            <span>{schedule.nextSeason.season.label} 赛季初赛程（已公布 {nextSeasonEvents.length} 站）</span>
             <ChevronDown className="ml-auto h-3.5 w-3.5 text-muted" />
           </summary>
           <div className="mt-2 -mx-3.5 border-t border-line">
-            <ul>
-              {schedule.nextSeason.events.map((it) => (
-                <AgendaRow key={it.id} item={it} />
-              ))}
-            </ul>
+            <ul>{nextSeasonEvents.map((it) => agendaRow(it))}</ul>
           </div>
         </details>
       )}
@@ -244,26 +522,17 @@ export function ScheduleView({
       {finished.length > 0 && (
         <details className="sheet px-3.5 py-2.5" data-testid="schedule-finished">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] font-semibold text-ink2">
-            <CalendarDays className="h-3.5 w-3.5 text-muted" />
-            已完赛（{finished.length}）
+            <span>已完赛（{finished.length}）</span>
             <span className="ml-auto text-[10.5px] font-normal text-muted">最近结束在前 · 已结算</span>
             <ChevronDown className="h-3.5 w-3.5 text-muted" />
           </summary>
           <div className="mt-2 -mx-3.5 border-t border-line">
-            <ul>
-              {finished.map((it) => (
-                <AgendaRow key={it.id} item={it} />
-              ))}
-            </ul>
+            <ul>{finished.map((it) => agendaRow(it, { finished: true }))}</ul>
           </div>
         </details>
       )}
 
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[10.5px] text-muted">
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-full bg-brand" />排名赛：计入世界排名，本站结束时扣两年前同站积分</span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-full bg-violet" />邀请赛：不计 / 不扣积分，仅作日历提醒</span>
-        <span>日期为当地赛期</span>
-      </p>
+      <p className="px-1 text-[10.5px] text-muted">日期为当地赛期；对阵开球时间均为北京时间。</p>
     </div>
   )
 }

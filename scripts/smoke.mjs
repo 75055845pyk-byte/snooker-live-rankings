@@ -26,6 +26,15 @@ const oneYear = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'one_year.json'),
 const meta = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'meta.json'), 'utf-8'))
 const schedule = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'schedule.json'), 'utf-8'))
 const invDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'invitationals.json'), 'utf-8'))
+const matchesDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'matches.json'), 'utf-8'))
+const oddsDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'odds.json'), 'utf-8'))
+const matchCount = matchesDoc.matches.length
+const matchTodayCount = matchesDoc.matches.filter((m) => m.dateBeijing === matchesDoc.today).length
+const matchMastersCount = matchesDoc.matches.filter((m) => m.seriesKey === 'masters').length
+const matchGermanCount = matchesDoc.matches.filter((m) => m.seriesKey === 'german-masters').length
+const focusMatchEvent = matchesDoc.events.find((e) => e.status === 'in_progress' || e.status === 'today_start') || matchesDoc.events[0]
+const whatIfTarget = rankings.currentEvent
+const focusSimLabel = whatIfTarget && focusMatchEvent && whatIfTarget.slug !== focusMatchEvent.seriesKey ? `推演${whatIfTarget.shortZh || '下站'}` : '推演本站'
 
 const gbp = (n) => '£' + Math.round(n).toLocaleString('en-US')
 const sgbp = (n) => (!n ? '£0' : (n > 0 ? '+' : '-') + '£' + Math.abs(Math.round(n)).toLocaleString('en-US'))
@@ -144,19 +153,144 @@ try {
       (await page.locator('[data-testid="rankings-list"]').count()) === 0,
     navLabels.join('|'),
   )
-  const focusNext = schedule.remaining.find((x) => x.type === 'ranking' && x.isNext) || schedule.remaining.find((x) => x.type === 'ranking')
+  // ---- schedule v2: compact 2-line focus strip (≤120px) + 近期对阵 core + merged CL series
+  const focusBox = await page.locator('[data-testid="schedule-focus"]').boundingBox()
   const focusText = norm(await page.locator('[data-testid="schedule-focus"]').innerText())
   check(
-    `赛程 first screen opens with a restrained focus strip: ${focusNext.nameZh} + 看榜单 / 推演本站 quick buttons`,
-    !!focusNext && focusText.includes(focusNext.nameZh) && focusText.includes(focusNext.datesLabel) &&
-      (focusText.includes('下一站') || focusText.includes('进行中')) &&
-      (await page.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
+    `赛程 focus strip is compact (≤120px, 2 lines): nearest focus 冠军联赛第 1 组 今日开赛 + 看榜单 / ${focusSimLabel} (精确目标站，非 推演本站)`,
+    !!focusBox && focusBox.height <= 120 && focusText.includes('冠军联赛（邀请赛版）') && focusText.includes('第 1 组') &&
+      focusText.includes('今日开赛') && !focusText.includes('进行中') &&
+      focusText.includes('2026年12月21日–22日') && focusText.includes('Mattioli Arena') && focusText.includes('Leicester') &&
       (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('看榜单') &&
-      (await page.locator('[data-testid="schedule-simulate"]').isVisible()) &&
-      (await page.locator('[data-testid="schedule-simulate"]').innerText()).includes('推演本站') &&
+      norm(await page.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
+      focusSimLabel === `推演${whatIfTarget.shortZh}` && !focusText.includes('推演本站') &&
+      (await page.locator('[data-testid="schedule-simulate"]').getAttribute('title')).includes(whatIfTarget.shortZh) &&
       !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)),
-    focusText.slice(0, 180),
+    JSON.stringify({ h: focusBox?.height, text: focusText.slice(0, 160), focusSimLabel }),
   )
+
+  const matchRows = page.locator('[data-testid="match-row"]')
+  const firstMatchText = norm(await matchRows.first().innerText())
+  const firstMatchBox = await matchRows.first().boundingBox()
+  check(
+    `近期对阵 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} compact ~56px rows`,
+    matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 52 && firstMatchBox.height <= 60 &&
+      firstMatchText.includes('今日 19:00') && firstMatchText.includes('冠军联赛 · 第 1 组 · A 组 · BO5') &&
+      firstMatchText.includes('未开赛') && firstMatchText.includes('威尔逊') && firstMatchText.includes('vs') && firstMatchText.includes('穆迪') &&
+      (await page.locator('[data-testid="match-odds"]').count()) === 0 && oddsDoc.matches.length === 0,
+    `${firstMatchText} | h=${firstMatchBox?.height}`,
+  )
+  check(
+    `近期对阵 filters carry counts: 全部 ${matchCount} / 今日 ${matchTodayCount} / 大师赛 ${matchMastersCount} / 德国赛 ${matchGermanCount}`,
+    norm(await page.locator('[data-testid="match-filter-all"]').innerText()).includes(`全部 ${matchCount}`) &&
+      norm(await page.locator('[data-testid="match-filter-today"]').innerText()).includes(`今日 ${matchTodayCount}`) &&
+      norm(await page.locator('[data-testid="match-filter-masters"]').innerText()).includes(`大师赛 ${matchMastersCount}`) &&
+      norm(await page.locator('[data-testid="match-filter-german"]').innerText()).includes(`德国赛 ${matchGermanCount}`),
+  )
+  // filter 今日
+  await page.locator('[data-testid="match-filter-today"]').click()
+  await page.waitForTimeout(200)
+  const todayDates = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.date))
+  check(
+    `match filter 今日 shows ${matchTodayCount} Beijing-today fixtures only (no 展开 All when fewer than 8)`,
+    (await matchRows.count()) === matchTodayCount && todayDates.every((d) => d === matchesDoc.today) &&
+      (await page.locator('[data-testid="match-expand"]').count()) === 0,
+    JSON.stringify(todayDates),
+  )
+  // filter 大师赛
+  await page.locator('[data-testid="match-filter-masters"]').click()
+  await page.waitForTimeout(200)
+  const mastersRowText = norm(await matchRows.first().innerText())
+  const mastersSeries = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.series))
+  check(
+    `match filter 大师赛 shows ${matchMastersCount} Masters R1 fixtures from invitationals.json (16 强 · BO11 · 1/10 21:00)`,
+    (await matchRows.count()) === matchMastersCount && mastersSeries.every((s) => s === 'masters') &&
+      mastersRowText.includes('1/10 21:00') && mastersRowText.includes('大师赛 · 16 强 · BO11') &&
+      mastersRowText.includes('吴宜泽') && mastersRowText.includes('卡特') && mastersRowText.includes('未开赛'),
+    mastersRowText,
+  )
+  // filter 德国赛 (16 > 8 -> collapsed to 8 + 展开全部)
+  await page.locator('[data-testid="match-filter-german"]').click()
+  await page.waitForTimeout(200)
+  const germanRowText = norm(await matchRows.first().innerText())
+  const germanSeries = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.series))
+  check(
+    `match filter 德国赛 collapses ${matchGermanCount} Berlin held-over R1 fixtures from draws.json to 8 rows + 展开`,
+    (await matchRows.count()) === 8 && germanSeries.every((s) => s === 'german-masters') &&
+      germanRowText.includes('1/25 22:00') && germanRowText.includes('德国赛 · 64 强 · BO9') &&
+      germanRowText.includes('特鲁姆普') && germanRowText.includes('奥唐纳') &&
+      norm(await page.locator('[data-testid="match-expand"]').innerText()).includes(`展开全部 ${matchGermanCount} 场`),
+    germanRowText,
+  )
+  await page.locator('[data-testid="match-expand"]').click()
+  await page.waitForTimeout(220)
+  check(
+    `展开全部 reveals all ${matchGermanCount} German fixtures and toggles to 收起`,
+    (await matchRows.count()) === matchGermanCount && norm(await page.locator('[data-testid="match-expand"]').innerText()).includes('收起'),
+  )
+  await page.locator('[data-testid="match-filter-all"]').click()
+  await page.waitForTimeout(220)
+  check('switching filter back to 全部 resets to the default 8 rows', (await matchRows.count()) === 8)
+  await page.locator('[data-testid="match-expand"]').click()
+  await page.waitForTimeout(250)
+  check(
+    `match 展开全部 shows all ${matchCount} fixtures sorted by kickoff time`,
+    (await matchRows.count()) === matchCount &&
+      norm(await page.locator('[data-testid="match-expand"]').innerText()).includes('收起') &&
+      (await matchRows.first().innerText()).includes('今日 19:00'),
+  )
+  await page.locator('[data-testid="match-expand"]').click()
+  await page.waitForTimeout(200)
+
+  // ---- station agenda v2: dedup dates/venues, micro badges, merged CL series, precise phases ----
+  const agendaText = norm(await page.locator('[data-testid="schedule-agenda"]').innerText())
+  const series = page.locator('[data-testid="schedule-series-championship-league"]')
+  const seriesHead = norm(await page.locator('[data-testid="series-toggle-championship-league"]').innerText())
+  check(
+    '站级赛程 folds 冠军联赛 第 1–7 组 + 冠军组 into one parent card (共 8 组 · Mattioli Arena · Leicester), default shows only 第 1 组 今日开赛',
+    agendaText.includes('站级赛程') && !agendaText.includes('邀请赛 · 不计/不扣积分') &&
+      seriesHead.includes('冠军联赛（邀请赛版）') && seriesHead.includes('邀请') && seriesHead.includes('今日开赛') &&
+      seriesHead.includes('共 8 组') && seriesHead.includes('Mattioli Arena · Leicester') && seriesHead.includes('展开全部 8 组') &&
+      (await series.locator('.series-stage-row').count()) === 1 &&
+      (await series.locator('[data-testid="agenda-2794"]').innerText()).includes('第 1 组') &&
+      (await series.locator('[data-testid="agenda-2794"]').getAttribute('data-status')) === 'today_start' &&
+      (await series.locator('[data-testid="agenda-2794"]').innerText()).includes('今日开赛'),
+    seriesHead.slice(0, 180),
+  )
+  await page.locator('[data-testid="series-toggle-championship-league"]').click()
+  await page.waitForTimeout(240)
+  const seriesExpandedText = norm(await series.innerText())
+  check(
+    'clicking the CL parent card expands all 8 groups (第 1 组 今日开赛, 第 2 组…冠军组 未开赛) with venue shown only once',
+    (await series.locator('.series-stage-row').count()) === 8 &&
+      seriesExpandedText.includes('第 7 组') && seriesExpandedText.includes('冠军组') &&
+      (seriesExpandedText.match(/Mattioli Arena/g) || []).length === 1 &&
+      (await series.locator('[data-testid="agenda-2795"]').getAttribute('data-status')) === 'upcoming' &&
+      (await series.locator('[data-testid="agenda-2795"]').innerText()).includes('未开赛') &&
+      (await series.locator('[data-testid="agenda-2793"]').innerText()).includes('冠军组'),
+    seriesExpandedText.slice(0, 220),
+  )
+  await page.locator('[data-testid="series-toggle-championship-league"]').click()
+  await page.waitForTimeout(200)
+  check('collapsing the CL parent card returns to the active/next group only', (await series.locator('.series-stage-row').count()) === 1)
+
+  const mastersRow = norm(await page.locator('[data-testid="agenda-2560"]').innerText())
+  const germanRow = norm(await page.locator('[data-testid="agenda-2763"]').innerText())
+  check(
+    'single agenda rows use left date column only (no repeated full dates), micro badges & precise status (未开赛), venue once',
+    agendaText.includes('微标：') && agendaText.includes('不计排名积分') &&
+      (agendaText.match(/不计排名积分/g) || []).length === 1 &&
+      mastersRow.includes('1/10') && mastersRow.includes('大师赛') && mastersRow.includes('三大赛') && mastersRow.includes('未开赛') &&
+      mastersRow.includes('Alexandra Palace · London') && !mastersRow.includes('2027年1月10日') &&
+      (await page.locator('[data-testid="agenda-2560"]').getAttribute('data-status')) === 'upcoming' &&
+      germanRow.includes('1/25') && germanRow.includes('德国大师赛') && germanRow.includes('排名') && germanRow.includes('未开赛') &&
+      germanRow.includes('Tempodrom · Berlin') && !germanRow.includes('2027年1月25日') &&
+      (agendaText.match(/Tempodrom/g) || []).length === 1 &&
+      !agendaText.includes('下一站'),
+    `${mastersRow} | ${germanRow}`,
+  )
+  check('no 进行中 mislabel before the first CL match starts (今日开赛 only)', !seriesHead.includes('进行中') && (await page.locator('[data-testid="schedule-focus"]').innerText()).includes('今日开赛'))
+
   // quick button 看榜单 → rankings view + #rankings anchor
   await page.locator('[data-testid="schedule-go-rankings"]').click()
   await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
@@ -1042,43 +1176,43 @@ try {
     (await page.evaluate(() => location.hash)) === '#schedule' &&
       (await page.locator('[data-testid="nav-schedule"]').getAttribute('data-active')) === 'true',
   )
-  const topLevel = [...schedule.current, ...schedule.remaining]
-  const schText = norm(await page.locator('[data-testid="schedule-view"]').innerText())
+  const schText = norm(await page.locator('[data-testid="schedule-agenda"]').innerText())
+  const nonClItems = [...schedule.current, ...schedule.remaining].filter((it) => it.slug !== 'championship-league')
+  const rankNonCl = nonClItems.filter((it) => it.type === 'ranking')
+  const nonClCounts = await Promise.all(nonClItems.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).count()))
   check(
-    `schedule agenda shows ${topLevel.length} current/upcoming stops grouped by month`,
-    topLevel.every((it) => schText.includes(it.nameZh)) && schText.includes('2027年1月') && /\d+ 站/.test(schText) &&
-      (await page.locator('[data-testid="schedule-view"] [data-testid^="agenda-"]:visible').count()) === topLevel.length,
-    schText.slice(0, 160),
+    `站级赛程 lists ${nonClItems.length} single events under month headers with micro badges (排名 / 三大赛) and no long pills`,
+    nonClItems.every((it) => schText.includes(it.nameZh)) && nonClCounts.every((c) => c === 1) &&
+      schText.includes('2027年1月') && schText.includes('2027年2月') && schText.includes('站级赛程') &&
+      !schText.includes('邀请赛 · 不计/不扣积分') && !schText.includes('排名赛') &&
+      (await Promise.all(rankNonCl.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))).every((t) => t.includes('排名')) &&
+      norm(await page.locator('[data-testid="agenda-2560"]').innerText()).includes('三大赛') &&
+      (await page.locator('[data-testid="agenda-2794"]').count()) === 1 &&
+      (await page.locator('[data-testid="agenda-2795"]').count()) === 0,
+    schText.slice(0, 180),
   )
-  const invItems = topLevel.filter((it) => it.type !== 'ranking')
-  const rankItems = topLevel.filter((it) => it.type === 'ranking' && it.status !== 'finished')
-  const invTexts = await Promise.all(invItems.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))
-  const rankTexts = await Promise.all(rankItems.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))
+  await page.locator('[data-testid="series-toggle-championship-league"]').click()
+  await page.waitForTimeout(240)
   check(
-    'schedule tags invitationals 邀请赛 · 不计/不扣积分 and ranking stops 排名赛',
-    invItems.length > 0 && invTexts.every((t) => t.includes('邀请赛 · 不计/不扣积分')) && rankItems.length > 0 && rankTexts.every((t) => t.includes('排名赛')),
-    JSON.stringify({ inv: invTexts.length, rank: rankTexts.length }),
+    'expanding the CL parent on the schedule tab reveals all 8 group rows (第 1 组 … 冠军组)',
+    (await page.locator('[data-testid="schedule-series-championship-league"] .series-stage-row').count()) === 8 &&
+      (await page.locator('[data-testid="agenda-2795"]').count()) === 1 &&
+      (await page.locator('[data-testid="agenda-2793"]').innerText()).includes('冠军组'),
   )
-  const nextIt = schedule.remaining.find((x) => x.isNext)
-  if (nextIt) {
-    const t = norm(await page.locator(`[data-testid="agenda-${nextIt.id}"]`).innerText())
-    check(
-      `schedule subtly highlights next stop ${nextIt.nameZh} (下一站)`,
-      t.includes('下一站') && t.includes(nextIt.nameZh) && t.includes(nextIt.datesLabel) &&
-        (await page.locator(`[data-testid="agenda-${nextIt.id}"]`).getAttribute('data-status')) === 'upcoming',
-      t.slice(0, 140),
-    )
-  }
-  const liveIt = [...schedule.current, ...schedule.remaining].find((x) => x.status === 'in_progress')
-  if (liveIt) {
-    const t = norm(await page.locator(`[data-testid="agenda-${liveIt.id}"]`).innerText())
-    check(
-      `schedule highlights live stop ${liveIt.nameZh} (进行中)`,
-      t.includes('进行中') && t.includes(liveIt.nameZh) &&
-        (await page.locator(`[data-testid="agenda-${liveIt.id}"]`).getAttribute('data-status')) === 'in_progress',
-      t.slice(0, 140),
-    )
-  }
+  await page.locator('[data-testid="series-toggle-championship-league"]').click()
+  await page.waitForTimeout(200)
+  // desktop quick button 推演德国赛 opens What-If (focus is CL Group 1, target is German Masters)
+  await page.locator('[data-testid="schedule-simulate"]').click()
+  await page.waitForSelector('[data-testid="whatif-drawer"]')
+  await page.waitForTimeout(340)
+  check(
+    `赛程 focus strip ${focusSimLabel} opens the What-If drawer (German Masters target) with live bracket constraint status`,
+    norm(await page.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
+      (await page.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'bracket' &&
+      norm(await page.locator('[data-testid="constraint-mode-pill"]').innerText()).includes('已按 128 人签表实时校验'),
+  )
+  await page.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
+  await page.waitForTimeout(300)
   const finInfo = await page.evaluate(() => {
     const d = document.querySelector('[data-testid="schedule-finished"]')
     return d ? { open: d.open, summary: d.querySelector('summary')?.innerText || '' } : null
@@ -1296,13 +1430,31 @@ try {
   const mFocusBox = await m.locator('[data-testid="schedule-focus"]').boundingBox()
   const mFocus = norm(await m.locator('[data-testid="schedule-focus"]').innerText())
   check(
-    `mobile 赛程 first screen shows the focus strip (${focusNext.nameZh}) with 看榜单 / 推演本站 buttons, no overflow`,
-    !!mFocusBox && mFocusBox.y < 260 && mFocusBox.y + mFocusBox.height <= 788 &&
-      mFocus.includes(focusNext.nameZh) && mFocus.includes(focusNext.datesLabel) &&
+    `mobile 赛程 first screen: compact focus strip (≤120px) for 冠军联赛第 1 组 今日开赛 with 看榜单 / ${focusSimLabel}, no overflow`,
+    !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 120 && mFocusBox.y + mFocusBox.height <= 788 &&
+      mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes('今日开赛') &&
+      mFocus.includes('Mattioli Arena · Leicester') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
       (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
+      norm(await m.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
+      !mFocus.includes('推演本站') &&
       !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
-    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 100) }),
+    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 120), focusSimLabel }),
+  )
+  const mMatchesFirst = await m.evaluate(() => {
+    const rowsEls = [...document.querySelectorAll('[data-testid="match-row"]')]
+    const header = document.querySelector('header').getBoundingClientRect()
+    const bottom = document.querySelector('nav[aria-label="底部视图切换"]').getBoundingClientRect()
+    const vis = rowsEls.filter((r) => {
+      const b = r.getBoundingClientRect()
+      return b.top >= header.bottom - 1 && b.bottom <= bottom.top + 1
+    })
+    return { total: rowsEls.length, visible: vis.length, rowH: rowsEls[0]?.getBoundingClientRect().height || 0, over: document.documentElement.scrollWidth > window.innerWidth }
+  })
+  check(
+    `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures fully visible (target 6–8, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
+    mMatchesFirst.total === 8 && mMatchesFirst.visible >= 6 && mMatchesFirst.rowH >= 52 && mMatchesFirst.rowH <= 60 && !mMatchesFirst.over,
+    JSON.stringify(mMatchesFirst),
   )
   await m.locator('[data-testid="schedule-go-rankings"]').click()
   await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
@@ -1694,8 +1846,10 @@ try {
     }
   })
   check(
-    'mobile schedule shows the monthly agenda, highlights live/next and folds finished events',
-    mSch.text.includes('2027年1月') && mSch.text.includes('德国大师赛') && mSch.text.includes('下一站') &&
+    'mobile schedule v2: 近期对阵 + 站级赛程 with merged CL series (今日开赛), finished folded, no long pills',
+    mSch.text.includes('近期对阵') && mSch.text.includes('冠军联赛（邀请赛版）') && mSch.text.includes('今日开赛') &&
+      mSch.text.includes('德国大师赛') && mSch.text.includes('2027年1月') &&
+      !mSch.text.includes('邀请赛 · 不计/不扣积分') &&
       mSch.finOpen === false && mSch.finSummary.includes(`已完赛（${schedule.finished.length}）`) && !mSch.overflow &&
       (await m.locator('[data-testid="schedule-focus"]').isVisible()),
     JSON.stringify({ finOpen: mSch.finOpen, overflow: mSch.overflow }),
@@ -1709,9 +1863,11 @@ try {
   await m.waitForSelector('[data-testid="whatif-drawer"]')
   await m.waitForTimeout(340)
   check(
-    'mobile focus strip 推演本站 opens the What-If bottom sheet with live bracket constraint status',
-    (await m.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'bracket' &&
-      norm(await m.locator('[data-testid="constraint-mode-pill"]').innerText()).includes('已按 128 人签表实时校验'),
+    `mobile focus strip ${focusSimLabel} opens the What-If bottom sheet with live bracket constraint status`,
+    norm(await m.locator('[data-testid="whatif-baseline"]').innerText()).includes('基准 · 正式') &&
+      (await m.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'bracket' &&
+      norm(await m.locator('[data-testid="constraint-mode-pill"]').innerText()).includes('已按 128 人签表实时校验') &&
+      (await m.locator('[data-testid="whatif-drawer"]').innerText()).includes(whatIfTarget.nameZh),
   )
   await m.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
   await m.waitForTimeout(300)
@@ -1890,6 +2046,64 @@ try {
     JSON.stringify(mSafe),
   )
   await mctx.close()
+
+  // ---- schedule v2 graceful fallback when data/matches.json is missing/empty
+  {
+    const { ctx: fctx, page: fp } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+    await fp.route('**/data/matches.json*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }))
+    await fp.goto(BASE, { waitUntil: 'networkidle' })
+    await fp.waitForSelector('[data-testid="schedule-agenda"]')
+    await fp.waitForTimeout(320)
+    check(
+      'matches.json missing/empty degrades gracefully: 近期对阵 hidden, focus + station calendar still render, no overflow',
+      (await fp.locator('[data-testid="matches-section"]').count()) === 0 &&
+        (await fp.locator('[data-testid="schedule-focus"]').isVisible()) &&
+        (await fp.locator('[data-testid="schedule-agenda"]').isVisible()) &&
+        (await fp.locator('[data-testid="agenda-2560"]').count()) === 1 &&
+        !(await fp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    )
+    await fctx.close()
+  }
+
+  // ---- optional odds slot: only rendered when data/odds.json matches a fixture; never an empty placeholder
+  {
+    const { ctx: octx, page: op } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+    const sampleOdds = {
+      schemaVersion: 1, generatedAtUtc: '2026-12-21T08:30:00Z', updatedAtUtc: '2026-12-21T08:30:00Z',
+      provider: 'oddspapi', sportId: 24, enabled: true,
+      attribution: 'OddsPapi sport 24 · 赛前参考 · 非实时', disclaimerZh: '赛前参考赔率，非实时。', noteZh: null,
+      dailyLimit: 8, requestsUsedToday: 2,
+      matches: matchesDoc.matches.slice(0, 2).map((m, i) => ({
+        matchKey: m.matchKey, eventId: m.eventId, eventSlug: m.eventSlug,
+        player1Id: m.player1.id, player2Id: m.player2.id,
+        player1Odds: i === 0 ? 1.65 : 2.1, player2Odds: i === 0 ? 2.2 : 1.75,
+        startUtc: m.scheduledUtc, fetchedAtUtc: '2026-12-21T08:30:00Z',
+      })),
+      outrights: [],
+    }
+    await op.route('**/data/odds.json*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sampleOdds) }))
+    await op.goto(BASE, { waitUntil: 'networkidle' })
+    await op.waitForSelector('[data-testid="match-row"]')
+    await op.waitForTimeout(340)
+    const slots = op.locator('[data-testid="match-odds"]')
+    const slot0 = norm(await slots.first().innerText())
+    check(
+      'optional 赛前参考 odds slot renders only on matched rows: two equal columns 1.65 / 2.20 + 赛前参考 · 非实时 · 16:30 (no overflow)',
+      (await slots.count()) === 2 && slot0.includes('1.65') && slot0.includes('2.20') &&
+        slot0.includes('赛前参考 · 非实时 · 16:30') &&
+        (await op.locator('[data-testid="match-row"]').first().getAttribute('data-match-id')) === matchesDoc.matches[0].id &&
+        (await op.locator('[data-testid="match-row"]').nth(2).locator('[data-testid="match-odds"]').count()) === 0 &&
+        !(await op.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+      slot0,
+    )
+    await op.locator('[data-testid="match-expand"]').click()
+    await op.waitForTimeout(240)
+    check(
+      'expanding all fixtures keeps odds slots only on matched rows (rows without odds take zero space)',
+      (await op.locator('[data-testid="match-row"]').count()) === matchCount && (await slots.count()) === 2,
+    )
+    await octx.close()
+  }
 
   check('no console errors / page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
 } finally {

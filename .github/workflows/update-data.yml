@@ -110,6 +110,8 @@ jobs:
         env:
           SNOOKER_API_REQUESTED_BY: ${{ secrets.SNOOKER_API_REQUESTED_BY }}
           SNOOKER_REQUEST_INTERVAL: "2.0"
+          # 可选赛前参考赔率：仅透传 Secret；未配置时 pipeline 静默跳过（默认关闭、不抓取）
+          ODDSPAPI_API_KEY: ${{ secrets.ODDSPAPI_API_KEY }}
         # 抓取/解析/完整性失败返回 2，£0 对账差异返回 3：两种失败都不会写入 data/（构建脚本先暂存后原子替换）
         # 任何非 0 退出都会把诊断写入 tmp/failed-build/failure.json（schema/对账失败另附暂存 JSON），由下方 artifact 留证
         run: uv run python -m snooker_tracker.build --out ../data --failed-dir ../tmp/failed-build
@@ -152,7 +154,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json
+          git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json data/matches.json data/odds.json
           if git diff --cached --quiet; then
             echo "Nothing staged (unexpected)."
           else

@@ -323,6 +323,10 @@ export default function App() {
             {view === 'schedule' && (
               <ScheduleView
                 schedule={data.schedule}
+                matchesDoc={data.matches}
+                oddsDoc={data.odds}
+                whatIfSlug={data.rankings.currentEvent?.slug ?? null}
+                whatIfShortZh={data.rankings.currentEvent?.shortZh ?? null}
                 onGoRankings={() => setView('rankings')}
                 onSimulate={() => openWhatIf(null)}
               />

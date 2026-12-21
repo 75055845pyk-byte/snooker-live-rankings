@@ -733,6 +733,112 @@ export interface DrawsDoc {
   stageMap: Record<string, { roundOrder: number; outcome: 'win' | 'lose' }>
 }
 
+export interface MatchPlayerLite {
+  id: number
+  nameEn: string
+  nameZh: string | null
+  flag: string
+  seed?: number | null
+  inRankings?: boolean
+}
+
+export interface MatchEntry {
+  id: string
+  matchKey: string
+  eventId: number
+  eventSlug: string | null
+  seriesKey: string | null
+  eventShortZh: string
+  eventNameZh: string
+  stageZh: string | null
+  badgeZh: string
+  round: string
+  roundZh: string
+  slot: string | null
+  bestOf: number | null
+  scheduledUtc: string
+  scheduledBeijing: string
+  dateBeijing: string
+  timeBeijing: string
+  player1: MatchPlayerLite
+  player2: MatchPlayerLite
+  status: 'pending' | 'live' | 'completed'
+  score1: number | null
+  score2: number | null
+  winnerId: number | null
+}
+
+export interface MatchEventInfo {
+  id: number
+  slug: string | null
+  seriesKey: string | null
+  nameEn: string
+  nameZh: string
+  shortZh: string
+  stageZh: string | null
+  badgeZh: string
+  type: 'ranking' | 'invitational' | 'tripleCrown'
+  start: string
+  end: string
+  datesLabel: string
+  venue: string
+  city: string
+  countryZh: string
+  sourceUrl: string | null
+  pageGeneratedAt: string | null
+  matchCount: number
+  status: 'in_progress' | 'today_start' | 'upcoming' | 'completed'
+}
+
+export interface MatchesDoc {
+  schemaVersion: number
+  season: SeasonRef
+  generatedAtUtc: string
+  today: string
+  attribution: string
+  provider: string
+  noteZh: string | null
+  errorZh: string | null
+  events: MatchEventInfo[]
+  matches: MatchEntry[]
+}
+
+export interface OddsMatchRef {
+  matchKey: string
+  eventId?: number | null
+  eventSlug?: string | null
+  player1Id?: number | null
+  player2Id?: number | null
+  player1Odds: number
+  player2Odds: number
+  startUtc?: string | null
+  fetchedAtUtc: string
+}
+
+export interface OddsOutrightRef {
+  eventSlug: string
+  playerId?: number | null
+  playerName: string
+  odds: number
+  fetchedAtUtc: string
+}
+
+export interface OddsDoc {
+  schemaVersion: number
+  generatedAtUtc: string
+  updatedAtUtc: string | null
+  provider: string
+  sportId: number
+  enabled: boolean
+  attribution: string
+  disclaimerZh: string
+  noteZh: string | null
+  dailyLimit: number
+  requestsUsedToday: number
+  matches: OddsMatchRef[]
+  outrights: OddsOutrightRef[]
+}
+
 export interface AppData {
   rankings: RankingsDoc
   oneYear: OneYearDoc
@@ -741,6 +847,8 @@ export interface AppData {
   history: HistoryDoc
   invitationals: InvitationalsDoc
   draws: DrawsDoc | null
+  matches: MatchesDoc | null
+  odds: OddsDoc | null
 }
 
 export type RankMode = 'official' | 'temporary'

@@ -29,6 +29,8 @@ from pypinyin import Style, lazy_pinyin
 from . import config, parse, reconcile
 from .draws import build_draws, fallback_draws
 from .invitationals import build_invitationals, fallback_invitationals
+from .matches import build_matches, fallback_matches
+from .odds import build_odds, empty_odds_doc
 from .catalog import (
     EVENT_CATALOG,
     EVENT_DISCONTINUED,
@@ -1629,6 +1631,20 @@ def run(args: argparse.Namespace) -> int:
         print(f"[WARN] draws build failed, using quota-only fallback: {exc}", file=sys.stderr)
         draws_doc = fallback_draws(bundle, rankings, ctx, str(exc))
 
+    # Optional concrete fixtures for the schedule home: template=24 pages + existing
+    # invitationals/draws documents. Any failure degrades to an empty valid document.
+    try:
+        matches_doc = build_matches(bundle, rankings, schedule, invitationals_doc, draws_doc, ctx)
+    except Exception as exc:  # noqa: BLE001 - optional document must never break the ranking refresh
+        print(f"[WARN] matches build failed, using empty fallback: {exc}", file=sys.stderr)
+        matches_doc = fallback_matches(bundle, rankings, ctx, str(exc))
+
+    # Optional pre-match reference odds (OddsPapi, sport 24): default-off, silent skip.
+    try:
+        odds_doc = build_odds(matches_doc, ctx, cache_dir=cache_dir)
+    except Exception:  # noqa: BLE001 - odds are strictly optional and silent
+        odds_doc = empty_odds_doc(ctx)
+
     # ---- history -------------------------------------------------------------
     history_path = out_dir / "history.json"
     history = load_history(history_path)
@@ -1684,6 +1700,8 @@ def run(args: argparse.Namespace) -> int:
         "history.json": history,
         "invitationals.json": invitationals_doc,
         "draws.json": draws_doc,
+        "matches.json": matches_doc,
+        "odds.json": odds_doc,
     }
     for fname, doc in outputs.items():
         (staging_dir / fname).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -1736,7 +1754,8 @@ def validate_outputs(directory: Path) -> list[str]:
         return errors
     pairs = [("rankings.json", "rankings.schema.json"), ("one_year.json", "one_year.schema.json"),
              ("schedule.json", "schedule.schema.json"), ("meta.json", "meta.schema.json"),
-             ("invitationals.json", "invitationals.schema.json"), ("draws.json", "draws.schema.json")]
+             ("invitationals.json", "invitationals.schema.json"), ("draws.json", "draws.schema.json"),
+             ("matches.json", "matches.schema.json"), ("odds.json", "odds.schema.json")]
     for data_name, schema_name in pairs:
         schema_path = config.SCHEMAS_DIR / schema_name
         if not schema_path.exists():

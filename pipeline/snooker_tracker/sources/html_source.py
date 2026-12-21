@@ -135,6 +135,22 @@ class HtmlSource(DataSource):
             except FetchError as exc:
                 self.notes.append(f"invitational event page {eid} ({ev.get('name')}) unavailable: {exc}")
 
+        # 4) concrete upcoming matches for active / near-term events (template=24, one request
+        #    per event, cache-fallback; the provider abstraction keeps api.snooker.org t=6/7/14/15
+        #    pluggable later). Failures never block the ranking refresh.
+        match_events: dict[str, dict] = {}
+        from ..matches import HTML_MATCH_PROVIDER, pick_match_events
+        for ev in pick_match_events(cal_cur, self.today):
+            eid = int(ev["id"])
+            try:
+                provider = HTML_MATCH_PROVIDER
+                html_m = get(provider.cache_key(eid), provider.url(eid), provider.offline_name(eid), allow_cache_fallback=True)
+                match_events[str(eid)] = provider.parse(html_m, eid)
+            except FetchError as exc:
+                self.notes.append(f"match schedule page {eid} ({ev.get('name')}) unavailable: {exc}")
+            except Exception as exc:  # malformed optional page must never abort the main fetch
+                self.notes.append(f"match schedule page {eid} ({ev.get('name')}) unparseable: {exc}")
+
         return SourceBundle(
             mode="html",
             season=int(season),
@@ -155,4 +171,5 @@ class HtmlSource(DataSource):
             draw_event=draw_event,
             draw_event_id=draw_event_id,
             draw_error=draw_error,
+            match_events=match_events,
         )

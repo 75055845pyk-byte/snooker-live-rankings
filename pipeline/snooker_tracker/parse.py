@@ -600,6 +600,109 @@ def parse_event(html: str | bytes) -> dict[str, Any]:
     }
 
 
+def parse_schedule_matches(html: str | bytes) -> dict[str, Any]:
+    """Parse snooker.org ``template=24`` (Upcoming Matches by scheduled time).
+
+    Rows mirror the event-page match table but carry a ``td.round`` label
+    (e.g. ``Grp A``) with a ``Best of N`` roundinfo instead of round headers.
+    """
+    soup = soup_of(html)
+    table = soup.find("table", id="latest") or soup.find("table", class_="matches")
+    if table is None:
+        raise ValueError("template=24 upcoming-matches table #latest not found")
+    h1 = soup.find("h1")
+    info_el = soup.select_one("p.info")
+    matches: list[dict[str, Any]] = []
+    for tr in table.select("tbody tr"):
+        tr_cls = _classes(tr)
+        if "eventinfo" in tr_cls or "time" in tr_cls:
+            continue
+        tds = tr.find_all("td", recursive=False)
+        if not tds:
+            continue
+        player_tds = [td for td in tds if "player" in _classes(td) and "h2h" not in _classes(td)]
+        if len(player_tds) < 2:
+            continue
+        round_label = ""
+        best_of = None
+        round_td = next((td for td in tds if "round" in _classes(td)), None)
+        if round_td is not None:
+            anchor = round_td.find("a")
+            round_label = clean_text((anchor or round_td).get_text(" ", strip=True))
+            info = round_td.find("span", class_="roundinfo")
+            if info is not None:
+                raw_info = str(info)
+                m = re.search(r"Best of\s+(\d+)", raw_info, re.I)
+                if m:
+                    best_of = int(m.group(1))
+                else:
+                    m2 = re.search(r"(\d+)", clean_text(info.get_text(" ", strip=True)))
+                    if m2:
+                        best_of = int(m2.group(1))
+            round_label = re.sub(r"\(.*?\)\s*$", "", round_label).strip() or round_label
+        side1 = _parse_player_cell(player_tds[0])
+        side2 = _parse_player_cell(player_tds[1])
+        p1, p2 = side1["player"], side2["player"]
+        if p1 is None or p2 is None:
+            continue  # TBD rows cannot be shown as concrete fixtures
+        scores: list[str] = []
+        delim = ""
+        scheduled = None
+        walkover = False
+        for td in tds:
+            cls = _classes(td)
+            if "h2h" in cls or "number" in cls or "round" in cls or "player" in cls:
+                continue
+            if "first-score" in cls or "last-score" in cls:
+                scores.append(clean_text(td.get_text(" ", strip=True)))
+            elif "score-delim" in cls:
+                delim = clean_text(td.get_text(" ", strip=True))
+            elif "score" in cls:
+                txt = clean_text(td.get_text(" ", strip=True)).lower()
+                if txt in ("w/o", "w.o.", "wo", "walkover"):
+                    walkover = True
+            if scheduled is None:
+                sp = td.find("span", attrs={"data-localtime-format": True})
+                if sp is not None:
+                    raw_t = clean_text(sp.get_text(" ", strip=True))
+                    mm = re.match(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})Z", raw_t)
+                    if mm:
+                        scheduled = f"{mm.group(1)}T{mm.group(2)}Z"
+        s1 = int(scores[0]) if len(scores) > 0 and scores[0].isdigit() else None
+        s2 = int(scores[1]) if len(scores) > 1 and scores[1].isdigit() else None
+        unfinished_row = "unfinished" in tr_cls
+        if walkover:
+            status, winner = "walkover", None
+        elif unfinished_row and delim != "v":
+            status, winner = "live", None
+        elif s1 is not None and s2 is not None and delim != "v":
+            status = "completed"
+            winner = p1["pid"] if s1 > s2 else p2["pid"] if s2 > s1 else None
+        elif delim == "v":
+            status, winner = "pending", None
+        else:
+            status, winner = "unknown", None
+        matches.append({
+            "round": round_label,
+            "bestOf": best_of,
+            "player1": p1,
+            "player2": p2,
+            "score1": s1,
+            "score2": s2,
+            "status": status,
+            "winnerPid": winner,
+            "scheduledUtc": scheduled,
+            "walkover": walkover,
+            "unfinished": unfinished_row,
+        })
+    return {
+        "generatedAt": generated_at(html),
+        "title": clean_text(h1.get_text(" ", strip=True)) if h1 else "",
+        "info": clean_text(info_el.get_text(" ", strip=True)) if info_el else "",
+        "matches": matches,
+    }
+
+
 def pending_matches(event_doc: dict[str, Any]) -> list[dict[str, Any]]:
     """Return undecided main-draw matches (scheduled 'pending' or under way 'live') with both players known.
 

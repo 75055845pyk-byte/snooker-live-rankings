@@ -33,4 +33,4 @@ API_REQUESTED_BY = os.environ.get(API_REQUESTED_BY_ENV, "").strip()
 MIN_PLAYERS = 64
 MIN_ONE_YEAR_PLAYERS = 64
 
-DATA_FILES = ("rankings.json", "schedule.json", "one_year.json", "meta.json", "invitationals.json", "draws.json")
+DATA_FILES = ("rankings.json", "schedule.json", "one_year.json", "meta.json", "invitationals.json", "draws.json", "matches.json", "odds.json")

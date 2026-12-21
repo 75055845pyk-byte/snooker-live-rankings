@@ -29,6 +29,8 @@ def docs(real_data):
     ("meta", "meta.schema.json"),
     ("invitationals", "invitationals.schema.json"),
     ("draws", "draws.schema.json"),
+    ("matches", "matches.schema.json"),
+    ("odds", "odds.schema.json"),
 ])
 def test_outputs_match_json_schema(docs, schema, data_name, schema_name):
     errs = list(jsonschema.Draft202012Validator(schema(schema_name)).iter_errors(docs[data_name]))
@@ -572,3 +574,36 @@ def test_draws_snapshot(docs):
     assert f1["slot"] == "F1" and f1["tbd"] is True and f1["feeds"] == ["SF1", "SF2"]
     assert f1["player1Label"] == "SF1 胜者" and f1["player2Label"] == "SF2 胜者"
     assert players[2469]["status"] == "active" and players[2469]["entrySlot"] == "R1-32"
+
+
+def test_matches_and_odds_snapshot(docs):
+    """赛程首页具体对阵（data/matches.json）+ 默认关闭的赔率文档（data/odds.json）。"""
+    m = docs["matches"]
+    assert m["today"] == "2026-12-21" and m["errorZh"] is None
+    assert [(e["id"], e["seriesKey"], e["stageZh"], e["matchCount"], e["status"]) for e in m["events"]] == [
+        (2794, "championship-league", "第 1 组", 21, "today_start"),
+        (2560, "masters", None, 8, "upcoming"),
+        (2763, "german-masters", None, 16, "upcoming"),
+    ]
+    ms = m["matches"]
+    assert len(ms) == 45
+    assert [x["scheduledUtc"] for x in ms] == sorted(x["scheduledUtc"] for x in ms)
+    assert sum(1 for x in ms if x["seriesKey"] == "championship-league") == 21
+    assert sum(1 for x in ms if x["seriesKey"] == "masters") == 8
+    assert sum(1 for x in ms if x["seriesKey"] == "german-masters") == 16
+    assert sum(1 for x in ms if x["dateBeijing"] == m["today"]) == 6
+    first = ms[0]
+    assert first["eventShortZh"] == "冠军联赛" and first["stageZh"] == "第 1 组" and first["roundZh"] == "A 组"
+    assert first["bestOf"] == 5 and first["scheduledBeijing"] == "2026-12-21 19:00" and first["status"] == "pending"
+    assert first["player1"]["nameZh"] == "加里·威尔逊" and first["player2"]["nameZh"] == "斯坦·穆迪"
+    assert first["badgeZh"] == "邀请"
+    masters_m = [x for x in ms if x["seriesKey"] == "masters"]
+    assert all(x["roundZh"] == "16 强" and x["bestOf"] == 11 and x["badgeZh"] == "三大赛" and x["scheduledBeijing"] for x in masters_m)
+    german_m = [x for x in ms if x["seriesKey"] == "german-masters"]
+    assert all(x["roundZh"] == "64 强" and x["bestOf"] == 9 and x["badgeZh"] == "排名" and x["slot"].startswith("R1-") for x in german_m)
+
+    o = docs["odds"]
+    assert o["provider"] == "oddspapi" and o["sportId"] == 24
+    assert o["enabled"] is False and o["matches"] == [] and o["outrights"] == []
+    assert o["requestsUsedToday"] == 0 and o["updatedAtUtc"] is None
+    assert o["dailyLimit"] == 8 and o["dailyLimit"] * 31 <= 250

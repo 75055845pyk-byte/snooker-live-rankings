@@ -53,6 +53,8 @@ class SourceBundle:
     draw_event: dict[str, Any] | None = None
     draw_event_id: int | None = None
     draw_error: str | None = None
+    # parsed template=24 upcoming-matches pages for active/near-term events (data/matches.json)
+    match_events: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class DataSource(ABC):

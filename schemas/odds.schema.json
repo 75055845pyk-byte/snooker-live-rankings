@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/odds.schema.json",
+  "title": "odds.json (optional pre-match reference odds; default-off, empty when unconfigured)",
+  "type": "object",
+  "required": ["schemaVersion", "generatedAtUtc", "updatedAtUtc", "provider", "sportId", "enabled", "attribution", "disclaimerZh", "noteZh", "dailyLimit", "requestsUsedToday", "matches", "outrights"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "generatedAtUtc": { "type": "string" },
+    "updatedAtUtc": { "type": ["string", "null"] },
+    "provider": { "const": "oddspapi" },
+    "sportId": { "const": 24 },
+    "enabled": { "type": "boolean" },
+    "attribution": { "type": "string" },
+    "disclaimerZh": { "type": "string" },
+    "noteZh": { "type": ["string", "null"] },
+    "dailyLimit": { "type": "integer", "minimum": 0 },
+    "requestsUsedToday": { "type": "integer", "minimum": 0 },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["matchKey", "eventId", "eventSlug", "player1Id", "player2Id", "player1Odds", "player2Odds", "startUtc", "fetchedAtUtc"],
+        "properties": {
+          "matchKey": { "type": "string" },
+          "eventId": { "type": ["integer", "string", "null"] },
+          "eventSlug": { "type": ["string", "null"] },
+          "player1Id": { "type": ["integer", "null"] },
+          "player2Id": { "type": ["integer", "null"] },
+          "player1Odds": { "type": "number", "exclusiveMinimum": 1 },
+          "player2Odds": { "type": "number", "exclusiveMinimum": 1 },
+          "startUtc": { "type": ["string", "null"] },
+          "fetchedAtUtc": { "type": "string" }
+        }
+      }
+    },
+    "outrights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["eventSlug", "playerId", "playerName", "odds", "fetchedAtUtc"],
+        "properties": {
+          "eventSlug": { "type": "string" },
+          "playerId": { "type": ["integer", "null"] },
+          "playerName": { "type": "string" },
+          "odds": { "type": "number", "exclusiveMinimum": 1 },
+          "fetchedAtUtc": { "type": "string" }
+        }
+      }
+    }
+  }
+}

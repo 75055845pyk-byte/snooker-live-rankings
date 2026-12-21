@@ -160,6 +160,45 @@ def test_diff_detects_draws_business_change(tmp_path):
     assert changed is True and files == ["draws.json"] and "签表" in summary
 
 
+def test_diff_detects_matches_and_odds_business_change(tmp_path):
+    m = {
+        "schemaVersion": 1, "generatedAtUtc": "2026-12-21T08:55:00Z", "today": "2026-12-21",
+        "events": [{"id": 2794, "pageGeneratedAt": "2026-12-21T08:19:00Z", "status": "today_start"}],
+        "matches": [{"id": "2794:M1", "status": "pending", "score1": None}],
+    }
+    _write(tmp_path / "old" / "matches.json", m)
+    m2 = json.loads(json.dumps(m))
+    m2["generatedAtUtc"] = "2026-12-21T14:55:00Z"
+    m2["events"][0]["pageGeneratedAt"] = "2026-12-21T14:00:00Z"
+    _write(tmp_path / "new" / "matches.json", m2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is False and files == []
+    m2["matches"][0]["status"] = "completed"
+    m2["matches"][0]["score1"] = 3
+    _write(tmp_path / "new" / "matches.json", m2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["matches.json"] and "对阵" in summary and "1 场" in summary
+    # restore matches.json so the odds sub-check starts from an unchanged baseline
+    _write(tmp_path / "new" / "matches.json", m)
+
+    o = {
+        "schemaVersion": 1, "generatedAtUtc": "2026-12-21T08:55:00Z", "updatedAtUtc": "2026-12-21T08:55:00Z",
+        "enabled": True, "requestsUsedToday": 2, "matches": [{"matchKey": "k1", "player1Odds": 1.65, "player2Odds": 2.2, "fetchedAtUtc": "2026-12-21T08:55:00Z"}],
+        "outrights": [{"eventSlug": "masters", "odds": 5.5, "fetchedAtUtc": "2026-12-21T08:55:00Z"}],
+    }
+    _write(tmp_path / "old" / "odds.json", o)
+    o2 = json.loads(json.dumps(o))
+    o2["generatedAtUtc"] = o2["updatedAtUtc"] = o2["matches"][0]["fetchedAtUtc"] = o2["outrights"][0]["fetchedAtUtc"] = "2026-12-21T14:55:00Z"
+    o2["requestsUsedToday"] = 4
+    _write(tmp_path / "new" / "odds.json", o2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is False and files == []
+    o2["matches"][0]["player1Odds"] = 1.72
+    _write(tmp_path / "new" / "odds.json", o2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["odds.json"] and "赔率" in summary
+
+
 # ---------------------------------------------------------------------------
 # notify.py — policy + payload adapters
 # ---------------------------------------------------------------------------
@@ -295,7 +334,10 @@ def test_update_workflow_jobs_and_chaining():
     assert "scripts/ci/diff_data.py" in diff_step["run"] and "should_deploy" in diff_step["run"]
     commit_step = next(s for s in steps if s.get("id") == "commit")
     assert commit_step["if"] == "success() && steps.diff.outputs.changed == 'true'"
-    assert "git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json" in commit_step["run"]
+    assert "git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json data/matches.json data/odds.json" in commit_step["run"]
+    # optional OddsPapi key is passed through from Secrets only (never hardcoded)
+    build_step = next(s for s in steps if str(s.get("name", "")).startswith("Fetch snooker.org"))
+    assert build_step["env"]["ODDSPAPI_API_KEY"] == "${{ secrets.ODDSPAPI_API_KEY }}"
     # force_deploy=true & changed=false: commit is skipped, ref step falls back to HEAD so deploy still runs safely
     ref_step = next(s for s in steps if s.get("id") == "ref")
     assert ref_step["if"] == "success()"

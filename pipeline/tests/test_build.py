@@ -16,6 +16,8 @@ PAIRS = [
     ("meta.json", "meta.schema.json"),
     ("invitationals.json", "invitationals.schema.json"),
     ("draws.json", "draws.schema.json"),
+    ("matches.json", "matches.schema.json"),
+    ("odds.json", "odds.schema.json"),
 ]
 
 

@@ -5,7 +5,7 @@ Why: every snooker.org refresh moves page generation timestamps (and `meta.json`
 is nothing but build metadata), so a byte diff would report a "change" on every
 run.  The workflow only commits / deploys when the *business* content truly moved.
 
-Business files compared: rankings.json, one_year.json, schedule.json, history.json, invitationals.json, draws.json
+Business files compared: rankings.json, one_year.json, schedule.json, history.json, invitationals.json, draws.json, matches.json, odds.json
   * rankings.json : ignore snapshot.generatedAtUtc / generatedAtBeijing / prevSnapshot
   * one_year.json : ignore generatedAtUtc
   * schedule.json : ignore today
@@ -14,6 +14,10 @@ Business files compared: rankings.json, one_year.json, schedule.json, history.js
     honours board and Triple Crown lights DO trigger a refresh/deploy when they change)
   * draws.json    : ignore builtAtUtc / event.pageGeneratedAt (optional next-event draw tree;
     bracket, results or stage-map changes DO trigger a refresh/deploy)
+  * matches.json  : ignore generatedAtUtc / per-event pageGeneratedAt (optional concrete
+    fixtures; fixture, time, score or phase changes DO trigger a refresh/deploy)
+  * odds.json     : ignore generatedAtUtc / updatedAtUtc / requestsUsedToday / fetchedAtUtc
+    (optional pre-match odds; actual odds changes DO trigger a refresh/deploy)
   * meta.json     : ignored entirely
 
 Output contract (safe to append to $GITHUB_OUTPUT):
@@ -32,7 +36,7 @@ import json
 import sys
 from pathlib import Path
 
-BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json", "invitationals.json", "draws.json")
+BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json", "invitationals.json", "draws.json", "matches.json", "odds.json")
 
 
 def _load(path: Path):
@@ -83,6 +87,20 @@ def normalize(fname: str, doc):
         ev = d.get("event")
         if isinstance(ev, dict):
             ev.pop("pageGeneratedAt", None)
+        return d
+    if fname == "matches.json":
+        d = copy.deepcopy(doc)
+        d.pop("generatedAtUtc", None)
+        for ev in d.get("events") or []:
+            ev.pop("pageGeneratedAt", None)
+        return d
+    if fname == "odds.json":
+        d = copy.deepcopy(doc)
+        for key in ("generatedAtUtc", "updatedAtUtc", "requestsUsedToday"):
+            d.pop(key, None)
+        for bucket in ("matches", "outrights"):
+            for item in d.get(bucket) or []:
+                item.pop("fetchedAtUtc", None)
         return d
     return doc
 
@@ -146,6 +164,14 @@ def _summarize(old_root: dict, new_root: dict, changed_files: list[str]) -> str:
 
     if "draws.json" in changed_files:
         parts.append("下一站签表数据更新")
+
+    if "matches.json" in changed_files:
+        new_matches = (new_root.get("matches.json") or {}).get("matches") or []
+        parts.append(f"近期对阵更新（{len(new_matches)} 场）")
+
+    if "odds.json" in changed_files:
+        new_odds = (new_root.get("odds.json") or {}).get("matches") or []
+        parts.append(f"赛前参考赔率更新（{len(new_odds)} 场）")
 
     if not parts and changed_files:
         parts.append("变更文件：" + "、".join(changed_files))

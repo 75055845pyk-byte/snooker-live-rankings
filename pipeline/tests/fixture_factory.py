@@ -898,6 +898,62 @@ def draw_event_html(r1_finished: int = 0, walkover: bool = False, generated: str
 </body></html>'''
 
 
+def schedule_matches_html(generated: str = "2026-12-21 08:19:00Z") -> str:
+    """Synthetic snooker.org template=24 upcoming-matches page (Championship League style)."""
+
+    def row(p1, p2, sched, *, s1="", s2="", delim="v", live=False, done=False):
+        if done:
+            score = f'<td class="score first-score" colspan="1">{s1}</td><td class="score-delim">-</td><td class="last-score">{s2}</td>'
+            tr_cls = "gradeA even oneonone round19"
+        elif live:
+            score = f'<td class="score first-score" colspan="1">{s1}</td><td class="score-delim">-</td><td class="last-score">{s2}</td>'
+            tr_cls = "gradeA even oneonone round19 unfinished"
+        else:
+            score = '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            tr_cls = "gradeA even oneonone round19"
+
+        def pcell(p):
+            return (
+                f'<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>'
+                f'<td class="player"><a class="eng" href="/res/index.asp?player={p[0]}" title="{p[2]}">{p[2]}</a>'
+                f' <span class="seeding">[{p[3]}]</span></td>'
+            )
+
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="round" rowspan="1"><a href="/res/index.asp?event=2794#r19" title="Group A">Grp A</a> <span class="roundinfo">(<span title="Best of 5 frames">5</span>)</span></td>
+{pcell(p1)}
+{score}
+{pcell(p2)}
+<td class="player h2h" rowspan="1">&nbsp;</td>
+<td class="scheduled editcell" rowspan="1" title=""><span class="scheduled" data-localtime-format="ddd dd MMM HH:mm">{sched}</span></td></tr>'''
+
+    P = {
+        101: (101, "eng", "Alpha One", 1),
+        102: (102, "cn", "Beta Two", 2),
+        103: (103, "sco", "Gamma Three", 3),
+        104: (104, "wal", "Delta Four", 4),
+    }
+    rows = [
+        '<tr class="eventinfo"><td colspan="10">All matches are streamed</td></tr>',
+        row(P[101], P[102], "2026-12-21 11:00:00Z"),
+        row(P[103], P[104], "2026-12-21 12:30:00Z", live=True, s1="2", s2="1", delim="-"),
+        row(P[101], P[103], "2026-12-21 14:00:00Z", done=True, s1="3", s2="1", delim="-"),
+        row(P[102], P[104], "2026-12-22 11:00:00Z"),
+    ]
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Upcoming Matches (Championship League - Group 1 2026)  - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain">Upcoming Matches [ - ] [ + ]</h1>
+<p class="info">Upcoming matches (4) in Championship League - Group 1 ordered by scheduled time.</p>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="latest">
+<thead><tr><th>Championship League - Group 1 (21&#8209;22&nbsp;Dec&nbsp;2026)</th></tr></thead>
+<tbody>
+{chr(10).join(rows)}
+</tbody>
+</table></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+
+
 def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     """Write the complete synthetic fixture set using the offline naming convention."""
     dest.mkdir(parents=True, exist_ok=True)

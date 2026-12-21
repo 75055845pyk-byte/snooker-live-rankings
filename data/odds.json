@@ -1,0 +1,15 @@
+{
+ "schemaVersion": 1,
+ "generatedAtUtc": "2026-12-21T08:59:39Z",
+ "updatedAtUtc": null,
+ "provider": "oddspapi",
+ "sportId": 24,
+ "enabled": false,
+ "attribution": "OddsPapi sport 24 · 赛前参考 · 非实时",
+ "disclaimerZh": "赛前参考赔率，非实时投注依据；仅当命中具体对阵时展示，未配置或抓取失败时自动留空。",
+ "noteZh": null,
+ "dailyLimit": 8,
+ "requestsUsedToday": 0,
+ "matches": [],
+ "outrights": []
+}

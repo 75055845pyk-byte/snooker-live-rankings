@@ -1,4 +1,4 @@
-import type { AppData, DrawsDoc, HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
+import type { AppData, DrawsDoc, HistoryDoc, InvitationalsDoc, MatchesDoc, MetaDoc, OddsDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
 
 async function fetchJson<T>(name: string, bust?: number): Promise<T> {
   const url = `./data/${name}.json${bust ? `?t=${bust}` : ''}`
@@ -26,7 +26,7 @@ export function fallbackInvitationals(errorZh: string): InvitationalsDoc {
 
 export async function loadData(opts?: { fresh?: boolean }): Promise<AppData> {
   const bust = opts?.fresh ? Date.now() : undefined
-  const [meta, rankings, oneYear, schedule, history, invitationals, draws] = await Promise.all([
+  const [meta, rankings, oneYear, schedule, history, invitationals, draws, matches, odds] = await Promise.all([
     fetchJson<MetaDoc>('meta', bust),
     fetchJson<RankingsDoc>('rankings', bust),
     fetchJson<OneYearDoc>('one_year', bust),
@@ -37,8 +37,14 @@ export async function loadData(opts?: { fresh?: boolean }): Promise<AppData> {
     ),
     // optional: next-event draw tree for What-If feasibility checks (missing -> quota-only)
     fetchJson<DrawsDoc>('draws', bust).catch(() => null),
+    // optional: concrete fixtures for the schedule home (missing -> station calendar only)
+    fetchJson<MatchesDoc>('matches', bust).catch(() => null),
+    // optional: pre-match reference odds (default-off; missing/empty -> no odds slot at all)
+    fetchJson<OddsDoc>('odds', bust).catch(() => null),
   ])
   if (!rankings?.players?.length) throw new Error('rankings.json 为空，无法渲染')
   const drawsDoc = draws && (draws.mode === 'bracket' || draws.mode === 'quota') ? draws : null
-  return { rankings, oneYear, schedule, meta, history, invitationals, draws: drawsDoc }
+  const matchesDoc = matches && Array.isArray(matches.matches) ? matches : null
+  const oddsDoc = odds && Array.isArray(odds.matches) ? odds : null
+  return { rankings, oneYear, schedule, meta, history, invitationals, draws: drawsDoc, matches: matchesDoc, odds: oddsDoc }
 }
