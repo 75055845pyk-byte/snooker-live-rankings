@@ -101,8 +101,7 @@ function TripleCard({ ev, onOpenPlayer }: { ev: TripleCrownEvent; onOpenPlayer?:
         </div>
       ) : (
         <div className="mt-0.5 text-[12px] leading-relaxed text-ink2">
-          {ev.venue && <span>{ev.venue}{ev.city ? `，${ev.city}` : ''}</span>}
-          {ev.venue && isMasters && ev.prizePool && <span className="text-muted"> · </span>}
+          {ev.venue && <span className="block">{ev.venue}{ev.city ? `，${ev.city}` : ''}</span>}
           {isMasters && ev.prizePool && (
             <span className="whitespace-nowrap">
               <span className="num font-semibold text-ink">{fmtMoney(ev.prizePool)}</span>
@@ -470,46 +469,53 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
         </div>
       )}
 
-      {/* 焦点头卡 */}
-      <section className="card relative overflow-hidden px-4 py-5 sm:px-7 sm:py-6" data-testid="majors-focus">
-        <TrianglePattern className="pointer-events-none absolute -right-6 top-0 h-full w-[360px] text-brand opacity-[0.06]" />
+      {/* 焦点头卡 — 与赛程首页同款台呢墨绿 Hero */}
+      <section className="felt-hero px-4 py-5 sm:px-7 sm:py-6" data-testid="majors-focus">
+        <TrianglePattern className="pointer-events-none absolute -right-6 top-0 h-full w-[360px] text-[#e6c678] opacity-[0.08]" />
         <div className="relative max-w-3xl space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="pill border border-gold/45 bg-gold/10 font-semibold text-gold">不计排名积分</span>
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e6c678]/50 bg-[#e6c678]/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#f6dc93]">
+              <i className="ball-dot is-major !h-1.5 !w-1.5" aria-hidden="true" />
+              不计排名积分
+            </span>
+            <span className="felt-hero-kicker">
               {tc.seasonLabel || data.season.label} · Triple Crown
             </span>
-            <span className="num ml-auto text-[10.5px] text-muted">
+            <span className="num ml-auto text-[10.5px] text-[#c7d4cc]">
               更新 {data.builtAtUtc ? new Date(data.builtAtUtc).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' }) : '—'}
             </span>
           </div>
-          <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[40px]">
+          <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-[#f8f5ec] sm:text-[40px]">
             2027 大师赛
           </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink2">
-            <span className="inline-flex items-center gap-1 font-semibold text-ink">
-              <CalendarDays className="h-3.5 w-3.5 text-gold" />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#d6dfd9]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#f8f5ec]">
+              <CalendarDays className="h-3.5 w-3.5 text-[#e6c678]" />
               {masters?.datesLabel || '2027-01-10 ~ 01-17'}
             </span>
             {masters?.venue && <span>{masters.venue}{masters.city ? `，${masters.city}` : ''}</span>}
-            {masters?.prizePool && <span className="num text-ink">总奖金 {fmtMoney(masters.prizePool)}</span>}
-            {masters?.prizeWinner && <span className="num font-semibold text-gold">冠军 {fmtMoney(masters.prizeWinner)}</span>}
+            {masters?.prizePool && <span className="num text-[#f8f5ec]">总奖金 {fmtMoney(masters.prizePool)}</span>}
+            {masters?.prizeWinner && <span className="num font-semibold text-[#f6dc93]">冠军 {fmtMoney(masters.prizeWinner)}</span>}
           </div>
-          <div className="space-y-1 pt-1 text-[12.5px] leading-relaxed text-ink2">
+          <div className="space-y-1 pt-1 text-[12.5px] leading-relaxed text-[#dbe4de]">
             <p>
-              <span className="mr-1 text-gold">●</span>
+              <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
               16 强签表已就位：首轮 8 场静候开杆{qfTbd > 0 ? `，1/4 决赛起全部待定（${qfTbd} 场待定）` : ''}。
-              {masters?.status && <span className="ml-1.5 align-middle"><StatusPill status={masters.status} /></span>}
+              {masters?.status && (
+                <span className="ml-1.5 inline-flex align-middle rounded-full border border-[#f6f3ea]/28 bg-white/10 px-2 py-px text-[10px] font-semibold text-[#f6f3ea]">
+                  {masters.status === 'completed' ? '已完赛' : masters.status === 'in_progress' ? '进行中' : '未开赛'}
+                </span>
+              )}
             </p>
             {oneAway.length > 0 && (
               <p>
-                <span className="mr-1 text-gold">●</span>
+                <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
                 听牌悬念：
                 {oneAway.map((p, i) => (
                   <span key={p.pid}>
                     {i > 0 && '、'}
-                    <span className="font-semibold text-ink">{p.nameZh || p.nameEn}</span>
-                    <span className="text-muted">（缺{missingLabel(p.missing)}）</span>
+                    <span className="font-semibold text-[#f8f5ec]">{p.nameZh || p.nameEn}</span>
+                    <span className="text-[#c7d4cc]">（缺{missingLabel(p.missing)}）</span>
                   </span>
                 ))}
                 —— 谁先补上最后一块拼图？
@@ -517,14 +523,14 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
             )}
             {uk?.status === 'completed' && uk.winner && (
               <p>
-                <span className="mr-1 text-gold">●</span>
-                英锦赛已落幕：<span className="font-semibold text-ink">{refName(uk.winner)}</span>
+                <i className="ball-dot is-major mr-2 align-middle" aria-hidden="true" />
+                英锦赛已落幕：<span className="font-semibold text-[#f8f5ec]">{refName(uk.winner)}</span>
                 {uk.score ? ` ${uk.score} ` : ' '}
-                <span className="font-semibold text-ink">{refName(uk.runnerUp)}</span>；世界冠军 {world?.defendingChampion ? refName(world.defendingChampion) : '—'} 静待克鲁斯堡。
+                <span className="font-semibold text-[#f8f5ec]">{refName(uk.runnerUp)}</span>；世界冠军 {world?.defendingChampion ? refName(world.defendingChampion) : '—'} 静待克鲁斯堡。
               </p>
             )}
           </div>
-          <p className="text-[11px] text-muted" data-testid="inv-disclaimer">
+          <p className="text-[11px] text-[#b9c9bf]" data-testid="inv-disclaimer">
             {data.disclaimerZh || '邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。'}
           </p>
         </div>

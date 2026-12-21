@@ -32,7 +32,7 @@ export function useTheme(): ['dark' | 'light', () => void] {
     const saved = loadStored<string>('snooker-tracker:theme', '')
     if (saved === 'light' || saved === 'dark') return saved
     const attr = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null
-    return attr === 'light' ? 'light' : 'dark'
+    return attr === 'dark' ? 'dark' : 'light'
   })
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -42,7 +42,7 @@ export function useTheme(): ['dark' | 'light', () => void] {
       /* ignore */
     }
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#101312' : '#f6f4ee')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1311' : '#F5F1E8')
   }, [theme])
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))]
 }

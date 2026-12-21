@@ -48,7 +48,7 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="safe-top" aria-hidden="true" />
-      <div className="mx-auto flex h-[54px] max-w-[1280px] items-center gap-2 px-3 sm:px-5">
+      <div className="mx-auto flex h-[54px] max-w-[1180px] items-center gap-2 px-3 sm:px-5">
         <button
           type="button"
           onClick={() => onView('schedule')}
@@ -145,7 +145,7 @@ export function TopBar({
       {/* 搜索：顶栏只保留放大镜，点击后平滑展开 */}
       <div className="search-expand" data-open={searchOpen} data-testid="search-panel" aria-hidden={!searchOpen}>
         <div>
-          <div className="mx-auto max-w-[1280px] px-3 pb-3 sm:px-5">
+          <div className="mx-auto max-w-[1180px] px-3 pb-3 sm:px-5">
             <div className="search-field">
               <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               <input
