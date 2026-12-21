@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Search, Star, X } from 'lucide-react'
 import type { FilterKey } from '../types'
 import { cx } from '../lib/format'
@@ -17,6 +18,7 @@ export function FilterBar({
   onQuery,
   watchCount,
   chinaCount,
+  focusTick = 0,
 }: {
   filter: FilterKey
   onFilter: (f: FilterKey) => void
@@ -24,7 +26,15 @@ export function FilterBar({
   onQuery: (q: string) => void
   watchCount: number
   chinaCount: number
+  focusTick?: number
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusTick > 0) {
+      inputRef.current?.focus()
+      inputRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+  }, [focusTick])
   return (
     <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
       <div className="scroll-thin -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="快捷筛选">
@@ -44,13 +54,15 @@ export function FilterBar({
       <div className="relative w-full lg:w-80">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
         <input
+          ref={inputRef}
+          id="player-search"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           type="search"
           inputMode="search"
           placeholder="搜索球员：中文 / 英文 / 拼音 / 首字母"
           aria-label="搜索球员"
-          className="h-9 w-full rounded-xl border border-line bg-panel/80 pl-9 pr-8 text-[13px] text-ink placeholder:text-muted/80 outline-none transition focus:border-brand/70 focus:ring-2 focus:ring-brand/20 [&::-webkit-search-cancel-button]:hidden"
+          className="h-10 w-full rounded-xl border border-line bg-panel/80 pl-9 pr-8 text-[16px] text-ink placeholder:text-muted/80 outline-none transition focus:border-brand/70 focus:ring-2 focus:ring-brand/20 md:h-9 md:text-[13px] [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button

@@ -90,7 +90,16 @@ export interface RankingEvent {
   country: string
   countryZh: string
   prizeWinner: number | null
-  status: 'upcoming'
+  /** upcoming = matched to the calendar; unmatched = historical column not on the calendar */
+  status: 'upcoming' | 'unmatched'
+  /** true = event no longer on the calendar (pure deduction, no new event to earn points) */
+  discontinued: boolean
+  /** true = dates estimated from original end + 2 years (~预估到期) */
+  estimated: boolean
+  cutoffDate: string
+  badgeZh: string | null
+  noteZh?: string | null
+  originalDatesLabel?: string | null
   deducts: DeductsInfo | null
   lockedPlayers: number
   lockedTotal: number
@@ -101,6 +110,7 @@ export interface RankingEvent {
 export interface NextSeasonEvent {
   id: number
   slug: string
+  code?: string | null
   nameEn: string
   nameZh: string
   shortZh: string
@@ -112,6 +122,13 @@ export interface NextSeasonEvent {
   country: string
   countryZh: string
   prizeWinner: number | null
+  status: 'upcoming' | 'unmatched'
+  discontinued: boolean
+  estimated: boolean
+  cutoffDate: string
+  badgeZh: string | null
+  noteZh?: string | null
+  originalDatesLabel?: string | null
   deducts: DeductsInfo | null
   deductsAvailable?: boolean
 }
@@ -385,6 +402,13 @@ export interface MetaDoc {
     rule: string
     activeEvent?: { slug: string | null; code?: string | null; nameEn?: string | null; dateLabel?: string } | null
     remainingSlugs?: string[]
+    historicalCoverage?: {
+      ok: boolean
+      uncovered: { eventSlug: string; code?: string | null; nameEn?: string | null; dateLabel?: string; players: number; points: number }[]
+      active?: string | null
+      pending: string[]
+      expired: string[]
+    } | null
     groups: { top20: GroupStat; top64: GroupStat; all: GroupStat }
     mismatchCount: number
     mismatches: ReconcileMismatch[]

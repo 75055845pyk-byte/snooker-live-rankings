@@ -97,7 +97,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "slug", "nameEn", "nameZh", "shortZh", "start", "end", "datesLabel", "deducts", "lockedPlayers", "lockedTotal", "prizeTable"],
+        "required": ["id", "slug", "nameEn", "nameZh", "shortZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "cutoffDate", "deducts", "lockedPlayers", "lockedTotal", "prizeTable"],
         "properties": {
           "id": { "type": "integer" },
           "slug": { "type": "string" },
@@ -113,7 +113,13 @@
           "country": { "type": "string" },
           "countryZh": { "type": "string" },
           "prizeWinner": { "type": ["integer", "null"] },
-          "status": { "const": "upcoming" },
+          "status": { "enum": ["upcoming", "unmatched"] },
+          "discontinued": { "type": "boolean" },
+          "estimated": { "type": "boolean" },
+          "cutoffDate": { "type": "string" },
+          "badgeZh": { "type": ["string", "null"] },
+          "noteZh": { "type": ["string", "null"] },
+          "originalDatesLabel": { "type": ["string", "null"] },
           "deducts": { "$ref": "#/$defs/deducts" },
           "lockedPlayers": { "type": "integer", "minimum": 0 },
           "lockedTotal": { "type": "integer", "minimum": 0 },
@@ -136,10 +142,11 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "deducts"],
+            "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "cutoffDate", "deducts"],
             "properties": {
               "id": { "type": "integer" },
               "slug": { "type": "string" },
+              "code": { "type": ["string", "null"] },
               "nameEn": { "type": "string" },
               "nameZh": { "type": "string" },
               "shortZh": { "type": "string" },
@@ -151,6 +158,13 @@
               "country": { "type": "string" },
               "countryZh": { "type": "string" },
               "prizeWinner": { "type": ["integer", "null"] },
+              "status": { "enum": ["upcoming", "unmatched"] },
+              "discontinued": { "type": "boolean" },
+              "estimated": { "type": "boolean" },
+              "cutoffDate": { "type": "string" },
+              "badgeZh": { "type": ["string", "null"] },
+              "noteZh": { "type": ["string", "null"] },
+              "originalDatesLabel": { "type": ["string", "null"] },
               "deducts": { "$ref": "#/$defs/deducts" },
               "deductsAvailable": { "type": "boolean" }
             }

@@ -1,15 +1,18 @@
-"""Regression: Scottish Open finishes -> template=35 active column rolls over to German Masters.
+"""Regression: rollover (SO -> GM) + historical-column driven pending sites.
 
-Protects against the failure mode of the first live Actions refresh (run 50713133741):
-  * the active event is detected dynamically from the T35 header (nothing hard-coded to GM);
-  * the active event's qualification guarantees are already inside liveTotal and must NOT
-    be treated as ``locked`` or as a pending deduction site;
-  * only ranking events strictly after the active column are pending deduction sites
-    (their locked guarantees from T42 still count);
-  * points-reset players are still detected when the active column's two-years-ago points
-    are involved, and baseTotal never goes negative;
-  * what-if deltas for the active event subtract the already-counted points from both
-    live and floor (Beta £5,400 -> champion +£94,600 on both, Ding Junhui style).
+Covers:
+  * dynamic T35 active column detection (nothing hard-coded to GM);
+  * the active event's qualification guarantees are already inside liveTotal and must
+    NOT be treated as ``locked`` or as a pending deduction site;
+  * historical-column driven pending list: matched calendar events + discontinued
+    columns still inside the two-year window (Saudi Arabia Masters in the synthetic
+    fixture: high-prize ranking event that vanished from the calendar, pure deduction);
+  * next-season preview = historical season-1 columns LEFT JOIN next calendar:
+    discontinued (停办 · 纯扣无补), tentative (待确认到期) and matched columns are kept;
+  * points-reset detection, baseTotal >= 0, carry-over override season scoping;
+  * what-if: active event only adds the difference; discontinued events ignore
+    assumptions (no invented prize points);
+  * coverage warning when a non-zero historical column is not accounted for.
 """
 
 from __future__ import annotations
@@ -21,29 +24,36 @@ from snooker_tracker import build, parse, reconcile, simulate
 from tests import fixture_factory as ff
 
 TODAY = "2027-01-02"
-REMAINING = ["welsh-open", "world-championship"]
+REMAINING = ["welsh-open", "saudi-arabia-masters", "world-championship"]
+EXPIRED = ["scottish-open"]
 
 
-def _reconcile(t42_html: str | None = None, overrides=None, season: int | None = 2026):
+def _reconcile(t42_html: str | None = None, overrides=None, season: int | None = 2026,
+               remaining: list[str] | None = None, expired: list[str] | None = EXPIRED):
     t35 = parse.parse_provisional(ff.t35_rollover_html())
     t42 = parse.parse_rank_list(t42_html or ff.t42_rollover_html(), "provisionalmoneyseedings")
     prev = parse.parse_rank_list(ff.t42_prev_rollover_html(), "provisionalmoneyseedings")
     t31 = parse.parse_official(ff.t31_rollover_html())
     return reconcile.reconcile_players(
-        t35, t42, prev, t31, remaining_slugs=REMAINING, active_slug="german-masters",
-        overrides=ff.ROLL_OVERRIDES if overrides is None else overrides, season=season,
+        t35, t42, prev, t31, remaining_slugs=REMAINING if remaining is None else remaining,
+        active_slug="german-masters", overrides=ff.ROLL_OVERRIDES if overrides is None else overrides,
+        season=season, expired_slugs=expired,
     )
+
+
+def _args(fx: Path, out: Path, failed: Path) -> list[str]:
+    return [
+        "--offline", "--fixtures", str(fx), "--out", str(out), "--failed-dir", str(failed),
+        "--today", TODAY, "--min-players", "6", "--min-one-year", "6",
+        "--overrides", str(fx / "overrides.json"), "--players-zh", str(fx / "players_zh.json"),
+    ]
 
 
 def _build(tmp_path: Path):
     fx = tmp_path / "fx"
     ff.write_rollover_fixture_set(fx)
     out = tmp_path / "data"
-    rc = build.main([
-        "--offline", "--fixtures", str(fx), "--out", str(out), "--failed-dir", str(tmp_path / "failed"),
-        "--today", TODAY, "--min-players", "6", "--min-one-year", "6",
-        "--overrides", str(fx / "overrides.json"), "--players-zh", str(fx / "players_zh.json"),
-    ])
+    rc = build.main(_args(fx, out, tmp_path / "failed"))
     assert rc == 0
     docs = {
         name: json.loads((out / f"{name}.json").read_text(encoding="utf-8"))
@@ -60,11 +70,18 @@ def test_active_event_is_detected_from_t35_header():
     assert res["groups"]["all"] == {"checked": 6, "ok": 6, "mismatchCount": 0, "maxAbsDiff": 0}
     checks = {c["name"]: c["ok"] for c in res["checks"]}
     assert checks["t35_active_column_mapped"] and checks["live_cutoff_identity"]
+    assert checks["historical_columns_covered"]
     assert all(checks.values())
+    cov = res["historicalCoverage"]
+    assert cov["ok"] is True and cov["uncovered"] == []
+    assert cov["pending"] == REMAINING and cov["expired"] == ["scottish-open"]
     # the active event is never a defending / locked site
     alpha = res["players"][101]
     assert "german-masters" not in alpha["rawDefending"] and "german-masters" not in alpha["locked"]
-    assert alpha["defendingTotal"] == 3000  # Welsh 2000 + World Championship 1000
+    # pending sites include the discontinued historical column (Saudi Arabia Masters)
+    assert alpha["defendingTotal"] == 103000  # Welsh 2000 + Saudi 100000 + World Championship 1000
+    assert alpha["rawDefending"]["saudi-arabia-masters"]["points"] == 100000
+    assert alpha["rawDefending"]["saudi-arabia-masters"]["kind"] == "points"
     assert alpha["currentEvent"] == {
         "slug": "german-masters", "points": 0, "pointsValue": 0, "kind": "zero",
         "stillIn": True, "champion": False, "deductedPrev": 15000, "netChange": -15000,
@@ -77,8 +94,9 @@ def test_active_qualification_guarantee_is_in_live_not_locked():
     # live already contains the £5,400 GM qualifying guarantee and dropped the £2,500 GM 2025 points
     assert beta["currentEvent"]["points"] == 5400 and beta["currentEvent"]["deductedPrev"] == 2500
     assert beta["currentEvent"]["netChange"] == 2900
-    assert beta["defendingTotal"] == 1000  # Welsh 2025 defending only (WC 2025 was 0)
+    assert beta["defendingTotal"] == 1000  # Welsh 2025 defending only (Saudi blank, WC 2025 was 0)
     assert beta["locked"]["welsh-open"] == 3600 and beta["locked"]["world-championship"] == 0
+    assert beta["locked"]["saudi-arabia-masters"] == 0
     assert beta["lockedGuaranteed"] == 3600  # only events AFTER the active column can be locked
     assert 58000 - beta["defendingTotal"] + beta["lockedGuaranteed"] == 60600
 
@@ -99,7 +117,9 @@ def test_reset_and_zero_star_survive_the_rollover():
     assert wc["kind"] == "prize_only" and wc["points"] == 0
     # 0* guarantee on T42 for the remaining Welsh Open: never a locked guarantee
     assert zeta["locked"]["welsh-open"] == 0
-    assert zeta["defendingTotal"] == 3000 and zeta["reconStatus"] == "ok"
+    # discontinued Saudi column still counts for Zeta
+    assert zeta["rawDefending"]["saudi-arabia-masters"]["points"] == 10000
+    assert zeta["defendingTotal"] == 13000 and zeta["reconStatus"] == "ok"
 
     eps = res["players"][105]
     assert eps["defendingTotal"] == 0 and eps["lockedGuaranteed"] == 0 and eps["reconStatus"] == "ok"
@@ -116,6 +136,20 @@ def test_carryover_override_is_still_season_scoped_after_rollover():
     assert next(m for m in res_2027["mismatches"] if m["playerId"] == 104)["diff"] == -50000
 
 
+def test_historical_columns_covered_flags_dropped_discontinued_column():
+    """If a non-zero historical column is not active / pending / expired it must be flagged."""
+    res = _reconcile(remaining=["welsh-open", "world-championship"])
+    check = next(c for c in res["checks"] if c["name"] == "historical_columns_covered")
+    assert check["ok"] is False and "saudi-arabia-masters" in check["detail"]
+    cov = res["historicalCoverage"]
+    assert cov["ok"] is False
+    assert cov["uncovered"] == [{
+        "eventSlug": "saudi-arabia-masters", "code": "SAM", "nameEn": "Saudi Arabia Masters",
+        "dateLabel": "10-16 Mar 2025", "players": 2, "points": 110000,
+    }]
+    assert res["ok"] is False
+
+
 def test_rollover_build_publishes_valid_docs(tmp_path):
     fx, out, docs = _build(tmp_path)
     r, s, meta = docs["rankings"], docs["schedule"], docs["meta"]
@@ -127,20 +161,37 @@ def test_rollover_build_publishes_valid_docs(tmp_path):
     assert ce["id"] == ff.EV_GM and ce["start"] == "2027-01-25" and ce["end"] == "2027-01-31"
     assert ce["stillInPlayerIds"] == [101, 102]
     assert ce["deductedFrom"]["labelZh"] == "2025 德国大师赛"
-    assert r["summary"]["remainingEventCount"] == 2 and r["summary"]["stillInRound"] is None
+    assert r["summary"]["remainingEventCount"] == 3 and r["summary"]["stillInRound"] is None
 
-    assert [e["slug"] for e in r["events"]] == ["welsh-open", "world-championship"]
-    assert r["events"][0]["lockedPlayers"] == 1 and r["events"][0]["lockedTotal"] == 3600
-    assert r["events"][1]["lockedPlayers"] == 0 and r["events"][1]["lockedTotal"] == 0
+    # current-season pending columns: Welsh (matched), Saudi (discontinued), WC (matched)
+    assert [e["slug"] for e in r["events"]] == ["welsh-open", "saudi-arabia-masters", "world-championship"]
+    wo, sam, wc = r["events"]
+    assert wo["status"] == "upcoming" and wo["discontinued"] is False and wo["estimated"] is False
+    assert wo["cutoffDate"] == "2027-02-08" and wo["lockedPlayers"] == 1 and wo["lockedTotal"] == 3600
+    assert sam["status"] == "unmatched" and sam["discontinued"] is True and sam["estimated"] is True
+    assert sam["badgeZh"] == "停办 · 纯扣无补"
+    assert sam["nameZh"] == "沙特大师赛" and sam["shortZh"] == "沙特赛" and sam["code"] == "SAM"
+    assert sam["start"] == "2027-03-10" and sam["end"] == "2027-03-16" and sam["cutoffDate"] == "2027-03-16"
+    assert sam["originalDatesLabel"] == "10-16 Mar 2025"
+    assert sam["deducts"]["labelZh"] == "2025 沙特大师赛"
+    assert sam["prizeTable"] == [] and sam["prizeWinner"] is None and sam["lockedTotal"] == 0
+    assert "停办" in sam["noteZh"] and "只扣" in sam["noteZh"]
+    assert wc["status"] == "upcoming" and wc["cutoffDate"] == "2027-04-17" and wc["lockedTotal"] == 0
 
     by = {p["id"]: p for p in r["players"]}
-    assert by[101]["liveTotal"] == 113000 and by[101]["defendingTotal"] == 3000 and by[101]["floorTotal"] == 110000
+    assert by[101]["liveTotal"] == 213000 and by[101]["defendingTotal"] == 103000 and by[101]["floorTotal"] == 110000
     assert by[101]["baseTotal"] == 110000 and by[101]["currentEvent"]["points"] == 0
+    assert by[101]["defending"] == [
+        {"points": 2000, "kind": "points"},
+        {"points": 100000, "kind": "points"},
+        {"points": 1000, "kind": "points"},
+    ]
     assert by[102]["liveTotal"] == 58000 and by[102]["lockedGuaranteed"] == 3600 and by[102]["floorTotal"] == 60600
     assert by[102]["baseTotal"] == 57000 and by[102]["currentEvent"]["points"] == 5400
     assert by[103]["pointsReset"] is True and by[103]["defending"][0]["kind"] == "reset"
     assert by[103]["defending"][0]["oldPoints"] == 2000 and by[103]["baseTotal"] == 30000
-    assert by[106]["locked"][0]["points"] == 0 and by[106]["defending"][1]["kind"] == "prize_only"
+    assert by[106]["liveTotal"] == 50000 and by[106]["defendingTotal"] == 13000 and by[106]["baseTotal"] == 37000
+    assert by[106]["locked"][0]["points"] == 0 and by[106]["defending"][2]["kind"] == "prize_only"
     assert by[104]["defendingTotal"] == 50000 and by[104]["baseTotal"] == 25000
     assert all(p["baseTotal"] >= 0 for p in r["players"])
 
@@ -148,9 +199,43 @@ def test_rollover_build_publishes_valid_docs(tmp_path):
     assert rec["ok"] is True and rec["groups"]["all"] == {"checked": 6, "ok": 6, "mismatchCount": 0, "maxAbsDiff": 0}
     assert rec["activeEvent"]["slug"] == "german-masters"
     assert rec["pointsResetPlayers"] == [103]
-    assert meta["stats"]["remainingEvents"] == 2 and meta["stats"]["rankingEventsRemaining"] == 3
-    assert len(meta["dataSource"]["docs"]) == 8
+    assert rec["historicalCoverage"]["ok"] is True
+    assert rec["historicalCoverage"]["pending"] == REMAINING
+    assert rec["historicalCoverage"]["expired"] == ["scottish-open"]
+    assert rec["remainingSlugs"] == REMAINING
+    assert meta["stats"]["remainingEvents"] == 3 and meta["stats"]["discontinuedEvents"] == 1
+    assert meta["stats"]["rankingEventsRemaining"] == 3
+    assert meta["stats"]["nextSeasonEvents"] == 5 and meta["stats"]["nextSeasonDiscontinued"] == 2
     assert meta["dataSource"]["buildMode"] == "offline-fixtures"
+    assert len(meta["dataSource"]["docs"]) == 9
+
+    # next-season matrix: historical 2025/26 columns LEFT JOIN the 2027/28 calendar
+    ns = r["nextSeason"]
+    assert [e["slug"] for e in ns["events"]] == [
+        "saudi-arabia-masters", "british-open", "xian-grand-prix", "german-masters", "world-championship",
+    ]
+    ns_sam, ns_bo, ns_xgp, ns_gm, ns_wc = ns["events"]
+    assert ns_sam["discontinued"] is True and ns_sam["status"] == "unmatched" and ns_sam["estimated"] is True
+    assert ns_sam["badgeZh"] == "停办 · 纯扣无补" and ns_sam["cutoffDate"] == "2027-08-16"
+    assert ns_sam["nameZh"] == "沙特大师赛" and ns_sam["start"] == "2027-08-08" and ns_sam["end"] == "2027-08-16"
+    assert ns_sam["deducts"]["labelZh"] == "2025 沙特大师赛" and ns_sam["originalDatesLabel"] == "8-16 Aug 2025"
+    assert ns_bo["status"] == "upcoming" and ns_bo["discontinued"] is False and ns_bo["estimated"] is False
+    assert ns_bo["cutoffDate"] == "2027-08-30" and ns_bo["deducts"]["labelZh"] == "2025 英国公开赛"
+    assert ns_xgp["discontinued"] is True and ns_xgp["badgeZh"] == "停办 · 纯扣无补"
+    assert ns_xgp["nameZh"] == "西安大奖赛" and ns_xgp["cutoffDate"] == "2027-10-13"
+    assert ns_gm["status"] == "unmatched" and ns_gm["discontinued"] is False and ns_gm["badgeZh"] == "待确认到期"
+    assert ns_gm["cutoffDate"] == "2028-02-01" and ns_wc["cutoffDate"] == "2028-05-04"
+    assert [e["cutoffDate"] for e in ns["events"]] == sorted(e["cutoffDate"] for e in ns["events"])
+    # historical defending points survive the left join (incl. discontinued columns)
+    assert by[101]["nextDefending"] == [
+        {"points": 100000, "kind": "points"}, {"points": 0, "kind": "zero"}, {"points": 0, "kind": "zero"},
+        {"points": 30000, "kind": "points"}, {"points": 20000, "kind": "points"},
+    ]
+    assert by[102]["nextDefending"] == [
+        {"points": 50000, "kind": "points"}, {"points": 3000, "kind": "points"}, {"points": 0, "kind": "zero"},
+        {"points": 5400, "kind": "points"}, {"points": 8000, "kind": "points"},
+    ]
+    assert by[106]["nextDefending"][0]["kind"] == "blank" and by[106]["nextDefending"][2] == {"points": 20000, "kind": "points"}
 
     # schedule: Scottish Open moved to finished, German Masters highlighted as the next stop
     assert s["current"] == []
@@ -163,13 +248,13 @@ def test_rollover_build_publishes_valid_docs(tmp_path):
     assert gm["isNext"] is True and "下一站" in gm["tagZh"]
     assert gm["deducts"]["labelZh"] == "2025 德国大师赛" and gm["defendingPlayersCount"] == 3
     assert [e for e in s["remaining"] if e.get("isNext")] == [gm]
-    wo = next(e for e in s["remaining"] if e["slug"] == "welsh-open")
-    assert wo["defendingPlayersCount"] == 3  # Alpha 2000, Beta 1000, Zeta 3000 (Gamma reset excluded)
+    wo_s = next(e for e in s["remaining"] if e["slug"] == "welsh-open")
+    assert wo_s["defendingPlayersCount"] == 3  # Alpha 2000, Beta 1000, Zeta 3000 (Gamma reset excluded)
     assert all(e["countsForRanking"] is False for e in s["remaining"] if e["type"] == "invitational")
     assert all(e["status"] == "finished" for e in s["finished"])
 
 
-def test_rollover_whatif_active_and_remaining(tmp_path):
+def test_rollover_whatif_active_remaining_and_discontinued(tmp_path):
     _, _, docs = _build(tmp_path)
     r = docs["rankings"]
     ce = r["currentEvent"]
@@ -188,7 +273,7 @@ def test_rollover_whatif_active_and_remaining(tmp_path):
     alpha = res[101]
     assert alpha["liveDelta"] == champ_gm and alpha["floorDelta"] == champ_gm
 
-    # a remaining event: live drops the season-2 defending points, floor drops the locked guarantee
+    # a remaining matched event: live drops the season-2 defending points, floor drops the locked guarantee
     wo = next(e for e in r["events"] if e["slug"] == "welsh-open")
     champ_wo = next(st["points"] for st in wo["prizeTable"] if st["key"] == "champion")
     res2 = simulate.apply_assumptions(r["players"], r["events"], ce, [
@@ -197,8 +282,28 @@ def test_rollover_whatif_active_and_remaining(tmp_path):
     b2 = res2[102]
     assert b2["liveDelta"] == champ_wo - 1000      # live still contained the Welsh 2025 defending
     assert b2["floorDelta"] == champ_wo - 3600     # floor already contained the locked Welsh 2027 guarantee
-    # after the simulated Welsh Open cut-off only the World Championship remains (0 defending, 0 locked)
-    assert b2["liveTotal"] == b2["floorTotal"]
+
+    # discontinued event: assumptions are ignored — pure deduction, never invented prize points
+    sam_idx = next(i for i, e in enumerate(r["events"]) if e["slug"] == "saudi-arabia-masters")
+    assert r["events"][sam_idx]["prizeTable"] == []
+    res3 = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "remaining", "eventSlug": "saudi-arabia-masters", "playerId": 101, "newPoints": 500000},
+        {"scope": "remaining", "eventSlug": "saudi-arabia-masters", "playerId": 102, "newPoints": 500000},
+    ])
+    for pid in (101, 102):
+        assert res3[pid]["liveDelta"] == 0 and res3[pid]["floorDelta"] == 0
+        assert res3[pid]["liveTotal"] == next(p["liveTotal"] for p in r["players"] if p["id"] == pid)
+    # ...but the deduction itself still happens through the matrix nodes / defending array
+    alpha_row = next(p for p in r["players"] if p["id"] == 101)
+    assert alpha_row["defending"][sam_idx]["points"] == 100000
+    assert alpha_row["defendingTotal"] == sum(d["points"] for d in alpha_row["defending"])
+    # node projection invariant: total after node k = live + sum_{j<k}(locked_j - defending_j)
+    locked_j = [l["points"] for l in alpha_row["locked"]]
+    def_j = [d["points"] for d in alpha_row["defending"]]
+    totals = [alpha_row["liveTotal"]]
+    for j in range(len(r["events"])):
+        totals.append(totals[-1] + locked_j[j] - def_j[j])
+    assert totals[-1] == alpha_row["floorTotal"]  # season end == template 42
 
 
 def test_rollover_mismatch_blocks_publish_and_keeps_evidence(tmp_path):
@@ -209,17 +314,44 @@ def test_rollover_mismatch_blocks_publish_and_keeps_evidence(tmp_path):
     out.mkdir()
     (out / "rankings.json").write_text('{"sentinel": true}', encoding="utf-8")
     failed = tmp_path / "failed"
-    rc = build.main([
-        "--offline", "--fixtures", str(fx), "--out", str(out), "--failed-dir", str(failed),
-        "--today", TODAY, "--min-players", "6", "--min-one-year", "6",
-        "--overrides", str(fx / "overrides.json"), "--players-zh", str(fx / "players_zh.json"),
-    ])
+    rc = build.main(_args(fx, out, failed))
     assert rc == 3
     assert (out / "rankings.json").read_text(encoding="utf-8") == '{"sentinel": true}'
     meta = json.loads((failed / "meta.json").read_text(encoding="utf-8"))
     m = meta["reconciliation"]["mismatches"][0]
     assert m["playerId"] == 106 and m["diff"] == 1000
-    assert m["defendingTotal"] == 3000 and m["lockedGuaranteed"] == 0
-    assert m["defendingSites"] == [{"eventSlug": "welsh-open", "points": 3000, "kind": "points"}]
+    assert m["defendingTotal"] == 13000 and m["lockedGuaranteed"] == 0
+    assert m["defendingSites"] == [
+        {"eventSlug": "welsh-open", "points": 3000, "kind": "points"},
+        {"eventSlug": "saudi-arabia-masters", "points": 10000, "kind": "points"},
+    ]
     failure = json.loads((failed / "failure.json").read_text(encoding="utf-8"))
     assert failure["reason"] == "reconciliation_mismatch"
+
+
+def test_uncovered_historical_column_warns_and_writes_meta(tmp_path, monkeypatch, capsys):
+    """End-to-end: if the planner drops a non-zero historical column, build warns + keeps meta evidence."""
+    fx = tmp_path / "fx"
+    ff.write_rollover_fixture_set(fx)
+    orig = build.plan_remaining_events
+
+    def broken(*a, **k):
+        plan = orig(*a, **k)
+        plan["pending"] = [p for p in plan["pending"] if p["key"] != "saudi-arabia-masters"]
+        plan["remaining_slugs"] = [s for s in plan["remaining_slugs"] if s != "saudi-arabia-masters"]
+        return plan
+
+    monkeypatch.setattr(build, "plan_remaining_events", broken)
+    out = tmp_path / "data"
+    failed = tmp_path / "failed"
+    rc = build.main(_args(fx, out, failed))
+    assert rc == 3
+    err = capsys.readouterr().err
+    assert "[RECONCILE-WARN]" in err and "saudi-arabia-masters" in err
+    meta = json.loads((failed / "meta.json").read_text(encoding="utf-8"))
+    cov = meta["reconciliation"]["historicalCoverage"]
+    assert cov["ok"] is False
+    assert cov["uncovered"][0]["eventSlug"] == "saudi-arabia-masters"
+    assert cov["uncovered"][0]["points"] == 110000 and cov["uncovered"][0]["players"] == 2
+    check = next(c for c in meta["reconciliation"]["checks"] if c["name"] == "historical_columns_covered")
+    assert check["ok"] is False

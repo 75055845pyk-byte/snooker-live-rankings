@@ -25,8 +25,13 @@ EV_SO_PREV = 8001
 EV_GM_PREV = 8002
 EV_WC_PREV = 8003
 EV_WO_PREV = 8004
-EV_BO_NEXT = 9101
+EV_SAM_PREV = 8005   # discontinued high-prize event (still inside the 2-year window)
+EV_SAM_NEXT = 8501   # 2025/26 historical edition of the discontinued Saudi Arabia Masters
+EV_XGP_NEXT = 8503   # 2025/26 historical edition of the discontinued Xi'an Grand Prix
 EV_BO_PREV1 = 8210
+EV_GM_PREV1 = 8302
+EV_WC_PREV1 = 8303
+EV_BO_NEXT = 9101
 GEN = "2026-12-20 09:18:00Z"
 GEN_ROLLOVER = "2026-12-21 02:20:00Z"
 
@@ -213,6 +218,56 @@ def t42_prev_html(generated: str = "2025-05-14 16:49:00Z") -> str:
     return table_shell("Provisional End-of-Season Rankings 2024/2025 - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
 
 
+def _simple_rank_html(title: str, table_id: str, event_headers: list[tuple[str, str, int]],
+                      rows: list[tuple[int, str, str, str, dict[str, str], int]], generated: str) -> str:
+    """Compact historical rank-list page: collapsed '...' column + explicit event columns."""
+    codes = "".join(f'<th class="event" title="{html.escape(t)}">{c}</th>' for c, t, _ in event_headers)
+    head = (
+        '<th>#</th><th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th>Current seeding</th>'
+        '<th class="javascript_on">R-Sort</th><th>World ranking</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Sum-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="event" title="Earlier events not displayed">...</th>'
+        + codes
+    )
+    body = []
+    for pos, (pid, name, cls, country, cells, total) in enumerate(rows, 1):
+        tds = "".join(f'<td class="event id{eid} ">{cells.get(code, "")}</td>' for code, _, eid in event_headers)
+        body.append(f"""<tr class="gradeA" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentseeding javascript_on">{pos}</td><td class="currentseeding">{pos}</td>
+  <td class="ranking javascript_on">{pos}</td><td class="ranking">{pos}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={pid}" class="{cls}" title="{name}">{name}</a></td>
+  <td class="nationality">{country}</td>
+  <td class="sum javascript_on">{total}</td><td class="sum">{_fmt(total)}</td>
+  <td class="change javascript_on">{total}</td><td class="change">+{_fmt(total)}</td>
+  <td class="event id-147 ">...</td>
+  {tds}
+</tr>""")
+    return table_shell(title, table_id, head, "\n".join(body), generated)
+
+
+def t42_prev1_html(generated: str = "2026-05-12 11:18:00Z") -> str:
+    """Synthetic season-1 (2025/26) end-of-season list for the SO-phase fixture set."""
+    events = [
+        ("GM", "German Masters (26 Jan - 1 Feb 2026)", EV_GM_PREV1),
+        ("WC", "World Championship (18 Apr - 4 May 2026)", EV_WC_PREV1),
+    ]
+    rows = [
+        (101, "Alpha One", "eng", "England", {"GM": "20000", "WC": "15000"}, 35000),
+        (102, "Beta Two", "cn", "China", {"GM": "5400", "WC": "8000"}, 13400),
+        (106, "Zeta Six", "au", "Australia", {"GM": "", "WC": "10000"}, 10000),
+        (103, "Gamma Three", "sco", "Scotland", {"GM": "0", "WC": ""}, 9000),
+        (105, "Epsilon Five", "ie", "Ireland", {"GM": "", "WC": ""}, 5000),
+        (104, "Delta Four", "wal", "Wales", {"GM": "0", "WC": "0"}, 4000),
+    ]
+    return _simple_rank_html("Provisional End-of-Season Rankings 2025/2026 - snooker.org", "provisionalmoneyseedings", events, rows, generated)
+
+
 def t31_html(season: int = SEASON, generated: str = "2026-12-13 01:10:00Z") -> str:
     players = sorted(PLAYERS, key=lambda p: -p["official"])
     head = (
@@ -343,24 +398,26 @@ ROLL_OVERRIDES = {
 }
 
 # live totals are post-final; change = gm27 points - prev2 GM points (0 for reset players)
+# prev2 also carries a discontinued column: Saudi Arabia Masters (10-16 Mar 2025, ~expiry
+# 2027-03-16) that is no longer on the 2026/27 or 2027/28 calendar -> pure deduction site.
 ROLLOVER_PLAYERS = [
-    dict(pid=101, name="Alpha One", country="England", cls="eng", live=113000, chg=-15000, official=128000,
-         official_rank=1, so_final="45000", prev_gm="15000", prev_wo="2000", prev_wc="1000",
+    dict(pid=101, name="Alpha One", country="England", cls="eng", live=213000, chg=-15000, official=228000,
+         official_rank=1, so_final="45000", prev_gm="15000", prev_wo="2000", prev_wc="1000", prev_sam="100000",
          gm27=("0", True), wo27="", wc27="", floor=110000, row="gradeA", star=True),
     dict(pid=104, name="Delta Four", country="Wales", cls="wal", live=75000, chg=0, official=75000,
-         official_rank=2, so_final="0", prev_gm="", prev_wo="", prev_wc="",
+         official_rank=2, so_final="0", prev_gm="", prev_wo="", prev_wc="", prev_sam="",
          gm27=("0", False), wo27="", wc27="", floor=25000, row="gradeA newcomer", star=False),
     dict(pid=102, name="Beta Two", country="China", cls="cn", live=58000, chg=2900, official=55100,
-         official_rank=3, so_final="100000", prev_gm="2500", prev_wo="1000", prev_wc="0",
+         official_rank=3, so_final="100000", prev_gm="2500", prev_wo="1000", prev_wc="0", prev_sam="",
          gm27=("5400", True), wo27="3600", wc27="", floor=60600, row="gradeA", star=False),
-    dict(pid=106, name="Zeta Six", country="Australia", cls="au", live=40000, chg=-3000, official=43000,
-         official_rank=4, so_final="0", prev_gm="3000", prev_wo="3000", prev_wc="0*",
+    dict(pid=106, name="Zeta Six", country="Australia", cls="au", live=50000, chg=-3000, official=53000,
+         official_rank=4, so_final="0", prev_gm="3000", prev_wo="3000", prev_wc="0*", prev_sam="10000",
          gm27=("0*", False), wo27="0*", wc27="", floor=37000, row="gradeA", star=False),
     dict(pid=103, name="Gamma Three", country="Scotland", cls="sco", live=30000, chg=0, official=30000,
-         official_rank=5, so_final="0", prev_gm="4000", prev_wo="2000", prev_wc="0",
+         official_rank=5, so_final="0", prev_gm="4000", prev_wo="2000", prev_wc="0", prev_sam="",
          gm27=("0", False), wo27="0", wc27="", floor=30000, row="gradeA goodtimes", star=False),
     dict(pid=105, name="Epsilon Five", country="Ireland", cls="ie", live=12000, chg=0, official=12000,
-         official_rank=6, so_final="", prev_gm="0*", prev_wo="", prev_wc="",
+         official_rank=6, so_final="", prev_gm="0*", prev_wo="", prev_wc="", prev_sam="",
          gm27=("", False), wo27="", wc27="", floor=12000, row="gradeA", star=False),
 ]
 
@@ -447,11 +504,11 @@ def t42_rollover_html(players=None, season: int = SEASON, generated: str = GEN_R
 def t42_prev_rollover_html(generated: str = "2025-05-14 16:49:00Z") -> str:
     rows_data = [
         # pid, name, cls, country, {s slug: raw}, total
-        (101, "Alpha One", "eng", "England", {"scottish-open": "5000", "german-masters": "15000", "welsh-open": "2000", "world-championship": "1000"}, 30000),
-        (102, "Beta Two", "cn", "China", {"scottish-open": "5000", "german-masters": "2500", "welsh-open": "1000", "world-championship": "0"}, 20000),
-        (103, "Gamma Three", "sco", "Scotland", {"scottish-open": "", "german-masters": "4000", "welsh-open": "2000", "world-championship": "0"}, 9000),
-        (106, "Zeta Six", "au", "Australia", {"scottish-open": "", "german-masters": "3000", "welsh-open": "3000", "world-championship": "0*"}, 8000),
-        (105, "Epsilon Five", "ie", "Ireland", {"scottish-open": "", "german-masters": "0*", "welsh-open": "", "world-championship": ""}, 5000),
+        (101, "Alpha One", "eng", "England", {"scottish-open": "5000", "german-masters": "15000", "welsh-open": "2000", "saudi-arabia-masters": "100000", "world-championship": "1000"}, 30000),
+        (102, "Beta Two", "cn", "China", {"scottish-open": "5000", "german-masters": "2500", "welsh-open": "1000", "saudi-arabia-masters": "", "world-championship": "0"}, 20000),
+        (103, "Gamma Three", "sco", "Scotland", {"scottish-open": "", "german-masters": "4000", "welsh-open": "2000", "saudi-arabia-masters": "", "world-championship": "0"}, 9000),
+        (106, "Zeta Six", "au", "Australia", {"scottish-open": "", "german-masters": "3000", "welsh-open": "3000", "saudi-arabia-masters": "10000", "world-championship": "0*"}, 8000),
+        (105, "Epsilon Five", "ie", "Ireland", {"scottish-open": "", "german-masters": "0*", "welsh-open": "", "saudi-arabia-masters": "", "world-championship": ""}, 5000),
     ]
     head = (
         '<th>#</th><th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
@@ -464,6 +521,7 @@ def t42_prev_rollover_html(generated: str = "2025-05-14 16:49:00Z") -> str:
         '<th class="event" title="Scottish Open (9&#8209;15&nbsp;Dec&nbsp;2024)">SO</th>'
         '<th class="event" title="German Masters (27&nbsp;Jan&nbsp;-&nbsp;2&nbsp;Feb&nbsp;2025)">GM</th>'
         '<th class="event" title="Welsh Open (10&#8209;16&nbsp;Feb&nbsp;2025)">WO</th>'
+        '<th class="event" title="Saudi Arabia Masters (10&#8209;16&nbsp;Mar&nbsp;2025)">SAM</th>'
         '<th class="event" title="World Championship (19&nbsp;Apr&nbsp;-&nbsp;5&nbsp;May&nbsp;2025)">WC</th>'
     )
     rows = []
@@ -482,6 +540,7 @@ def t42_prev_rollover_html(generated: str = "2025-05-14 16:49:00Z") -> str:
   <td class="event id{EV_SO_PREV} ">{cells['scottish-open']}</td>
   <td class="event id{EV_GM_PREV} ">{cells['german-masters']}</td>
   <td class="event id{EV_WO_PREV} ">{cells['welsh-open']}</td>
+  <td class="event id{EV_SAM_PREV} ">{cells['saudi-arabia-masters']}</td>
   <td class="event id{EV_WC_PREV} ">{cells['world-championship']}</td>
 </tr>""")
     return table_shell("Provisional End-of-Season Rankings 2024/2025 - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
@@ -529,6 +588,41 @@ def calendar_rollover_s2026_html(generated: str = "2026-12-21 01:05:00Z") -> str
     return table_shell("Calendar 2026/2027 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
 
 
+def t43_prev1_rollover_html(generated: str = "2025-12-21 21:17:00Z") -> str:
+    """Season 2025/26 one-year snapshot: includes the discontinued SAM / XGP columns."""
+    events = [
+        ("SAM", "Saudi Arabia Masters (8-16 Aug 2025)", EV_SAM_NEXT),
+        ("BO", "British Open (22-28 Sep 2025)", EV_BO_PREV1),
+        ("XGP", "Xi'an Grand Prix (7-13 Oct 2025)", EV_XGP_NEXT),
+    ]
+    rows = [
+        (101, "Alpha One", "eng", "England", {"SAM": "100000", "BO": "0", "XGP": "0"}, 100000),
+        (102, "Beta Two", "cn", "China", {"SAM": "50000", "BO": "3000", "XGP": "0"}, 53000),
+        (106, "Zeta Six", "au", "Australia", {"SAM": "", "BO": "", "XGP": "20000"}, 20000),
+        (103, "Gamma Three", "sco", "Scotland", {"SAM": "0", "BO": "0", "XGP": "0"}, 0),
+        (104, "Delta Four", "wal", "Wales", {"SAM": "", "BO": "", "XGP": ""}, 0),
+        (105, "Epsilon Five", "ie", "Ireland", {"SAM": "", "BO": "0", "XGP": ""}, 0),
+    ]
+    return _simple_rank_html("World Grand Prix Rankings 2025/2026 - snooker.org", "provisionalmoneyrankings", events, rows, generated)
+
+
+def t42_prev1_rollover_html(generated: str = "2026-05-12 11:18:00Z") -> str:
+    """Season 2025/26 end-of-season list: late-season columns (GM / WC)."""
+    events = [
+        ("GM", "German Masters (26 Jan - 1 Feb 2026)", EV_GM_PREV1),
+        ("WC", "World Championship (18 Apr - 4 May 2026)", EV_WC_PREV1),
+    ]
+    rows = [
+        (101, "Alpha One", "eng", "England", {"GM": "30000", "WC": "20000"}, 50000),
+        (102, "Beta Two", "cn", "China", {"GM": "5400", "WC": "8000"}, 13400),
+        (106, "Zeta Six", "au", "Australia", {"GM": "", "WC": "10000"}, 10000),
+        (103, "Gamma Three", "sco", "Scotland", {"GM": "0", "WC": ""}, 0),
+        (104, "Delta Four", "wal", "Wales", {"GM": "0", "WC": "0"}, 0),
+        (105, "Epsilon Five", "ie", "Ireland", {"GM": "", "WC": ""}, 0),
+    ]
+    return _simple_rank_html("Provisional End-of-Season Rankings 2025/2026 - snooker.org", "provisionalmoneyseedings", events, rows, generated)
+
+
 def write_rollover_fixture_set(dest: Path) -> None:
     """Write the synthetic 'Scottish Open finished -> German Masters active' fixture set."""
     dest.mkdir(parents=True, exist_ok=True)
@@ -536,7 +630,8 @@ def write_rollover_fixture_set(dest: Path) -> None:
     (dest / "template42.html").write_text(t42_rollover_html(), encoding="utf-8")
     (dest / "template43.html").write_text(t43_html(), encoding="utf-8")
     (dest / f"t42_s{SEASON - 2}.html").write_text(t42_prev_rollover_html(), encoding="utf-8")
-    (dest / f"t43_s{SEASON - 1}.html").write_text(t43_html(n=12, season=2025, generated="2025-12-21 21:17:00Z", prev1=True), encoding="utf-8")
+    (dest / f"t43_s{SEASON - 1}.html").write_text(t43_prev1_rollover_html(), encoding="utf-8")
+    (dest / f"t42_s{SEASON - 1}.html").write_text(t42_prev1_rollover_html(), encoding="utf-8")
     (dest / f"t31_s{SEASON}.html").write_text(t31_rollover_html(), encoding="utf-8")
     (dest / f"calendar_s{SEASON}.html").write_text(calendar_rollover_s2026_html(), encoding="utf-8")
     (dest / f"calendar_s{SEASON + 1}.html").write_text(calendar_s2027_html(), encoding="utf-8")
@@ -598,6 +693,7 @@ def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     (dest / "template42.html").write_text(t42_html(tamper=tamper_floor), encoding="utf-8")
     (dest / "template43.html").write_text(t43_html(), encoding="utf-8")
     (dest / f"t42_s{SEASON - 2}.html").write_text(t42_prev_html(), encoding="utf-8")
+    (dest / f"t42_s{SEASON - 1}.html").write_text(t42_prev1_html(), encoding="utf-8")
     (dest / f"t43_s{SEASON - 1}.html").write_text(t43_html(n=12, season=2025, generated="2025-12-21 21:17:00Z", prev1=True), encoding="utf-8")
     (dest / f"t31_s{SEASON}.html").write_text(t31_html(), encoding="utf-8")
     (dest / f"calendar_s{SEASON}.html").write_text(calendar_s2026_html(), encoding="utf-8")

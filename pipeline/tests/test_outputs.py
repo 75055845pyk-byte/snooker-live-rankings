@@ -46,6 +46,11 @@ def test_real_data_reconciles_to_zero(docs):
         assert g["mismatchCount"] == 0 and g["maxAbsDiff"] == 0 and g["ok"] == g["checked"]
         assert g["checked"] == (min(limit, n) if limit else n)
     assert all(c["ok"] for c in rec["checks"]), [c["name"] for c in rec["checks"] if not c["ok"]]
+    cov = rec["historicalCoverage"]
+    assert cov["ok"] is True and cov["uncovered"] == []
+    assert cov["active"] == rankings["currentEvent"]["slug"]
+    assert cov["pending"] == meta["reconciliation"]["remainingSlugs"]
+    assert cov["expired"]
 
     events = rankings["events"]
     assert len(events) >= 1
@@ -75,18 +80,38 @@ def test_real_snapshot_structure(docs):
     assert r["season"]["label"].startswith(str(r["season"]["code"]) + "/")
     assert r["attribution"] == "Data source: snooker.org"
 
-    # events: date-ordered, unique slugs, each maps to its two-years-prior edition
+    # events: date/cut-off ordered, unique slugs, each maps to its two-years-prior edition;
+    # historical columns not on the calendar stay as discontinued / unmatched pure-deduction sites
     events = r["events"]
-    assert [e["start"] for e in events] == sorted(e["start"] for e in events)
+    assert [e["cutoffDate"] for e in events] == sorted(e["cutoffDate"] for e in events)
     assert len({e["slug"] for e in events}) == len(events)
     for e in events:
-        assert e["status"] == "upcoming" and e["datesLabel"] and e["nameZh"]
+        assert e["status"] in ("upcoming", "unmatched") and e["datesLabel"] and e["nameZh"]
         assert e["deducts"] and e["deducts"]["labelZh"] and e["deducts"]["season"] == r["season"]["code"] - 2
-        assert len(e["prizeTable"]) >= 1
+        if e["discontinued"]:
+            assert e["status"] == "unmatched" and e["estimated"] is True
+            assert e["badgeZh"] == "停办 · 纯扣无补" and e["noteZh"]
+            assert e["prizeTable"] == [] and e["lockedTotal"] == 0
+        elif e["status"] == "unmatched":
+            assert e["estimated"] is True and e["badgeZh"] == "待确认到期"
+        else:
+            assert e["estimated"] is False and e["badgeZh"] is None
+            assert len(e["prizeTable"]) >= 1
     ns = r["nextSeason"]
     assert ns["season"]["code"] == r["season"]["code"] + 1
+    # next-season preview: historical season-1 columns LEFT JOIN next-season calendar
+    assert [e["cutoffDate"] for e in ns["events"]] == sorted(e["cutoffDate"] for e in ns["events"])
+    assert len({e["slug"] for e in ns["events"]}) == len(ns["events"])
     for e in ns["events"]:
-        assert e["nameZh"] and e["datesLabel"]
+        assert e["nameZh"] and e["datesLabel"] and e["cutoffDate"]
+        assert e["status"] in ("upcoming", "unmatched")
+        assert e["deducts"] and e["deducts"]["season"] == ns["season"]["code"] - 2
+        if e["discontinued"]:
+            assert e["status"] == "unmatched" and e["estimated"] is True and e["badgeZh"] == "停办 · 纯扣无补"
+        elif e["status"] == "unmatched":
+            assert e["estimated"] is True and e["badgeZh"] == "待确认到期"
+        else:
+            assert e["discontinued"] is False and e["estimated"] is False and e["badgeZh"] is None
 
     # players: sequential provisional ranks, floor/base ranks are permutations
     assert [p["provisionalRank"] for p in players] == list(range(1, n + 1))
@@ -256,3 +281,36 @@ def test_whatif_remaining_event_locked_rule_on_real_snapshot(docs):
     if checked == 0:
         # outside the window where a future event already has locked guarantees this is expected
         assert all(e["lockedTotal"] == 0 for e in events)
+
+
+def test_next_season_keeps_discontinued_historical_columns(docs):
+    """停办的历史排名赛（2025/26 的沙特大师赛、西安大奖赛）必须保留在下一赛季参考矩阵中：
+    不在 2026/27 与 2027/28 赛历里 -> discontinued / 停办 · 纯扣无补，按原结束日 + 2 年 ~预估到期排序，
+    且仍有非零的历史待扣分（只扣无补）。"""
+    r = docs["rankings"]
+    ns = r["nextSeason"]
+    by_slug = {e["slug"]: (i, e) for i, e in enumerate(ns["events"])}
+    expected = {
+        "saudi-arabia-masters": {"badge": "停办 · 纯扣无补", "cutoff": "2027-08-16", "max": 500000, "nameZh": "沙特大师赛"},
+        "xian-grand-prix": {"badge": "停办 · 纯扣无补", "cutoff": "2027-10-13", "max": 177000, "nameZh": "西安大奖赛"},
+    }
+    for slug, exp in expected.items():
+        assert slug in by_slug, f"{slug} missing from nextSeason events"
+        idx, ev = by_slug[slug]
+        assert ev["status"] == "unmatched" and ev["discontinued"] is True and ev["estimated"] is True
+        assert ev["badgeZh"] == exp["badge"] and ev["nameZh"] == exp["nameZh"]
+        assert ev["cutoffDate"] == exp["cutoff"] and "~预估到期" in ev["datesLabel"]
+        assert ev["originalDatesLabel"] and ev["deducts"]["labelZh"]
+        vals = [p["nextDefending"][idx]["points"] for p in r["players"]]
+        assert max(vals) == exp["max"], (slug, max(vals))
+        assert sum(1 for v in vals if v > 0) >= 20
+    # the 2027/28 calendar events published so far are matched normally
+    upcoming = [e for e in ns["events"] if e["status"] == "upcoming"]
+    assert upcoming and all(not e["discontinued"] and not e["estimated"] for e in upcoming)
+    assert {"british-open", "northern-ireland-open", "uk-championship"} <= {e["slug"] for e in upcoming}
+    # unmatched but still on the 2026/27 calendar (e.g. German Masters) are tentative, not discontinued
+    tentative = [e for e in ns["events"] if e["status"] == "unmatched" and not e["discontinued"]]
+    assert tentative and all(e["badgeZh"] == "待确认到期" for e in tentative)
+    # order: discontinued columns sit at their original end + 2y slot
+    cutoffs = [e["cutoffDate"] for e in ns["events"]]
+    assert cutoffs == sorted(cutoffs)

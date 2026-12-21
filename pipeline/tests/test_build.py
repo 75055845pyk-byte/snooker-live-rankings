@@ -51,16 +51,29 @@ def test_rankings_document(built_docs):
     by = {p["id"]: p for p in r["players"]}
     assert by[101]["nameEn"] == "Alpha One" and by[101]["hasZh"] is True and by[101]["nameZh"] == "阿尔法"
     assert by[101]["pinyin"] == "aerfa" and by[101]["flag"] == "gb-eng"
-    assert by[102]["nextDefending"] == [{"points": 11000, "kind": "points"}]
+    # next-season preview: calendar events LEFT JOIN the historical season-1 columns
+    assert by[102]["nextDefending"] == [
+        {"points": 11000, "kind": "points"},
+        {"points": 5400, "kind": "points"},
+        {"points": 8000, "kind": "points"},
+    ]
     assert by[103]["pointsReset"] is True and by[103]["defending"][0]["kind"] == "reset"
     assert by[105]["defending"][0]["kind"] == "prize_only"
     assert by[101]["floorTotal"] == 84000 and by[101]["baseTotal"] == 84000
     assert by[102]["floorTotal"] == 52900 and by[102]["lockedGuaranteed"] == 5400 and by[102]["baseTotal"] == 47500
     assert by[102]["floorRank"] == 2 and by[102]["floorRankDelta"] == 1
-    # next season preview
+    # next season preview: British Open matched to the calendar, GM/WC = unmatched (tentative)
     ns = r["nextSeason"]
-    assert ns["season"]["code"] == 2027 and [e["slug"] for e in ns["events"]] == ["british-open"]
+    assert ns["season"]["code"] == 2027
+    assert [e["slug"] for e in ns["events"]] == ["british-open", "german-masters", "world-championship"]
+    assert ns["events"][0]["status"] == "upcoming" and ns["events"][0]["discontinued"] is False
     assert ns["events"][0]["deducts"]["labelZh"] == "2025 英国公开赛"
+    for e in ns["events"][1:]:
+        assert e["status"] == "unmatched" and e["discontinued"] is False and e["estimated"] is True
+        assert e["badgeZh"] == "待确认到期" and e["cutoffDate"].startswith("2028-")
+    # current-season upcoming events carry the new status fields
+    assert all(e["status"] == "upcoming" and e["discontinued"] is False and e["estimated"] is False for e in r["events"])
+    assert [e["cutoffDate"] for e in r["events"]] == [e["start"] for e in r["events"]]
 
 
 def test_one_year_document(built_docs):
@@ -111,9 +124,11 @@ def test_meta_document(built_docs):
     assert [o["playerId"] for o in rec["overridesApplied"]] == [104]
     assert m["dataSource"]["mode"] == "html" and m["dataSource"]["buildMode"] == "offline-fixtures"
     assert m["dataSource"]["attribution"] == "Data source: snooker.org"
-    assert len(m["dataSource"]["docs"]) == 9
+    assert len(m["dataSource"]["docs"]) == 10
+    assert rec["historicalCoverage"]["ok"] is True and rec["historicalCoverage"]["uncovered"] == []
     assert m["apiAdapter"]["configured"] is False and m["apiAdapter"]["status"] == "not_configured"
     assert m["stats"]["players"] == 6 and m["stats"]["rankingEventsRemaining"] == 2
+    assert m["stats"]["nextSeasonEvents"] == 3 and m["stats"]["nextSeasonDiscontinued"] == 0
     assert m["names"]["zhMapped"] == 2 and "Gamma Three" in m["names"]["fallbackEnglish"]
     assert "Beta Two" not in m["names"]["fallbackEnglish"]
 

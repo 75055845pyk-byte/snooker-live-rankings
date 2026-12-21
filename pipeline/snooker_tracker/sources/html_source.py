@@ -59,6 +59,16 @@ class HtmlSource(DataSource):
             get("prev1_one_year", res_url(template=43, season=season - 1), f"t43_s{season - 1}.html"),
             "provisionalmoneyrankings",
         )
+        # previous-season end-of-season list: late-season historical columns (the one-year
+        # snapshot above may be frozen early, so both are combined for the next-season preview)
+        prev1_eos = None
+        try:
+            prev1_eos = parse.parse_rank_list(
+                get("prev1_end_of_season", res_url(template=42, season=season - 1), f"t42_s{season - 1}.html"),
+                "provisionalmoneyseedings",
+            )
+        except FetchError as exc:
+            self.notes.append(f"prev1 end-of-season list (season {season - 1}) unavailable: {exc}")
         cal_cur = parse.parse_calendar(
             get("calendar_current", res_url(template=2, season=season), f"calendar_s{season}.html")
         )
@@ -94,4 +104,5 @@ class HtmlSource(DataSource):
             current_event_id=current_event_id,
             docs=docs,
             notes=list(self.notes),
+            prev1_end_of_season=prev1_eos,
         )

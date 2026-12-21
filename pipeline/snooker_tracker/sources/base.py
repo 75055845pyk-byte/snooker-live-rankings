@@ -42,6 +42,9 @@ class SourceBundle:
     docs: list[dict[str, Any]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     api_adapter: dict[str, Any] = field(default_factory=dict)
+    # template 42 for season-1 (previous season end-of-season list) — late-season historical
+    # columns for the next-season preview; optional (older callers / offline fixtures may omit it)
+    prev1_end_of_season: dict[str, Any] | None = None
 
 
 class DataSource(ABC):

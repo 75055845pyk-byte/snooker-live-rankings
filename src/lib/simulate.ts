@@ -87,6 +87,10 @@ export function applyAssumptions(
     } else {
       const idx = evIndex.get(a.eventSlug)
       if (idx == null) continue
+      const ev = events[idx]
+      // discontinued / unmatched historical columns are pure deduction sites:
+      // never invent new-event prize points there (only the node cut-off applies)
+      if (ev.discontinued || (ev.status ?? 'upcoming') !== 'upcoming') continue
       const defending = p.defending[idx]?.points ?? 0
       const locked = p.locked[idx]?.points ?? 0
       live.set(p.id, (live.get(p.id) ?? 0) + a.points - defending)

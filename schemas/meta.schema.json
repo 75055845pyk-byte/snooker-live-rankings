@@ -59,6 +59,9 @@
         "ok": { "type": "boolean" },
         "tolerance": { "const": 0 },
         "rule": { "type": "string" },
+        "activeEvent": { "type": ["object", "null"] },
+        "remainingSlugs": { "type": "array", "items": { "type": "string" } },
+        "historicalCoverage": { "type": ["object", "null"] },
         "groups": {
           "type": "object",
           "required": ["top20", "top64", "all"],

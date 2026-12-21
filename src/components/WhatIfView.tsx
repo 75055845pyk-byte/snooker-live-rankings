@@ -224,6 +224,9 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
       })
     }
     for (const ev of rankings.events) {
+      // discontinued / unmatched historical columns are pure deduction sites:
+      // never offer "assume result" options there (no invented new-event prize points)
+      if (ev.discontinued || (ev.status ?? 'upcoming') !== 'upcoming' || !ev.prizeTable?.length) continue
       opts.push({ key: ev.slug, scope: 'remaining', slug: ev.slug, label: `${ev.nameZh}（${ev.datesLabel}）`, stages: ev.prizeTable })
     }
     return opts
@@ -503,7 +506,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
         </div>
         <div>
           <span className="font-bold text-ink2">② 后续待扣站：实时含待扣、底盘已剔除</span>
-          <br />假设某后续站得 X 分：实时总分 = X − 两年前同站待扣；赛季末底盘 = X − 已提前锁定保底（仅晚于 T35 活跃列的赛事才计入锁定）。
+          <br />假设某后续站得 X 分：实时总分 = X − 两年前同站待扣；赛季末底盘 = X − 已提前锁定保底（仅晚于 T35 活跃列的赛事才计入锁定）。停办站（如沙特大师赛）只按节点扣分，不在可选赛事中。
         </div>
         <div>
           <span className="font-bold text-ink2">③ 同一球员同一站以最后一条为准</span>

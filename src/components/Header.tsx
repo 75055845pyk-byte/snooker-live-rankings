@@ -1,14 +1,14 @@
-import { CalendarDays, CheckCircle2, Database, FlaskConical, Grid3X3, ListOrdered, Moon, ShieldAlert, Sun, Target } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Database, FlaskConical, Grid3X3, ListOrdered, Moon, RefreshCw, Search, ShieldAlert, Sun, Target } from 'lucide-react'
 import type { MetaDoc, RankingsDoc, ViewKey } from '../types'
 import { cx, fmtBeijing, fmtMonthDayZh, fmtUtc } from '../lib/format'
 import { BrandMark, TrianglePattern } from './Brand'
 
-const VIEWS: { key: ViewKey; label: string; icon: typeof ListOrdered }[] = [
-  { key: 'rankings', label: '实时排名', icon: ListOrdered },
-  { key: 'matrix', label: '待扣矩阵', icon: Grid3X3 },
-  { key: 'whatif', label: '情景模拟', icon: FlaskConical },
-  { key: 'oneyear', label: '单赛季榜', icon: Target },
-  { key: 'schedule', label: '赛程', icon: CalendarDays },
+const VIEWS: { key: ViewKey; label: string; short: string; icon: typeof ListOrdered }[] = [
+  { key: 'rankings', label: '实时排名', short: '排名', icon: ListOrdered },
+  { key: 'matrix', label: '待扣矩阵', short: '矩阵', icon: Grid3X3 },
+  { key: 'whatif', label: '情景模拟', short: '模拟', icon: FlaskConical },
+  { key: 'oneyear', label: '单赛季榜', short: '单赛季', icon: Target },
+  { key: 'schedule', label: '赛程', short: '赛程', icon: CalendarDays },
 ]
 
 export function TopBar({
@@ -16,14 +16,24 @@ export function TopBar({
   onView,
   theme,
   onToggleTheme,
+  onSearch,
+  onRefresh,
+  refreshing,
 }: {
   view: ViewKey
   onView: (v: ViewKey) => void
   theme: 'dark' | 'light'
   onToggleTheme: () => void
+  onSearch?: () => void
+  onRefresh?: () => void
+  refreshing?: boolean
 }) {
+  const current = VIEWS.find((v) => v.key === view) ?? VIEWS[0]
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[var(--c-glass)] backdrop-blur-xl">
+    <header
+      className="sticky top-0 z-40 border-b border-line bg-[var(--c-glass)] backdrop-blur-xl"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
       <div className="wst-strip" />
       <div className="relative mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:gap-4 sm:px-5">
         <TrianglePattern className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[440px] text-brand opacity-[0.11] lg:block" />
@@ -45,8 +55,16 @@ export function TopBar({
           </span>
         </button>
 
+        {/* mobile: compact current-view title instead of the 5 text tabs */}
+        <span
+          className="min-w-0 flex-1 truncate font-display text-[18px] font-extrabold uppercase leading-none tracking-wide text-ink md:hidden"
+          data-testid="mobile-view-title"
+        >
+          {current.label}
+        </span>
+
         <nav
-          className="scroll-thin relative -mx-1 flex flex-1 items-center gap-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="scroll-thin relative -mx-1 hidden flex-1 items-center gap-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] md:flex [&::-webkit-scrollbar]:hidden"
           aria-label="视图切换"
         >
           {VIEWS.map((v) => {
@@ -60,17 +78,72 @@ export function TopBar({
           })}
         </nav>
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-panel/80 text-ink2 transition hover:border-brand/60 hover:text-ink"
-          title={theme === 'dark' ? '切换到浅色模式（WST 米白）' : '切换到深色模式（WST 转播夜场）'}
-          aria-label="切换深浅色主题"
-        >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
+        <div className="relative ml-auto flex shrink-0 items-center gap-1.5 md:ml-0">
+          {onSearch && (
+            <button
+              type="button"
+              onClick={onSearch}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-panel/80 text-ink2 transition hover:border-brand/60 hover:text-ink md:hidden"
+              title="搜索球员"
+              aria-label="搜索球员"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          )}
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-panel/80 text-ink2 transition hover:border-brand/60 hover:text-ink disabled:opacity-60 md:h-9 md:w-9"
+              title="刷新数据快照（绕过缓存）"
+              aria-label="刷新数据快照"
+            >
+              <RefreshCw className={cx('h-4 w-4', refreshing && 'animate-spin')} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-panel/80 text-ink2 transition hover:border-brand/60 hover:text-ink md:h-9 md:w-9"
+            title={theme === 'dark' ? '切换到浅色模式（WST 米白）' : '切换到深色模式（WST 转播夜场）'}
+            aria-label="切换深浅色主题"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
     </header>
+  )
+}
+
+/** Fixed bottom tab bar for mobile (< md): 排名 / 矩阵 / 模拟 / 单赛季 / 赛程. */
+export function BottomTabBar({ view, onView }: { view: ViewKey; onView: (v: ViewKey) => void }) {
+  return (
+    <nav
+      className="bottom-tabs md:hidden"
+      aria-label="底部视图切换"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      {VIEWS.map((v) => {
+        const Icon = v.icon
+        const active = view === v.key
+        return (
+          <button
+            key={v.key}
+            type="button"
+            aria-label={v.label}
+            aria-current={active ? 'page' : undefined}
+            data-active={active}
+            onClick={() => onView(v.key)}
+            className="bottom-tab"
+          >
+            <Icon className="h-[19px] w-[19px]" />
+            <span>{v.short}</span>
+          </button>
+        )
+      })}
+    </nav>
   )
 }
 
@@ -92,9 +165,10 @@ export function StatusStrip({
   const totalMismatch = rec.mismatchCount
   const resetCount = rec.pointsResetPlayers?.length ?? 0
   const overrideCount = rec.overridesApplied?.length ?? 0
+  const snapShort = bj ? fmtBeijing(bj).slice(5, 16) : fmtUtc(snap.generatedAtUtc)
 
-  return (
-    <section className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="数据状态">
+  const cards = (
+    <>
       <div className="card relative overflow-hidden px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="absolute right-0 top-0 h-full w-1 bg-gradient-to-b from-brand to-brandhot" aria-hidden="true" />
         <div className={LABEL_CLS}>当前赛季 · Season</div>
@@ -171,6 +245,28 @@ export function StatusStrip({
           {meta.apiAdapter?.configured ? ' · API 已配置' : ' · API 未启用'}
         </div>
       </div>
-    </section>
+    </>
+  )
+
+  return (
+    <>
+      {/* mobile: one compact summary line (expand for full cards) to give the first screen to the data */}
+      <details className="card px-3 py-2 md:hidden" data-testid="status-compact">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[12px]">
+          <span className="font-display text-[16px] font-extrabold leading-none text-ink">{rankings.season.label}</span>
+          <span className="num truncate text-[11.5px] text-ink2">{snapShort}</span>
+          {rec.ok ? (
+            <span className="num ml-auto shrink-0 text-[11.5px] font-bold text-accent">✓ £0 对账 {rec.groups.all.ok}/{rec.groups.all.checked}</span>
+          ) : (
+            <span className="anim-pulse num ml-auto shrink-0 text-[11.5px] font-bold text-danger">⚠ 差异 {totalMismatch} 人</span>
+          )}
+          <span className="shrink-0 text-[11px] text-muted">详情</span>
+        </summary>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">{cards}</div>
+      </details>
+      <section className="hidden gap-2 sm:gap-3 md:grid md:grid-cols-2 lg:grid-cols-4" aria-label="数据状态">
+        {cards}
+      </section>
+    </>
   )
 }

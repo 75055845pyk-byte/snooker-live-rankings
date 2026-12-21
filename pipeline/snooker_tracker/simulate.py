@@ -36,6 +36,8 @@ def apply_assumptions(
     Each assumption: {"scope": "current"|"remaining", "eventSlug": str,
                       "playerId": int, "newPoints": int}
     Later assumptions for the same (scope, eventSlug, playerId) replace earlier ones.
+    Discontinued / unmatched historical columns are pure deduction sites: assumptions on
+    them are ignored (no new-event prize points can be earned there).
     """
     ev_index = {e["slug"]: i for i, e in enumerate(events)}
     baseline = {p["id"]: p for p in players}
@@ -62,6 +64,9 @@ def apply_assumptions(
         else:
             idx = ev_index.get(slug)
             if idx is None:
+                continue
+            ev = events[idx]
+            if ev.get("discontinued") or ev.get("status", "upcoming") != "upcoming":
                 continue
             included_live = int(p["defending"][idx]["points"])
             included_floor = int(p["locked"][idx]["points"])

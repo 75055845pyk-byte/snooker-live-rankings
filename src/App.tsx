@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import type { AppData, FilterKey, ViewKey } from './types'
 import { loadData } from './lib/data'
+import { fmtBeijing } from './lib/format'
 import { matchesQuery } from './lib/search'
 import { useStoredState, useTheme } from './lib/storage'
-import { Toaster } from './lib/toast'
-import { StatusStrip, TopBar } from './components/Header'
+import { Toaster, showToast } from './lib/toast'
+import { BottomTabBar, StatusStrip, TopBar } from './components/Header'
 import { BrandMark, TrianglePattern } from './components/Brand'
 import { CurrentEventBanner } from './components/CurrentEventBanner'
 import { FilterBar } from './components/FilterBar'
@@ -95,6 +96,32 @@ export default function App() {
       window.history.replaceState(null, '', `#${v}`)
     }
   }, [])
+  const [searchTick, setSearchTick] = useState(0)
+  const focusSearch = useCallback(() => {
+    setView('rankings')
+    setSearchTick((t) => t + 1)
+  }, [setView])
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshData = useCallback(async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      const d = await loadData({ fresh: true })
+      setData(d)
+      setError(null)
+      const bj = d.rankings.snapshot.generatedAtBeijing
+      const ok = d.meta.reconciliation.ok
+      showToast(
+        `数据快照已刷新 · 快照时间 ${bj ? fmtBeijing(bj).slice(5, 16) : '未知'}（${ok ? '对账 £0 通过' : '⚠ 对账存在差异'}）`,
+        ok ? 'ok' : 'warn',
+        4200,
+      )
+    } catch (e: unknown) {
+      showToast(`刷新失败：${e instanceof Error ? e.message : String(e)}（已保留当前数据）`, 'warn', 5000)
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refreshing])
   useEffect(() => {
     const onHash = () => setViewState(viewFromHash())
     window.addEventListener('hashchange', onHash)
@@ -178,9 +205,9 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <TopBar view={view} onView={setView} theme={theme} onToggleTheme={toggleTheme} />
+      <TopBar view={view} onView={setView} theme={theme} onToggleTheme={toggleTheme} onSearch={focusSearch} onRefresh={refreshData} refreshing={refreshing} />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-3.5 px-3 pb-6 pt-3 sm:space-y-4 sm:px-5 sm:pt-4">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-3.5 px-3 pb-[calc(env(safe-area-inset-bottom)+84px)] pt-3 sm:space-y-4 sm:px-5 sm:pt-4 md:pb-6">
         {!data && !error && <LoadingState />}
 
         {error && (
@@ -236,6 +263,7 @@ export default function App() {
                 onQuery={setQuery}
                 watchCount={watchlist.length}
                 chinaCount={data.rankings.summary.chinaCount}
+                focusTick={searchTick}
               />
             )}
 
@@ -273,6 +301,8 @@ export default function App() {
       </main>
 
       <Footer data={data} />
+
+      <BottomTabBar view={view} onView={setView} />
 
       {data && drawerId != null && (
         <PlayerDrawer

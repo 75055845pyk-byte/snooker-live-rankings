@@ -23,7 +23,7 @@ function TimelineChart({ rankings, p }: { rankings: RankingsDoc; p: Player }) {
     for (let k = 0; k <= events.length; k++) {
       const proj = nodeProjection(rankings.players, events, k).get(p.id)
       const label = k === 0 ? labels[0] : k === events.length ? '赛季末' : events[k - 1].shortZh
-      const title = k === 0 ? '当前实时总分' : k === events.length ? '赛季末底盘（template 42）' : `${events[k - 1].nameZh}结束后（保底口径）`
+      const title = k === 0 ? '当前实时总分' : k === events.length ? '赛季末底盘（template 42）' : events[k - 1].discontinued || events[k - 1].estimated ? `${events[k - 1].nameZh} ~预估到期（停办 · 纯扣无补）` : `${events[k - 1].nameZh}结束后（保底口径）`
       vals.push({ label, total: proj?.total ?? p.liveTotal, title })
     }
     return vals
@@ -299,10 +299,22 @@ export function PlayerDrawer({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] font-bold text-ink">
                           {ev.nameZh}
-                          <span className="num text-[10.5px] font-medium text-muted">{fmtMonthDay(ev.start)}–{fmtMonthDay(ev.end)}</span>
+                          <span className="num text-[10.5px] font-medium text-muted">
+                            {ev.discontinued || ev.estimated ? `~${ev.cutoffDate?.slice(5) ?? fmtMonthDay(ev.end)} 到期` : `${fmtMonthDay(ev.start)}–${fmtMonthDay(ev.end)}`}
+                          </span>
+                          {ev.discontinued && (
+                            <span className="pill cell-disc-badge border text-[9px]" title={ev.noteZh ?? undefined}>停办 · 纯扣无补</span>
+                          )}
+                          {!ev.discontinued && ev.estimated && (
+                            <span className="pill border border-gold/45 bg-gold/10 text-[9px] text-gold" title={ev.noteZh ?? undefined}>待确认到期</span>
+                          )}
                           {isCarry && <Pill tone="gold">† 遗留特例</Pill>}
                         </div>
-                        <div className="text-[10.5px] text-muted">扣 {ev.deducts?.labelZh ?? '两年前同站赛事'}{d?.note && isCarry ? ' · 见说明' : ''}</div>
+                        <div className="text-[10.5px] text-muted">
+                          扣 {ev.deducts?.labelZh ?? '两年前同站赛事'}
+                          {ev.originalDatesLabel && (ev.discontinued || ev.estimated) ? `（原 ${ev.originalDatesLabel}，两年前 + 2 年 ~预估）` : ''}
+                          {d?.note && isCarry ? ' · 见说明' : ''}
+                        </div>
                       </div>
                       <div className="shrink-0 text-right">
                         {d?.kind === 'prize_only' ? (
@@ -322,13 +334,18 @@ export function PlayerDrawer({
                     <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px]">
                       {hasD ? (
                         <>
-                          <span className="pill border border-accent/30 bg-accent/8 text-accent">实时总分：✓ 仍计入（本站结束时扣出）</span>
+                          <span className="pill border border-accent/30 bg-accent/8 text-accent">
+                            {ev.discontinued || ev.estimated ? '实时总分：✓ 仍计入（~预估到期扣出，只扣不补）' : '实时总分：✓ 仍计入（本站结束时扣出）'}
+                          </span>
                           <span className="pill border border-line bg-panel2 text-muted">赛季末底盘：✗ 已剔除</span>
                         </>
                       ) : (
                         <span className="pill border border-line bg-panel2 text-muted">实时总分：— 无待扣 · 赛季末底盘：— 无待扣</span>
                       )}
                     </div>
+                    {(ev.discontinued || ev.estimated) && ev.noteZh && (
+                      <p className="mt-1 text-[10.5px] leading-relaxed text-muted">{ev.noteZh}</p>
+                    )}
                     {locked && locked.points > 0 && (
                       <div className="mt-1.5 rounded-lg border border-gold/35 bg-gold/[0.06] px-2.5 py-1.5">
                         <div className="flex items-center justify-between gap-2 text-[11.5px]">

@@ -4,8 +4,8 @@
   "code": 2026,
   "label": "2026/27"
  },
- "updatedAtUtc": "2026-12-21T02:48:34Z",
- "updatedAtBeijing": "2026-12-21T10:48:34+08:00",
+ "updatedAtUtc": "2026-12-21T03:19:46Z",
+ "updatedAtBeijing": "2026-12-21T11:19:46+08:00",
  "snapshot": {
   "generatedAtUtc": "2026-12-20T21:32:00Z",
   "generatedAtBeijing": "2026-12-21T05:32:00+08:00",
@@ -33,66 +33,74 @@
    {
     "key": "provisional",
     "url": "https://www.snooker.org/res/index.asp?template=35",
-    "fetchedAtUtc": "2026-12-21T02:48:36Z",
+    "fetchedAtUtc": "2026-12-21T03:19:50Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 167469,
-    "sha256": "7bd9dc867498bd82c37f49b4e4bf8192a147d617b8a53f8e9c9b561695f54689"
+    "sha256": "775bb40e0bf4e8329a3cf787d146cbeb0d36ff1f8e4c5a8236ae4bda2107779e"
    },
    {
     "key": "official",
     "url": "https://www.snooker.org/res/index.asp?template=31&season=2026",
-    "fetchedAtUtc": "2026-12-21T02:48:40Z",
+    "fetchedAtUtc": "2026-12-21T03:19:53Z",
     "generatedAtUtc": "2026-12-20T21:10:00Z",
     "bytes": 162822,
-    "sha256": "8971a2a47690aa3045814f42c8422483d940374f399912c634b5d4ab35e9128c"
+    "sha256": "eaa4f40c7b5bcb3d2ef64cb7d686336e60d4d3177c1e242d7ca505574fb0928b"
    },
    {
     "key": "end_of_season",
     "url": "https://www.snooker.org/res/index.asp?template=42&season=2026",
-    "fetchedAtUtc": "2026-12-21T02:48:46Z",
+    "fetchedAtUtc": "2026-12-21T03:19:58Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 212198,
-    "sha256": "2d476244b1ae891d3e024635e5eca3ff138bd2d0cabb53773e41f9c68aea6a95"
+    "sha256": "2eb24a92e65d610348d69e3d62d4520d7c09aead188cc493dc3136c9cd9f4fd5"
    },
    {
     "key": "one_year",
     "url": "https://www.snooker.org/res/index.asp?template=43&season=2026",
-    "fetchedAtUtc": "2026-12-21T02:48:51Z",
+    "fetchedAtUtc": "2026-12-21T03:20:04Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 290530,
-    "sha256": "8d2dbc910d14d78cd83a8471f79ed20926841ce70f284abc5d16d9029591a733"
+    "sha256": "d34f33a826c6835848d34914c7f84e5877e6dc1351ee8dcfe5000909fc4e2a53"
    },
    {
     "key": "prev2_end_of_season",
     "url": "https://www.snooker.org/res/index.asp?template=42&season=2024",
-    "fetchedAtUtc": "2026-12-21T02:48:54Z",
+    "fetchedAtUtc": "2026-12-21T03:20:07Z",
     "generatedAtUtc": "2025-05-14T16:49:00Z",
     "bytes": 198143,
-    "sha256": "b91e9a753b198e8c183a04d5b9b125ed11a50229db2736a0a6c15574a15ec399"
+    "sha256": "45f0403044ff856f0e529c5a453d2113a4482ea6817486d1a8d69accaded0f98"
    },
    {
     "key": "prev1_one_year",
     "url": "https://www.snooker.org/res/index.asp?template=43&season=2025",
-    "fetchedAtUtc": "2026-12-21T02:48:57Z",
+    "fetchedAtUtc": "2026-12-21T03:20:11Z",
     "generatedAtUtc": "2025-12-21T21:17:00Z",
     "bytes": 291800,
-    "sha256": "91edc45b07ca6d83d1fa9d4533d6e25d4f2e6403ba41eb05b640efd52c1816ce"
+    "sha256": "7574feeadff616cb661262765e47531dfcdb96308d5042142db723745de5fc2a"
+   },
+   {
+    "key": "prev1_end_of_season",
+    "url": "https://www.snooker.org/res/index.asp?template=42&season=2025",
+    "fetchedAtUtc": "2026-12-21T03:20:14Z",
+    "generatedAtUtc": "2026-05-12T11:18:00Z",
+    "bytes": 215189,
+    "sha256": "28070beea96b3f944248fb57a26216501b1357ebf154714ae1d821b6fed0e1c2"
    },
    {
     "key": "calendar_current",
     "url": "https://www.snooker.org/res/index.asp?template=2&season=2026",
-    "fetchedAtUtc": "2026-12-21T02:49:02Z",
+    "fetchedAtUtc": "2026-12-21T03:20:20Z",
     "generatedAtUtc": "2026-12-20T23:02:00Z",
     "bytes": 76010,
-    "sha256": "21f67a9b823422371909d8db5fe1db6a6ee10b9cca9fd2b86bad11b3b823d20a"
+    "sha256": "2548d658451cbed463882d30f2cb9c3f2255485d3699af1b34be9fd5166563ce"
    },
    {
     "key": "calendar_next",
     "url": "https://www.snooker.org/res/index.asp?template=2&season=2027",
-    "fetchedAtUtc": "2026-12-21T02:49:05Z",
+    "fetchedAtUtc": "2026-12-21T03:20:23Z",
     "generatedAtUtc": "2026-12-13T20:29:00Z",
     "bytes": 40990,
-    "sha256": "7243fafa8e668a222d0a99a45594e5eab1c448869627cbe12c58ad06bbe634d4"
+    "sha256": "6fb75f63a15b1e822e1d2c5e87cbc812356f9b4196348500f3aadb563b4ac124"
    }
   ],
   "notes": [],
@@ -128,6 +136,22 @@
    "tour-championship",
    "world-championship"
   ],
+  "historicalCoverage": {
+   "ok": true,
+   "uncovered": [],
+   "active": "german-masters",
+   "pending": [
+    "welsh-open",
+    "world-grand-prix",
+    "players-championship",
+    "world-open",
+    "tour-championship",
+    "world-championship"
+   ],
+   "expired": [
+    "scottish-open"
+   ]
+  },
   "groups": {
    "top20": {
     "checked": 20,
@@ -210,6 +234,11 @@
     "detail": "missing=[]"
    },
    {
+    "name": "historical_columns_covered",
+    "ok": true,
+    "detail": "all non-zero historical columns are active / pending / expired"
+   },
+   {
     "name": "t35_sorted_by_total",
     "ok": true,
     "detail": ""
@@ -243,6 +272,9 @@
   "scheduleRemaining": 15,
   "invitationalsRemaining": 8,
   "rankingEventsRemaining": 7,
+  "discontinuedEvents": 0,
+  "nextSeasonEvents": 18,
+  "nextSeasonDiscontinued": 2,
   "chinaPlayers": 31
  },
  "names": {
@@ -305,6 +337,7 @@
  },
  "prevColumns": {
   "scottish-open": {
+   "key": "scottish-open",
    "slug": "scottish-open",
    "colIndex": 1,
    "code": "SO",
@@ -313,6 +346,7 @@
    "eventId": 1836
   },
   "german-masters": {
+   "key": "german-masters",
    "slug": "german-masters",
    "colIndex": 2,
    "code": "GM",
@@ -321,6 +355,7 @@
    "eventId": 1838
   },
   "welsh-open": {
+   "key": "welsh-open",
    "slug": "welsh-open",
    "colIndex": 3,
    "code": "WO",
@@ -329,6 +364,7 @@
    "eventId": 1992
   },
   "world-open": {
+   "key": "world-open",
    "slug": "world-open",
    "colIndex": 4,
    "code": "WOO",
@@ -337,6 +373,7 @@
    "eventId": 1842
   },
   "world-grand-prix": {
+   "key": "world-grand-prix",
    "slug": "world-grand-prix",
    "colIndex": 5,
    "code": "WGP",
@@ -345,6 +382,7 @@
    "eventId": 2104
   },
   "players-championship": {
+   "key": "players-championship",
    "slug": "players-championship",
    "colIndex": 6,
    "code": "PC",
@@ -353,6 +391,7 @@
    "eventId": 1848
   },
   "tour-championship": {
+   "key": "tour-championship",
    "slug": "tour-championship",
    "colIndex": 7,
    "code": "TC",
@@ -361,6 +400,7 @@
    "eventId": 1946
   },
   "world-championship": {
+   "key": "world-championship",
    "slug": "world-championship",
    "colIndex": 8,
    "code": "WC",
@@ -371,51 +411,67 @@
  },
  "currentColumns": {
   "english-open": {
+   "key": "english-open",
    "slug": "english-open",
    "code": "EO",
    "nameEn": "English Open",
+   "dateLabel": "7-13 Sep 2026",
    "eventId": 2546
   },
   "shenzhen-open": {
+   "key": "shenzhen-open",
    "slug": "shenzhen-open",
    "code": "SZO",
    "nameEn": "Shenzhen Open",
+   "dateLabel": "28 Sep - 4 Oct 2026",
    "eventId": 2761
   },
   "northern-ireland-open": {
+   "key": "northern-ireland-open",
    "slug": "northern-ireland-open",
    "code": "NIO",
    "nameEn": "Northern Ireland Open",
+   "dateLabel": "18-25 Oct 2026",
    "eventId": 2548
   },
   "international-championship": {
+   "key": "international-championship",
    "slug": "international-championship",
    "code": "IC",
    "nameEn": "International Championship",
+   "dateLabel": "31 Oct - 7 Nov 2026",
    "eventId": 2762
   },
   "uk-championship": {
+   "key": "uk-championship",
    "slug": "uk-championship",
    "code": "UK",
    "nameEn": "UK Championship",
+   "dateLabel": "28 Nov - 6 Dec 2026",
    "eventId": 2561
   },
   "shoot-out": {
+   "key": "shoot-out",
    "slug": "shoot-out",
    "code": "SHO",
    "nameEn": "Shoot Out",
+   "dateLabel": "9-12 Dec 2026",
    "eventId": 2574
   },
   "scottish-open": {
+   "key": "scottish-open",
    "slug": "scottish-open",
    "code": "SO",
    "nameEn": "Scottish Open",
+   "dateLabel": "14-20 Dec 2026",
    "eventId": 2756
   },
   "german-masters": {
+   "key": "german-masters",
    "slug": "german-masters",
    "code": "GM",
    "nameEn": "German Masters",
+   "dateLabel": "25-31 Jan 2027",
    "eventId": 2763
   }
  }

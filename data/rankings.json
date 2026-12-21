@@ -174,6 +174,11 @@
    "countryZh": "威尔士",
    "prizeWinner": 100000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-02-08",
+   "badgeZh": null,
+   "originalDatesLabel": "10-16 Feb 2025",
    "deducts": {
     "eventId": 1992,
     "code": "WO",
@@ -258,6 +263,11 @@
    "countryZh": "中国香港",
    "prizeWinner": 180000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-02-21",
+   "badgeZh": null,
+   "originalDatesLabel": "4-9 Mar 2025",
    "deducts": {
     "eventId": 2104,
     "code": "WGP",
@@ -321,6 +331,11 @@
    "countryZh": "英格兰",
    "prizeWinner": 150000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-03-02",
+   "badgeZh": null,
+   "originalDatesLabel": "17-23 Mar 2025",
    "deducts": {
     "eventId": 1848,
     "code": "PC",
@@ -379,6 +394,11 @@
    "countryZh": "中国",
    "prizeWinner": 175000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-03-15",
+   "badgeZh": null,
+   "originalDatesLabel": "23 Feb - 1 Mar 2025",
    "deducts": {
     "eventId": 1842,
     "code": "WOO",
@@ -452,6 +472,11 @@
    "countryZh": "英格兰",
    "prizeWinner": 150000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-03-29",
+   "badgeZh": null,
+   "originalDatesLabel": "31 Mar - 6 Apr 2025",
    "deducts": {
     "eventId": 1946,
     "code": "TC",
@@ -510,6 +535,11 @@
    "countryZh": "英格兰",
    "prizeWinner": 625000,
    "status": "upcoming",
+   "discontinued": false,
+   "estimated": false,
+   "cutoffDate": "2027-04-17",
+   "badgeZh": null,
+   "originalDatesLabel": "19 Apr - 5 May 2025",
    "deducts": {
     "eventId": 1942,
     "code": "WC",
@@ -601,11 +631,82 @@
    "code": 2027,
    "label": "2027/28"
   },
-  "note": "下一赛季初已公布赛事：待扣分按上一赛季（2025/26）同站积分估算（未考虑未来职业资格变动），仅供参考。",
+  "note": "下一赛季已公布赛事 + 上一历史赛季（2025/26）全部仍有待扣分的排名赛列（含停办/未公布站）：停办列按原结束日 + 2 年 ~预估到期排序，只扣不补；未公布站暂按同口径预估，仅供参考。",
   "events": [
+   {
+    "id": 2337,
+    "slug": "championship-league",
+    "code": "CL",
+    "nameEn": "Championship League",
+    "nameZh": "冠军联赛（排名赛版）",
+    "shortZh": "冠军联赛",
+    "start": "2027-06-30",
+    "end": "2027-07-23",
+    "datesLabel": "2027年6月30日–7月23日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-07-23",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-07-23）预估到期扣除两年前积分。",
+    "originalDatesLabel": "30 Jun - 23 Jul 2025",
+    "deducts": {
+     "eventId": 2337,
+     "code": "CL",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Championship League",
+     "nameZh": "冠军联赛（排名赛版）",
+     "dateLabelEn": "30 Jun - 23 Jul 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 冠军联赛（排名赛版）"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2350,
+    "slug": "saudi-arabia-masters",
+    "code": "SAM",
+    "nameEn": "Saudi Arabia Masters",
+    "nameZh": "沙特大师赛",
+    "shortZh": "沙特赛",
+    "start": "2027-08-08",
+    "end": "2027-08-16",
+    "datesLabel": "2027年8月8日–16日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": true,
+    "estimated": true,
+    "cutoffDate": "2027-08-16",
+    "badgeZh": "停办 · 纯扣无补",
+    "noteZh": "已不在 2027/28 赛历：按原结束日 + 2 年（~2027-08-16）预估到期，只扣两年前积分、无新赛事可补分。",
+    "originalDatesLabel": "8-16 Aug 2025",
+    "deducts": {
+     "eventId": 2350,
+     "code": "SAM",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Saudi Arabia Masters",
+     "nameZh": "沙特大师赛",
+     "dateLabelEn": "8-16 Aug 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 沙特大师赛"
+    },
+    "deductsAvailable": true
+   },
    {
     "id": 2863,
     "slug": "british-open",
+    "code": "BO",
     "nameEn": "British Open",
     "nameZh": "英国公开赛",
     "shortZh": "英国公开赛",
@@ -617,6 +718,12 @@
     "country": "England",
     "countryZh": "英格兰",
     "prizeWinner": null,
+    "status": "upcoming",
+    "discontinued": false,
+    "estimated": false,
+    "cutoffDate": "2027-08-30",
+    "badgeZh": null,
+    "originalDatesLabel": "22-28 Sep 2025",
     "deducts": {
      "eventId": 2182,
      "code": "BO",
@@ -631,8 +738,79 @@
     "deductsAvailable": true
    },
    {
+    "id": 2333,
+    "slug": "wuhan-open",
+    "code": "WUO",
+    "nameEn": "Wuhan Open",
+    "nameZh": "武汉公开赛",
+    "shortZh": "武汉公开赛",
+    "start": "2027-08-24",
+    "end": "2027-08-30",
+    "datesLabel": "2027年8月24日–30日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-08-30",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-08-30）预估到期扣除两年前积分。",
+    "originalDatesLabel": "24-30 Aug 2025",
+    "deducts": {
+     "eventId": 2333,
+     "code": "WUO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Wuhan Open",
+     "nameZh": "武汉公开赛",
+     "dateLabelEn": "24-30 Aug 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 武汉公开赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2181,
+    "slug": "english-open",
+    "code": "EO",
+    "nameEn": "English Open",
+    "nameZh": "英格兰公开赛",
+    "shortZh": "英格兰公开赛",
+    "start": "2027-09-11",
+    "end": "2027-09-21",
+    "datesLabel": "2027年9月11日–21日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-09-21",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-09-21）预估到期扣除两年前积分。",
+    "originalDatesLabel": "11-21 Sep 2025",
+    "deducts": {
+     "eventId": 2181,
+     "code": "EO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "English Open",
+     "nameZh": "英格兰公开赛",
+     "dateLabelEn": "11-21 Sep 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 英格兰公开赛"
+    },
+    "deductsAvailable": true
+   },
+   {
     "id": 2892,
     "slug": "northern-ireland-open",
+    "code": "NIO",
     "nameEn": "Northern Ireland Open",
     "nameZh": "北爱尔兰公开赛",
     "shortZh": "北爱公开赛",
@@ -644,6 +822,12 @@
     "country": "Northern Ireland",
     "countryZh": "北爱尔兰",
     "prizeWinner": null,
+    "status": "upcoming",
+    "discontinued": false,
+    "estimated": false,
+    "cutoffDate": "2027-10-03",
+    "badgeZh": null,
+    "originalDatesLabel": "19-26 Oct 2025",
     "deducts": {
      "eventId": 2183,
      "code": "NIO",
@@ -658,8 +842,79 @@
     "deductsAvailable": true
    },
    {
+    "id": 2338,
+    "slug": "xian-grand-prix",
+    "code": "XGP",
+    "nameEn": "Xi'an Grand Prix",
+    "nameZh": "西安大奖赛",
+    "shortZh": "西安赛",
+    "start": "2027-10-07",
+    "end": "2027-10-13",
+    "datesLabel": "2027年10月7日–13日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": true,
+    "estimated": true,
+    "cutoffDate": "2027-10-13",
+    "badgeZh": "停办 · 纯扣无补",
+    "noteZh": "已不在 2027/28 赛历：按原结束日 + 2 年（~2027-10-13）预估到期，只扣两年前积分、无新赛事可补分。",
+    "originalDatesLabel": "7-13 Oct 2025",
+    "deducts": {
+     "eventId": 2338,
+     "code": "XGP",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Xi'an Grand Prix",
+     "nameZh": "西安大奖赛",
+     "dateLabelEn": "7-13 Oct 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 西安大奖赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2342,
+    "slug": "international-championship",
+    "code": "IC",
+    "nameEn": "International Championship",
+    "nameZh": "国际锦标赛",
+    "shortZh": "国锦赛",
+    "start": "2027-11-02",
+    "end": "2027-11-09",
+    "datesLabel": "2027年11月2日–9日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-11-09",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-11-09）预估到期扣除两年前积分。",
+    "originalDatesLabel": "2-9 Nov 2025",
+    "deducts": {
+     "eventId": 2342,
+     "code": "IC",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "International Championship",
+     "nameZh": "国际锦标赛",
+     "dateLabelEn": "2-9 Nov 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 国际锦标赛"
+    },
+    "deductsAvailable": true
+   },
+   {
     "id": 2901,
     "slug": "uk-championship",
+    "code": "UK",
     "nameEn": "UK Championship",
     "nameZh": "英国锦标赛",
     "shortZh": "英锦赛",
@@ -671,6 +926,12 @@
     "country": "England",
     "countryZh": "英格兰",
     "prizeWinner": null,
+    "status": "upcoming",
+    "discontinued": false,
+    "estimated": false,
+    "cutoffDate": "2027-11-20",
+    "badgeZh": null,
+    "originalDatesLabel": "29 Nov - 7 Dec 2025",
     "deducts": {
      "eventId": 2184,
      "code": "UK",
@@ -681,6 +942,321 @@
      "dateLabelEn": "29 Nov - 7 Dec 2025",
      "editionYear": 2025,
      "labelZh": "2025 英国锦标赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2310,
+    "slug": "shoot-out",
+    "code": "SHO",
+    "nameEn": "Shoot Out",
+    "nameZh": "单局限时赛",
+    "shortZh": "限时赛",
+    "start": "2027-12-10",
+    "end": "2027-12-13",
+    "datesLabel": "2027年12月10日–13日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-12-13",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-12-13）预估到期扣除两年前积分。",
+    "originalDatesLabel": "10-13 Dec 2025",
+    "deducts": {
+     "eventId": 2310,
+     "code": "SHO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Shoot Out",
+     "nameZh": "单局限时赛",
+     "dateLabelEn": "10-13 Dec 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 单局限时赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2215,
+    "slug": "scottish-open",
+    "code": "SO",
+    "nameEn": "Scottish Open",
+    "nameZh": "苏格兰公开赛",
+    "shortZh": "苏格兰赛",
+    "start": "2027-12-15",
+    "end": "2027-12-21",
+    "datesLabel": "2027年12月15日–21日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2027-12-21",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2027-12-21）预估到期扣除两年前积分。",
+    "originalDatesLabel": "15-21 Dec 2025",
+    "deducts": {
+     "eventId": 2215,
+     "code": "SO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Scottish Open",
+     "nameZh": "苏格兰公开赛",
+     "dateLabelEn": "15-21 Dec 2025",
+     "editionYear": 2025,
+     "labelZh": "2025 苏格兰公开赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2346,
+    "slug": "german-masters",
+    "code": "GM",
+    "nameEn": "German Masters",
+    "nameZh": "德国大师赛",
+    "shortZh": "德国赛",
+    "start": "2028-01-26",
+    "end": "2028-02-01",
+    "datesLabel": "2028年1月26日–2月1日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-02-01",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-02-01）预估到期扣除两年前积分。",
+    "originalDatesLabel": "26 Jan - 1 Feb 2026",
+    "deducts": {
+     "eventId": 2346,
+     "code": "GM",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "German Masters",
+     "nameZh": "德国大师赛",
+     "dateLabelEn": "26 Jan - 1 Feb 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 德国大师赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2349,
+    "slug": "world-grand-prix",
+    "code": "WGP",
+    "nameEn": "World Grand Prix",
+    "nameZh": "世界大奖赛",
+    "shortZh": "大奖赛",
+    "start": "2028-02-03",
+    "end": "2028-02-08",
+    "datesLabel": "2028年2月3日–8日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-02-08",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-02-08）预估到期扣除两年前积分。",
+    "originalDatesLabel": "3-8 Feb 2026",
+    "deducts": {
+     "eventId": 2349,
+     "code": "WGP",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "World Grand Prix",
+     "nameZh": "世界大奖赛",
+     "dateLabelEn": "3-8 Feb 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 世界大奖赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2422,
+    "slug": "players-championship",
+    "code": "PC",
+    "nameEn": "Players Championship",
+    "nameZh": "球员锦标赛",
+    "shortZh": "球员赛",
+    "start": "2028-02-17",
+    "end": "2028-02-22",
+    "datesLabel": "2028年2月17日–22日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-02-22",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-02-22）预估到期扣除两年前积分。",
+    "originalDatesLabel": "17-22 Feb 2026",
+    "deducts": {
+     "eventId": 2422,
+     "code": "PC",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Players Championship",
+     "nameZh": "球员锦标赛",
+     "dateLabelEn": "17-22 Feb 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 球员锦标赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2205,
+    "slug": "welsh-open",
+    "code": "WO",
+    "nameEn": "Welsh Open",
+    "nameZh": "威尔士公开赛",
+    "shortZh": "威尔士赛",
+    "start": "2028-02-23",
+    "end": "2028-03-01",
+    "datesLabel": "2028年2月23日–3月1日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-03-01",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-03-01）预估到期扣除两年前积分。",
+    "originalDatesLabel": "23 Feb - 1 Mar 2026",
+    "deducts": {
+     "eventId": 2205,
+     "code": "WO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Welsh Open",
+     "nameZh": "威尔士公开赛",
+     "dateLabelEn": "23 Feb - 1 Mar 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 威尔士公开赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2351,
+    "slug": "world-open",
+    "code": "WOO",
+    "nameEn": "World Open",
+    "nameZh": "世界公开赛",
+    "shortZh": "世界公开赛",
+    "start": "2028-03-16",
+    "end": "2028-03-22",
+    "datesLabel": "2028年3月16日–22日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-03-22",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-03-22）预估到期扣除两年前积分。",
+    "originalDatesLabel": "16-22 Mar 2026",
+    "deducts": {
+     "eventId": 2351,
+     "code": "WOO",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "World Open",
+     "nameZh": "世界公开赛",
+     "dateLabelEn": "16-22 Mar 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 世界公开赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2311,
+    "slug": "tour-championship",
+    "code": "TC",
+    "nameEn": "Tour Championship",
+    "nameZh": "巡回锦标赛",
+    "shortZh": "巡回赛",
+    "start": "2028-03-30",
+    "end": "2028-04-05",
+    "datesLabel": "2028年3月30日–4月5日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-04-05",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-04-05）预估到期扣除两年前积分。",
+    "originalDatesLabel": "30 Mar - 5 Apr 2026",
+    "deducts": {
+     "eventId": 2311,
+     "code": "TC",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "Tour Championship",
+     "nameZh": "巡回锦标赛",
+     "dateLabelEn": "30 Mar - 5 Apr 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 巡回锦标赛"
+    },
+    "deductsAvailable": true
+   },
+   {
+    "id": 2214,
+    "slug": "world-championship",
+    "code": "WC",
+    "nameEn": "World Championship",
+    "nameZh": "世界锦标赛",
+    "shortZh": "世锦赛",
+    "start": "2028-04-18",
+    "end": "2028-05-04",
+    "datesLabel": "2028年4月18日–5月4日（~预估到期）",
+    "venue": "",
+    "city": "",
+    "country": "",
+    "countryZh": "",
+    "prizeWinner": null,
+    "status": "unmatched",
+    "discontinued": false,
+    "estimated": true,
+    "cutoffDate": "2028-05-04",
+    "badgeZh": "待确认到期",
+    "noteZh": "2027/28 赛历暂未公布此站：按原结束日 + 2 年（~2028-05-04）预估到期扣除两年前积分。",
+    "originalDatesLabel": "18 Apr - 4 May 2026",
+    "deducts": {
+     "eventId": 2214,
+     "code": "WC",
+     "season": 2025,
+     "seasonLabel": "2025/26",
+     "nameEn": "World Championship",
+     "nameZh": "世界锦标赛",
+     "dateLabelEn": "18 Apr - 4 May 2026",
+     "editionYear": 2026,
+     "labelZh": "2026 世界锦标赛"
     },
     "deductsAvailable": true
    }
@@ -768,7 +1344,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
      "kind": "points"
     },
     {
@@ -776,7 +1368,51 @@
      "kind": "points"
     },
     {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 175000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 33000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 500000,
      "kind": "points"
     }
    ],
@@ -876,7 +1512,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
      "kind": "points"
     },
     {
@@ -884,7 +1536,51 @@
      "kind": "zero"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 33000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 180000,
+     "kind": "points"
+    },
+    {
+     "points": 150000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 150000,
+     "kind": "points"
+    },
+    {
+     "points": 50000,
      "kind": "points"
     }
    ],
@@ -983,6 +1679,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
      "points": 9000,
      "kind": "points"
     },
@@ -991,7 +1703,51 @@
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
      "points": 100000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 35000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 33000,
+     "kind": "points"
+    },
+    {
+     "points": 60000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
      "kind": "points"
     }
    ],
@@ -1090,12 +1846,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 500000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 50000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 40000,
+     "kind": "points"
     },
     {
      "points": 50000,
@@ -1197,7 +2013,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 21000,
      "kind": "points"
     },
     {
@@ -1205,7 +2037,51 @@
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
      "points": 250000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
      "kind": "points"
     }
    ],
@@ -1304,15 +2180,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 20000,
      "kind": "points"
+    },
+    {
+     "points": 16000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 13200,
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 75000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 70000,
+     "kind": "points"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 40000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
      "kind": "points"
     }
    ],
@@ -1411,7 +2347,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 100000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
      "kind": "points"
     },
     {
@@ -1419,7 +2367,55 @@
      "kind": "points"
     },
     {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 76000,
+     "kind": "points"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
      "points": 50000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 45000,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 200000,
      "kind": "points"
     }
    ],
@@ -1518,7 +2514,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 50000,
+     "kind": "points"
+    },
+    {
      "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
      "kind": "points"
     },
     {
@@ -1526,7 +2538,51 @@
      "kind": "zero"
     },
     {
+     "points": 177000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
      "kind": "points"
     }
    ],
@@ -1625,7 +2681,47 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 50000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
      "kind": "points"
     },
     {
@@ -1633,8 +2729,28 @@
      "kind": "points"
     },
     {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
      "points": 0,
-     "kind": "zero"
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
     }
    ],
    "floorRank": 8,
@@ -1736,12 +2852,72 @@
      "kind": "blank"
     },
     {
+     "points": 200000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "blank"
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 22350,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 75000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
     }
    ],
    "floorRank": 11,
@@ -1839,6 +3015,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 50000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
      "points": 9000,
      "kind": "points"
     },
@@ -1847,7 +3039,51 @@
      "kind": "points"
     },
     {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
      "points": 25000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 50000,
      "kind": "points"
     }
    ],
@@ -1946,7 +3182,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
      "kind": "points"
     },
     {
@@ -1954,8 +3206,52 @@
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 35000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
     }
    ],
    "floorRank": 13,
@@ -2053,8 +3349,24 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
     },
     {
      "points": 5400,
@@ -2063,6 +3375,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
     }
    ],
    "floorRank": 14,
@@ -2160,7 +3516,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -2168,7 +3540,51 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 45000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -2267,7 +3683,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 140000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
      "kind": "points"
     },
     {
@@ -2276,7 +3708,51 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 35000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
     }
    ],
    "floorRank": 19,
@@ -2374,15 +3850,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 45000,
+     "kind": "points"
     },
     {
      "points": 21000,
      "kind": "points"
     },
     {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 35000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -2489,7 +4025,67 @@
      "kind": "zero"
     },
     {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 16000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
      "points": 25000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 80000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -2588,16 +4184,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
-     "points": 9000,
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 50000,
      "kind": "points"
     },
     {
      "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
     }
    ],
    "floorRank": 21,
@@ -2695,7 +4351,35 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
      "kind": "points"
     },
     {
@@ -2704,7 +4388,39 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
     }
    ],
    "floorRank": 17,
@@ -2802,7 +4518,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
      "kind": "points"
     },
     {
@@ -2810,7 +4542,51 @@
      "kind": "zero"
     },
     {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -2909,7 +4685,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
      "kind": "points"
     },
     {
@@ -2919,6 +4711,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 45000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 20,
@@ -3016,8 +4852,32 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
     },
     {
      "points": 9000,
@@ -3026,6 +4886,42 @@
     {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 175000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 18,
@@ -3127,11 +5023,71 @@
      "kind": "blank"
     },
     {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "blank"
     },
     {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 22350,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
      "points": 25000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 30000,
      "kind": "points"
     }
    ],
@@ -3230,16 +5186,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 16000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
     },
     {
      "points": 9000,
      "kind": "points"
     },
     {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 26,
@@ -3337,8 +5353,48 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 100000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
     },
     {
      "points": 5400,
@@ -3347,6 +5403,26 @@
     {
      "points": 15000,
      "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 22,
@@ -3444,7 +5520,31 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
      "kind": "points"
     },
     {
@@ -3454,6 +5554,42 @@
     {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 24,
@@ -3551,7 +5687,31 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 63000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 34500,
      "kind": "points"
     },
     {
@@ -3561,6 +5721,42 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
     }
    ],
    "floorRank": 23,
@@ -3659,6 +5855,22 @@
    "nextDefending": [
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
      "kind": "zero"
     },
     {
@@ -3666,7 +5878,51 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 50000,
      "kind": "points"
     }
    ],
@@ -3765,15 +6021,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
     },
     {
      "points": 5400,
      "kind": "points"
     },
     {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 25000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -3872,7 +6188,31 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 23000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
      "kind": "points"
     },
     {
@@ -3882,6 +6222,42 @@
     {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 35,
@@ -3979,6 +6355,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 33000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -3987,8 +6379,52 @@
      "kind": "points"
     },
     {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 33000,
+     "kind": "points"
+    },
+    {
      "points": 10000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 31,
@@ -4086,15 +6522,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     },
     {
      "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -4193,7 +6689,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
      "kind": "points"
     },
     {
@@ -4201,7 +6709,55 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -4300,8 +6856,32 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
     },
     {
      "points": 9000,
@@ -4310,6 +6890,42 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 34,
@@ -4407,7 +7023,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 45000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
@@ -4417,6 +7049,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 33,
@@ -4518,12 +7194,72 @@
      "kind": "blank"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
      "points": 3600,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 61,
@@ -4621,7 +7357,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
      "kind": "points"
     },
     {
@@ -4629,7 +7377,55 @@
      "kind": "points"
     },
     {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -4728,7 +7524,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 13200,
      "kind": "points"
     },
     {
@@ -4736,8 +7548,52 @@
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 39,
@@ -4835,7 +7691,7 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
-     "points": 9000,
+     "points": 4000,
      "kind": "points"
     },
     {
@@ -4843,7 +7699,67 @@
      "kind": "zero"
     },
     {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
      "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -4942,8 +7858,60 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 3600,
@@ -4952,6 +7920,14 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
     }
    ],
    "floorRank": 36,
@@ -5049,7 +8025,43 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 16000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 2000,
      "kind": "points"
     },
     {
@@ -5057,7 +8069,31 @@
      "kind": "points"
     },
     {
-     "points": 5000,
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -5156,6 +8192,46 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 34500,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -5164,8 +8240,28 @@
      "kind": "points"
     },
     {
-     "points": 7500,
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 38,
@@ -5263,16 +8359,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
     },
     {
      "points": 5400,
      "kind": "points"
     },
     {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 45,
@@ -5370,15 +8526,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     },
     {
      "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -5477,15 +8693,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
     },
     {
      "points": 5400,
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 22000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -5584,12 +8860,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
-     "points": 3000,
+     "points": 8000,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 21000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -5691,7 +9027,7 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
-     "points": 3000,
+     "points": 8000,
      "kind": "points"
     },
     {
@@ -5699,7 +9035,67 @@
      "kind": "zero"
     },
     {
+     "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -5798,16 +9194,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
     },
     {
      "points": 13200,
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 51,
@@ -5905,7 +9361,31 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
      "kind": "points"
     },
     {
@@ -5914,6 +9394,42 @@
     },
     {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -6012,8 +9528,8 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
-     "points": 0,
-     "kind": "zero"
+     "points": 11000,
+     "kind": "points"
     },
     {
      "points": 0,
@@ -6022,6 +9538,66 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
     }
    ],
    "floorRank": 53,
@@ -6119,15 +9695,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
     },
     {
      "points": 3600,
      "kind": "points"
     },
     {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -6226,7 +9862,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
@@ -6234,7 +9886,51 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -6333,7 +10029,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
@@ -6341,8 +10053,52 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 10000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 70,
@@ -6440,7 +10196,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
      "kind": "points"
     },
     {
@@ -6448,7 +10216,55 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -6547,7 +10363,47 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 30000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
@@ -6556,7 +10412,27 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 47,
@@ -6654,15 +10530,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
     },
     {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -6761,7 +10697,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
@@ -6771,6 +10723,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
     }
    ],
    "floorRank": 62,
@@ -6869,15 +10865,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
     },
     {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -6976,12 +11032,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5400,
      "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 10000,
@@ -7083,7 +11199,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
      "kind": "points"
     },
     {
@@ -7091,8 +11219,56 @@
      "kind": "points"
     },
     {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
      "points": 15000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 57,
@@ -7190,7 +11366,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -7200,6 +11392,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 58,
@@ -7297,8 +11533,32 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
     },
     {
      "points": 0,
@@ -7306,6 +11566,42 @@
     },
     {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
      "kind": "points"
     }
    ],
@@ -7404,16 +11700,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 22350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     },
     {
      "points": 10000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 60,
@@ -7511,7 +11867,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -7519,8 +11891,52 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
      "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 56,
@@ -7622,12 +12038,72 @@
      "kind": "zero"
     },
     {
-     "points": 13200,
+     "points": 7000,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 13200,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
     }
    ],
    "floorRank": 68,
@@ -7727,7 +12203,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 8000,
      "kind": "points"
     },
     {
@@ -7735,7 +12223,55 @@
      "kind": "points"
     },
     {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -7835,6 +12371,10 @@
    "nextDefending": [
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
     },
     {
@@ -7842,7 +12382,63 @@
      "kind": "zero"
     },
     {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -7941,15 +12537,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
     },
     {
      "points": 3600,
      "kind": "points"
     },
     {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -8049,15 +12705,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
     },
     {
      "points": 1000,
      "kind": "points"
     },
     {
+     "points": 22350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
      "kind": "points"
     }
    ],
@@ -8160,12 +12876,72 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     },
     {
      "points": 10000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 77,
@@ -8265,7 +13041,19 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
      "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
      "kind": "points"
     },
     {
@@ -8273,8 +13061,56 @@
      "kind": "points"
     },
     {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 66,
@@ -8372,8 +13208,32 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 0,
@@ -8382,6 +13242,42 @@
     {
      "points": 5000,
      "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 67,
@@ -8479,8 +13375,24 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 1000,
@@ -8489,6 +13401,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 15000,
+     "kind": "points"
     }
    ],
    "floorRank": 71,
@@ -8590,8 +13546,68 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
      "points": 5400,
      "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -8693,6 +13709,42 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 2500,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -8701,7 +13753,31 @@
      "kind": "points"
     },
     {
-     "points": 2500,
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -8804,8 +13880,68 @@
      "kind": "zero"
     },
     {
+     "points": 20000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3600,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 5000,
@@ -8909,12 +14045,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
      "kind": "points"
     },
     {
      "points": 1000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -9018,15 +14214,75 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 6000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 3600,
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 7500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -9127,8 +14383,68 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -9234,7 +14550,47 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -9242,8 +14598,28 @@
      "kind": "points"
     },
     {
-     "points": 2500,
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
      "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 80,
@@ -9341,6 +14717,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 11000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -9351,6 +14743,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     }
    ],
    "floorRank": 81,
@@ -9447,6 +14883,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -9559,11 +15055,71 @@
      "kind": "zero"
     },
     {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
      "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
      "kind": "points"
     }
    ],
@@ -9664,6 +15220,30 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -9673,6 +15253,42 @@
     },
     {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -9771,7 +15387,31 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5350,
      "kind": "points"
     },
     {
@@ -9780,6 +15420,42 @@
     },
     {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 9000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -9882,11 +15558,71 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 1000,
      "kind": "points"
     },
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 9400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -9986,6 +15722,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -9994,8 +15746,52 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 14000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 87,
@@ -10094,12 +15890,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 1000,
      "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5400,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 10000,
@@ -10205,12 +16061,72 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     }
    ],
    "floorRank": 89,
@@ -10309,16 +16225,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
      "kind": "points"
+    },
+    {
+     "points": 8000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 1000,
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 2500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 90,
@@ -10416,8 +16392,24 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 3000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 1000,
@@ -10426,6 +16418,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 10000,
+     "kind": "points"
     }
    ],
    "floorRank": 91,
@@ -10523,16 +16559,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     },
     {
      "points": 2500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 92,
@@ -10639,8 +16735,68 @@
      "kind": "blank"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 93,
@@ -10739,11 +16895,71 @@
    "nextDefending": [
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -10848,11 +17064,71 @@
    "nextDefending": [
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 4500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -10964,6 +17240,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 96,
@@ -11063,12 +17399,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -11172,16 +17568,76 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 1000,
      "kind": "points"
     },
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 5000,
      "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 98,
@@ -11280,8 +17736,68 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 3000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -11397,6 +17913,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 100,
@@ -11496,7 +18072,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 12000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -11504,8 +18096,52 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 7500,
      "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 101,
@@ -11604,6 +18240,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 6000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 50000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -11712,12 +18408,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -11824,12 +18580,72 @@
      "kind": "zero"
     },
     {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 5350,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     },
     {
      "points": 2500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     }
    ],
    "floorRank": 104,
@@ -11927,12 +18743,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -12036,8 +18912,24 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
      "points": 6000,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
     },
     {
      "points": 1000,
@@ -12046,6 +18938,50 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 20000,
+     "kind": "points"
     }
    ],
    "floorRank": 106,
@@ -12152,7 +19088,67 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 107,
@@ -12255,8 +19251,68 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 1000,
      "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -12358,6 +19414,22 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 7000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
@@ -12366,8 +19438,52 @@
      "kind": "points"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 2500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 3600,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 109,
@@ -12469,11 +19585,71 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -12576,12 +19752,72 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 1000,
      "kind": "points"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
+     "kind": "points"
     }
    ],
    "floorRank": 111,
@@ -12679,6 +19915,30 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 2000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 0,
      "kind": "blank"
     },
@@ -12689,6 +19949,42 @@
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 112,
@@ -12785,6 +20081,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -12897,8 +20253,68 @@
      "kind": "zero"
     },
     {
+     "points": 4000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -13001,6 +20417,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -13119,6 +20595,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 116,
@@ -13225,6 +20761,66 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
     }
    ],
@@ -13322,6 +20918,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -13440,6 +21096,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 119,
@@ -13537,12 +21253,72 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 5000,
+     "kind": "points"
+    },
+    {
      "points": 0,
      "kind": "zero"
     },
     {
      "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     },
     {
      "points": 0,
@@ -13655,7 +21431,67 @@
     },
     {
      "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
      "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 121,
@@ -13752,6 +21588,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -13870,6 +21766,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 123,
@@ -13967,7 +21923,23 @@
    "lockedGuaranteed": 0,
    "nextDefending": [
     {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 3000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 1000,
      "kind": "points"
     },
     {
@@ -13975,7 +21947,51 @@
      "kind": "zero"
     },
     {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
      "points": 2500,
+     "kind": "points"
+    },
+    {
+     "points": 500,
+     "kind": "points"
+    },
+    {
+     "points": 1000,
+     "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "zero"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 5000,
      "kind": "points"
     }
    ],
@@ -14073,6 +22089,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -14191,6 +22267,66 @@
     {
      "points": 0,
      "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 126,
@@ -14287,6 +22423,66 @@
    ],
    "lockedGuaranteed": 0,
    "nextDefending": [
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
     {
      "points": 0,
      "kind": "blank"
@@ -14403,8 +22599,68 @@
      "kind": "blank"
     },
     {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
      "points": 2500,
      "kind": "points"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
+    },
+    {
+     "points": 0,
+     "kind": "blank"
     }
    ],
    "floorRank": 128,

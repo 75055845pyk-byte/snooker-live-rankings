@@ -135,6 +135,20 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  background-color: var(--c-bg);
+}
+
+button,
+a,
+[role="button"],
+summary,
+label,
+select {
+  touch-action: manipulation;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -354,11 +368,21 @@ body {
   border-bottom: none;
 }
 
-/* sticky table: header sticks inside the scroll wrapper; first columns stay frozen */
+/* sticky table: header sticks inside the scroll wrapper; first columns stay frozen.
+   Frozen offsets are driven by CSS variables (single source of truth) so header + body
+   cells can never disagree; border-collapse: separate avoids iOS Safari sticky-border
+   and clipping glitches. */
 .sticky-table {
+  --sticky-rank-w: 62px;
+  --sticky-name-w: 168px;
   max-height: calc(100vh - 178px);
   min-height: 380px;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sticky-table table {
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .sticky-table thead th {
   position: sticky;
@@ -369,12 +393,64 @@ body {
 }
 .sticky-table thead th.sticky-col {
   z-index: 45;
+  background: var(--c-thead) !important;
+  opacity: 1;
 }
 .sticky-table td.sticky-col {
   z-index: 20;
 }
 .sticky-table .row-hover td {
   transition: background 0.12s ease;
+}
+.sticky-col-rank {
+  left: 0 !important;
+  width: var(--sticky-rank-w);
+  min-width: var(--sticky-rank-w) !important;
+  max-width: var(--sticky-rank-w);
+}
+.sticky-col-name {
+  left: var(--sticky-rank-w) !important;
+  min-width: var(--sticky-name-w) !important;
+  max-width: calc(var(--sticky-rank-w) + var(--sticky-name-w) + 80px);
+  box-shadow: 3px 0 8px -4px rgba(0, 0, 0, 0.45);
+}
+/* fixed-width inner box so long names cannot push the frozen name column wider */
+.sticky-name-inner {
+  width: calc(var(--sticky-name-w) - 20px);
+  overflow: hidden;
+}
+.matrix-table thead th.sticky-col-name {
+  box-shadow: inset 0 -1px 0 var(--c-line2), 3px 0 8px -4px rgba(0, 0, 0, 0.45);
+}
+.matrix-ev-th {
+  overflow: hidden;
+}
+.matrix-ev-th > div {
+  max-width: 100%;
+}
+.th-deduct {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.scroll-fade-r {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  pointer-events: none;
+  z-index: 46;
+  background: linear-gradient(to left, var(--c-panel) 0%, color-mix(in srgb, var(--c-panel) 55%, transparent) 45%, transparent 100%);
+}
+.node-help summary::-webkit-details-marker,
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details.node-help[open] > summary {
+  color: var(--c-ink);
 }
 
 .row-hover {
@@ -402,6 +478,24 @@ body {
   color: var(--c-muted);
   opacity: 0.55;
   font-weight: 500;
+}
+/* distinct states: 0 = attended / scored 0, — = absent / no points, 0* = prize-only */
+.heat-cell.cell-zero {
+  color: var(--c-ink2);
+  background: color-mix(in srgb, var(--c-panel2) 82%, transparent);
+  font-weight: 700;
+  opacity: 1;
+}
+.heat-cell.cell-blank {
+  color: var(--c-muted);
+  background: transparent;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.cell-disc-badge {
+  border-color: color-mix(in srgb, var(--c-danger) 48%, transparent);
+  background: color-mix(in srgb, var(--c-danger) 14%, transparent);
+  color: var(--c-danger);
 }
 .heat-1 {
   background: var(--heat1-bg);
@@ -547,6 +641,107 @@ body {
   .sticky-table {
     max-height: none;
     min-height: 0;
+    --sticky-rank-w: 36px;
+    --sticky-name-w: 104px;
+  }
+  .sticky-name-inner {
+    width: calc(var(--sticky-name-w) - 14px);
+  }
+  .sticky-table .matrix-table th,
+  .sticky-table .matrix-table td {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+  .sticky-table .matrix-table td.sticky-col-rank,
+  .sticky-table .matrix-table th.sticky-col-rank {
+    padding-left: 0.1rem;
+    padding-right: 0.1rem;
+  }
+  .sticky-table .matrix-table td.sticky-col-name,
+  .sticky-table .matrix-table th.sticky-col-name {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+  /* iOS Safari auto-zooms focused inputs below 16px */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .chip {
+    padding: 0.42rem 0.7rem;
+  }
+}
+
+/* mobile slider: compact chips with gentle snap + edge fade */
+.node-scroller {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.node-scroller::-webkit-scrollbar {
+  display: none;
+}
+.node-chip {
+  scroll-snap-align: start;
+}
+
+/* fixed bottom tab bar (< md) */
+.bottom-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--c-line);
+  background: var(--c-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.32);
+}
+.bottom-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-tab[data-active="true"] {
+  color: var(--c-brand-text);
+}
+.bottom-tab[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--c-brand), var(--c-brand-hot));
+}
+.bottom-tab:active {
+  background: color-mix(in srgb, var(--c-panel2) 55%, transparent);
+}
+@media (min-width: 768px) {
+  .bottom-tabs {
+    display: none;
   }
 }
 

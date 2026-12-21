@@ -42,6 +42,7 @@ from .sources.base import pick_in_progress_event
 from .textutil import (
     beijing_from_utc,
     beijing_hm,
+    estimated_expiry,
     format_date_range_zh,
     norm_name,
     season_label,
@@ -53,6 +54,9 @@ ROUND_ZH = {
     "Semifinals": "半决赛",
     "Quarterfinals": "1/4 决赛",
 }
+
+BADGE_DISCONTINUED = "停办 · 纯扣无补"
+BADGE_TENTATIVE = "待确认到期"
 
 
 def round_zh(name: str) -> str:
@@ -203,6 +207,252 @@ def resolve_cutoff_events(bundle: SourceBundle, today: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Historical-column driven pending sites (current season + next-season preview)
+# ---------------------------------------------------------------------------
+
+def _hist_cell(row: dict[str, Any] | None, event_id: int | None) -> dict[str, Any] | None:
+    if row is None or event_id is None:
+        return None
+    cell = reconcile.cell_for_event(row, event_id)
+    if cell is None or cell["kind"] in ("blank", "collapsed"):
+        return None
+    return cell
+
+
+def _hist_col_has_points(doc: dict[str, Any] | None, event_id: int | None) -> bool:
+    if doc is None or event_id is None:
+        return False
+    for r in doc.get("rows", []):
+        cell = reconcile.cell_for_event(r, event_id)
+        if cell and cell["kind"] in ("points", "zero", "prize_only") and int(cell["value"] or 0) > 0:
+            return True
+    return False
+
+
+def plan_remaining_events(
+    bundle: SourceBundle,
+    prev_cols: dict[str, dict[str, Any]],
+    active_slug: str | None,
+    active_cal: dict[str, Any] | None,
+    today: str,
+) -> dict[str, Any]:
+    """Historical-column driven pending deduction sites for the current season.
+
+    Calendar remaining events are matched to the season-2 historical columns by slug;
+    historical columns that carry non-zero points but have no calendar counterpart are
+    kept as well (``discontinued``/``unmatched``: pure deduction, no new event to earn
+    points).  A historical column whose estimated two-year expiry (original end + 2y)
+    lies before the active cut-off counts as expired.
+    """
+    cal_events = bundle.calendar_current.get("events", [])
+    ranking_cal = sorted(
+        [e for e in cal_events if e["type"] == "Ranking"],
+        key=lambda e: (e["start"], e.get("seq", 0)),
+    )
+    if active_cal is not None:
+        idx = next((i for i, e in enumerate(ranking_cal) if e["id"] == active_cal["id"]), None)
+        cal_after = ranking_cal[idx + 1:] if idx is not None else [e for e in ranking_cal if e["start"] > active_cal["start"]]
+    else:
+        cal_after = [e for e in ranking_cal if e["start"] > today]
+    active_cutoff = (active_cal or {}).get("start") or today
+    current_cal_slugs = {event_slug(e["name"]) for e in ranking_cal if event_slug(e["name"])}
+
+    pending: list[dict[str, Any]] = []
+    matched_keys: set[str] = set()
+    for e in cal_after:
+        slug = event_slug(e["name"])
+        key = slug or f"col-{e['id']}"
+        matched_keys.add(key)
+        pcol = prev_cols.get(key)
+        pending.append({
+            "key": key,
+            "matched": True,
+            "discontinued": False,
+            "estimated": False,
+            "cal": e,
+            "col": pcol,
+            "expiry": estimated_expiry(pcol["dateLabel"]) if pcol else None,
+            "cutoffDate": e["start"],
+            "_order": (e["start"], 0, e.get("seq", 0)),
+        })
+    expired_slugs: list[str] = []
+    for key, col in prev_cols.items():
+        if key in matched_keys or key == active_slug:
+            continue
+        if not _hist_col_has_points(bundle.prev2_end_of_season, col.get("eventId")):
+            continue
+        exp = estimated_expiry(col.get("dateLabel", "")) or {}
+        expiry = exp.get("expiry")
+        if expiry and expiry < active_cutoff:
+            expired_slugs.append(key)
+            continue
+        slug = col.get("slug")
+        discontinued = not (slug and slug in current_cal_slugs)
+        pending.append({
+            "key": key,
+            "matched": False,
+            "discontinued": discontinued,
+            "estimated": True,
+            "cal": None,
+            "col": col,
+            "expiry": exp,
+            "cutoffDate": expiry or "",
+            "_order": (expiry or "9999-12-31", 1, 0),
+        })
+    pending.sort(key=lambda x: x["_order"])
+    return {
+        "pending": pending,
+        "remaining_slugs": [p["key"] for p in pending],
+        "expired_slugs": expired_slugs,
+        "cal_after": cal_after,
+    }
+
+
+def build_next_season(
+    bundle: SourceBundle,
+    ctx: dict[str, Any],
+    season: int,
+) -> tuple[dict[str, Any], dict[int, list[dict[str, Any]]]]:
+    """Next-season preview matrix: historical season-1 columns LEFT JOIN next-season calendar.
+
+    Sources: template=43&season=season-1 (one-year snapshot, early-season columns) plus
+    template=42&season=season-1 (end-of-season list, late-season columns).  Every column
+    with non-zero defending points is kept, even when the event is missing from next
+    season's calendar (discontinued / not yet announced); matched calendar events are
+    ordered by their calendar start, unmatched historical columns by original end + 2y.
+    """
+    prizes = ctx["prizes"]["events"]
+    prev1_one = bundle.prev1_one_year
+    prev1_eos = bundle.prev1_end_of_season
+    cols42 = reconcile.map_prev_columns(prev1_eos) if prev1_eos else {}
+    cols43 = reconcile.map_current_columns(prev1_one) if prev1_one else {}
+
+    union: dict[str, dict[str, Any]] = {}
+    for src, cols in (("eos", cols42), ("one", cols43)):
+        for key, c in cols.items():
+            item = union.setdefault(key, {
+                "key": key, "slug": c.get("slug"), "code": c["code"], "nameEn": c["nameEn"],
+                "dateLabel": c.get("dateLabel", ""), "eid42": None, "eid43": None,
+            })
+            if src == "eos":
+                item["eid42"] = c.get("eventId")
+                if c.get("dateLabel"):
+                    item["dateLabel"] = c["dateLabel"]
+            else:
+                item["eid43"] = c.get("eventId")
+                if not item["dateLabel"] and c.get("dateLabel"):
+                    item["dateLabel"] = c["dateLabel"]
+
+    rows42 = {r["pid"]: r for r in prev1_eos["rows"]} if prev1_eos else {}
+    rows43 = {r["pid"]: r for r in prev1_one["rows"]} if prev1_one else {}
+    all_pids = set(rows42) | set(rows43)
+
+    def cell_for(pid: int, meta: dict[str, Any] | None) -> dict[str, Any] | None:
+        if meta is None:
+            return None
+        c = _hist_cell(rows42.get(pid), meta.get("eid42"))
+        if c is not None:
+            return c
+        return _hist_cell(rows43.get(pid), meta.get("eid43"))
+
+    def has_points(meta: dict[str, Any]) -> bool:
+        for pid in all_pids:
+            c = cell_for(pid, meta)
+            if c and c["kind"] in ("points", "zero", "prize_only") and int(c["value"] or 0) > 0:
+                return True
+        return False
+
+    next_cal = sorted(
+        [e for e in bundle.calendar_next["events"] if e["type"] == "Ranking"],
+        key=lambda e: (e["start"], e.get("seq", 0)),
+    )
+    current_cal_slugs = {
+        event_slug(e["name"]) for e in bundle.calendar_current["events"]
+        if e["type"] == "Ranking" and event_slug(e["name"])
+    }
+
+    entries: list[dict[str, Any]] = []
+    matched_keys: set[str] = set()
+    for ev in next_cal:
+        slug = event_slug(ev["name"]) or ev["name"]
+        matched_keys.add(slug)
+        meta = union.get(slug)
+        prize_info = prizes.get(slug, {})
+        champion_pts = next((s["points"] for s in prize_info.get("stages", []) if s["key"] == "champion"), None)
+        col = (
+            {"code": meta["code"], "nameEn": meta["nameEn"], "dateLabel": meta["dateLabel"],
+             "eventId": meta.get("eid42") or meta.get("eid43")}
+            if meta else None
+        )
+        entries.append({
+            "id": ev["id"], "slug": slug, "code": meta["code"] if meta else None,
+            "nameEn": ev["name"], "nameZh": event_zh(ev["name"]), "shortZh": event_short_zh(ev["name"]),
+            "start": ev["start"], "end": ev["end"], "datesLabel": format_date_range_zh(ev["start"], ev["end"]),
+            "venue": ev["venue"], "city": ev["city"], "country": ev["country"], "countryZh": country_zh(ev["country"]),
+            "prizeWinner": ev["prizeFirst"] or champion_pts,
+            "status": "upcoming", "discontinued": False, "estimated": False,
+            "cutoffDate": ev["start"], "badgeZh": None,
+            "originalDatesLabel": meta["dateLabel"] if meta else None,
+            "deducts": edition_info(col, season + 1, slug) if col else None,
+            "deductsAvailable": bool(meta),
+            "_meta": meta,
+        })
+    for key, meta in union.items():
+        if key in matched_keys or not has_points(meta):
+            continue
+        exp = estimated_expiry(meta["dateLabel"]) or {}
+        est_start = exp.get("estStart") or ""
+        est_end = exp.get("expiry") or ""
+        slug = meta["slug"] or key
+        discontinued = not (meta["slug"] and meta["slug"] in current_cal_slugs)
+        col = {
+            "code": meta["code"], "nameEn": meta["nameEn"], "dateLabel": meta["dateLabel"],
+            "eventId": meta.get("eid42") or meta.get("eid43"),
+        }
+        expiry_txt = est_end or "待定"
+        entries.append({
+            "id": col["eventId"] or 0, "slug": slug, "code": meta["code"],
+            "nameEn": meta["nameEn"], "nameZh": event_zh(meta["nameEn"]), "shortZh": event_short_zh(meta["nameEn"]),
+            "start": est_start, "end": est_end,
+            "datesLabel": f"{format_date_range_zh(est_start, est_end)}（~预估到期）" if (est_start and est_end) else "~预估到期",
+            "venue": "", "city": "", "country": "", "countryZh": "",
+            "prizeWinner": None,
+            "status": "unmatched", "discontinued": discontinued, "estimated": True,
+            "cutoffDate": est_end, "badgeZh": BADGE_DISCONTINUED if discontinued else BADGE_TENTATIVE,
+            "noteZh": (
+                f"已不在 {season_label(season + 1)} 赛历：按原结束日 + 2 年（~{expiry_txt}）预估到期，只扣两年前积分、无新赛事可补分。"
+                if discontinued
+                else f"{season_label(season + 1)} 赛历暂未公布此站：按原结束日 + 2 年（~{expiry_txt}）预估到期扣除两年前积分。"
+            ),
+            "originalDatesLabel": meta["dateLabel"],
+            "deducts": edition_info(col, season + 1, slug),
+            "deductsAvailable": True,
+            "_meta": meta,
+        })
+    entries.sort(key=lambda x: (x["cutoffDate"] or "9999-12-31", x["slug"]))
+
+    next_def_by_pid: dict[int, list[dict[str, Any]]] = {}
+    for r in bundle.provisional["rows"]:
+        pid = r["pid"]
+        arr: list[dict[str, Any]] = []
+        for e in entries:
+            cell = cell_for(pid, e.get("_meta"))
+            arr.append(cell_to_defending(cell))
+        next_def_by_pid[pid] = arr
+
+    events_out = [{k: v for k, v in e.items() if k != "_meta"} for e in entries]
+    next_season = {
+        "season": {"code": season + 1, "label": season_label(season + 1)},
+        "note": (
+            f"下一赛季已公布赛事 + 上一历史赛季（{season_label(season - 1)}）全部仍有待扣分的排名赛列（含停办/未公布站）："
+            "停办列按原结束日 + 2 年 ~预估到期排序，只扣不补；未公布站暂按同口径预估，仅供参考。"
+        ),
+        "events": events_out,
+    }
+    return next_season, next_def_by_pid
+
+
+# ---------------------------------------------------------------------------
 # rankings.json
 # ---------------------------------------------------------------------------
 
@@ -217,70 +467,97 @@ def build_rankings(
     prev_cols = recon["prevColumns"]
     cur_cols = recon["currentColumns"]
 
-    # remaining ranking events: strictly after the template=35 active column
-    remaining_cal = ctx["remaining_cal"]
-    remaining_slugs = [event_slug(e["name"]) or e["name"] for e in remaining_cal]
+    # remaining pending sites: historical columns left-joined with the calendar
+    # (matched calendar events + discontinued / unmatched historical columns)
+    plan = ctx["plan"]
+    remaining_slugs = plan["remaining_slugs"]
 
     # ---- events[] (remaining, with deductions) -----------------------------
     events_out = []
-    for ev in remaining_cal:
-        slug = event_slug(ev["name"]) or ev["name"]
-        cat = EVENT_CATALOG.get(slug, {"nameZh": ev["name"], "shortZh": ev["name"]})
-        pcol = prev_cols.get(slug)
-        ccol = cur_cols.get(slug)
-        locked_vals = [recon["players"][pid]["locked"].get(slug, 0) for pid in recon["players"]]
-        prize_info = prizes.get(slug, {})
-        champion_pts = next((s["points"] for s in prize_info.get("stages", []) if s["key"] == "champion"), None)
-        events_out.append({
-            "id": ev["id"],
-            "slug": slug,
-            "code": ccol["code"] if ccol else (pcol["code"] if pcol else None),
-            "nameEn": ev["name"],
-            "nameZh": cat["nameZh"],
-            "shortZh": cat["shortZh"],
-            "start": ev["start"],
-            "end": ev["end"],
-            "datesLabel": format_date_range_zh(ev["start"], ev["end"]),
-            "venue": ev["venue"],
-            "city": ev["city"],
-            "country": ev["country"],
-            "countryZh": country_zh(ev["country"]),
-            "prizeWinner": ev["prizeFirst"] or champion_pts,
-            "status": "upcoming",
-            "deducts": edition_info(pcol, season, slug) if pcol else None,
-            "lockedPlayers": sum(1 for v in locked_vals if v > 0),
-            "lockedTotal": sum(locked_vals),
-            "prizeSourceSeason": prize_info.get("sourceSeason"),
-            "prizeTable": prize_info.get("stages", []),
-        })
+    for item in plan["pending"]:
+        key = item["key"]
+        pcol = item["col"]
+        ev = item["cal"]
+        if ev is not None:
+            slug = key
+            cat = EVENT_CATALOG.get(slug, {"nameZh": ev["name"], "shortZh": ev["name"]})
+            ccol = cur_cols.get(slug)
+            locked_vals = [recon["players"][pid]["locked"].get(slug, 0) for pid in recon["players"]]
+            prize_info = prizes.get(slug, {})
+            champion_pts = next((s["points"] for s in prize_info.get("stages", []) if s["key"] == "champion"), None)
+            events_out.append({
+                "id": ev["id"],
+                "slug": slug,
+                "code": ccol["code"] if ccol else (pcol["code"] if pcol else None),
+                "nameEn": ev["name"],
+                "nameZh": cat["nameZh"],
+                "shortZh": cat["shortZh"],
+                "start": ev["start"],
+                "end": ev["end"],
+                "datesLabel": format_date_range_zh(ev["start"], ev["end"]),
+                "venue": ev["venue"],
+                "city": ev["city"],
+                "country": ev["country"],
+                "countryZh": country_zh(ev["country"]),
+                "prizeWinner": ev["prizeFirst"] or champion_pts,
+                "status": "upcoming",
+                "discontinued": False,
+                "estimated": False,
+                "cutoffDate": item["cutoffDate"],
+                "badgeZh": None,
+                "originalDatesLabel": pcol["dateLabel"] if pcol else None,
+                "deducts": edition_info(pcol, season, slug) if pcol else None,
+                "lockedPlayers": sum(1 for v in locked_vals if v > 0),
+                "lockedTotal": sum(locked_vals),
+                "prizeSourceSeason": prize_info.get("sourceSeason"),
+                "prizeTable": prize_info.get("stages", []),
+            })
+        else:
+            # discontinued / unmatched historical column: pure deduction, no new event
+            name_en = pcol["nameEn"] if pcol else key
+            cat = EVENT_CATALOG.get(key, {"nameZh": event_zh(name_en), "shortZh": event_short_zh(name_en)})
+            exp = item["expiry"] or {}
+            est_start = exp.get("estStart") or exp.get("origStart") or ""
+            est_end = exp.get("expiry") or exp.get("origEnd") or ""
+            expiry_txt = est_end or "待定"
+            if item["discontinued"]:
+                note = (
+                    f"已不在 {season_label(season)} 赛历：按原结束日 + 2 年（~{expiry_txt}）预估到期，"
+                    "只扣两年前积分、无新赛事可补分（停办 · 纯扣无补）。"
+                )
+            else:
+                note = f"{season_label(season)} 赛历未列出：按原结束日 + 2 年（~{expiry_txt}）预估到期扣除两年前积分。"
+            events_out.append({
+                "id": pcol["eventId"] if (pcol and pcol.get("eventId") is not None) else 0,
+                "slug": key,
+                "code": pcol["code"] if pcol else None,
+                "nameEn": name_en,
+                "nameZh": cat["nameZh"],
+                "shortZh": cat["shortZh"],
+                "start": est_start,
+                "end": est_end,
+                "datesLabel": format_date_range_zh(est_start, est_end) if (est_start and est_end) else "~预估到期",
+                "venue": "",
+                "city": "",
+                "country": "",
+                "countryZh": "",
+                "prizeWinner": None,
+                "status": "unmatched",
+                "discontinued": bool(item["discontinued"]),
+                "estimated": True,
+                "cutoffDate": item["cutoffDate"],
+                "badgeZh": BADGE_DISCONTINUED if item["discontinued"] else BADGE_TENTATIVE,
+                "originalDatesLabel": pcol["dateLabel"] if pcol else None,
+                "noteZh": note,
+                "deducts": edition_info(pcol, season, key) if pcol else None,
+                "lockedPlayers": 0,
+                "lockedTotal": 0,
+                "prizeSourceSeason": None,
+                "prizeTable": [],
+            })
 
-    # ---- next season preview (early events + season-1 points) --------------
-    prev1_cols = reconcile.map_prev_columns(bundle.prev1_one_year)
-    next_events_out = []
-    for ev in bundle.calendar_next["events"]:
-        if ev["type"] != "Ranking":
-            continue
-        slug = event_slug(ev["name"]) or ev["name"]
-        pcol = prev1_cols.get(slug)
-        prize_info = prizes.get(slug, {})
-        champion_pts = next((s["points"] for s in prize_info.get("stages", []) if s["key"] == "champion"), None)
-        next_events_out.append({
-            "id": ev["id"], "slug": slug, "nameEn": ev["name"], "nameZh": event_zh(ev["name"]),
-            "shortZh": event_short_zh(ev["name"]),
-            "start": ev["start"], "end": ev["end"], "datesLabel": format_date_range_zh(ev["start"], ev["end"]),
-            "venue": ev["venue"], "city": ev["city"], "country": ev["country"], "countryZh": country_zh(ev["country"]),
-            "prizeWinner": ev["prizeFirst"] or champion_pts,
-            "deducts": edition_info(pcol, season + 1, slug) if pcol else None,
-            "deductsAvailable": bool(pcol),
-        })
-    next_season = {
-        "season": {"code": season + 1, "label": season_label(season + 1)},
-        "note": "下一赛季初已公布赛事：待扣分按上一赛季（2025/26）同站积分估算（未考虑未来职业资格变动），仅供参考。",
-        "events": next_events_out,
-    }
-
-    prev1_by_pid = {r["pid"]: r for r in bundle.prev1_one_year["rows"]}
-    next_col_ids = [prev1_cols.get(e["slug"], {}).get("eventId") for e in next_events_out]
+    # ---- next season preview (historical season-1 columns LEFT JOIN calendar) ----
+    next_season, next_def_by_pid = build_next_season(bundle, ctx, season)
 
     # ---- players ------------------------------------------------------------
     rows35 = {r["pid"]: r for r in bundle.provisional["rows"]}
@@ -316,11 +593,7 @@ def build_rankings(
         for slug in remaining_slugs:
             locked.append({"points": int(rp["locked"].get(slug, 0)), "status": rp["lockedStatus"].get(slug, "none")})
 
-        next_def = []
-        rprev1 = prev1_by_pid.get(pid)
-        for eid in next_col_ids:
-            cell = reconcile.cell_for_event(rprev1, eid) if (rprev1 and eid) else None
-            next_def.append(cell_to_defending(cell))
+        next_def = next_def_by_pid.get(pid, [])
 
         el = r35["cells"][0] if r35["cells"] else None
         ce = rp["currentEvent"]
@@ -891,6 +1164,7 @@ def build_meta(
             "rule": recon["rule"],
             "activeEvent": recon.get("activeEvent"),
             "remainingSlugs": recon.get("remainingSlugs"),
+            "historicalCoverage": recon.get("historicalCoverage"),
             "groups": recon["groups"],
             "mismatchCount": len(recon["mismatches"]),
             "mismatches": mismatches,
@@ -905,6 +1179,9 @@ def build_meta(
             "scheduleRemaining": len(schedule["remaining"]),
             "invitationalsRemaining": sum(1 for e in schedule["remaining"] if e["type"] == "invitational"),
             "rankingEventsRemaining": sum(1 for e in schedule["remaining"] if e["type"] == "ranking"),
+            "discontinuedEvents": sum(1 for e in rankings["events"] if e.get("discontinued")),
+            "nextSeasonEvents": len(rankings["nextSeason"]["events"]),
+            "nextSeasonDiscontinued": sum(1 for e in rankings["nextSeason"]["events"] if e.get("discontinued")),
             "chinaPlayers": rankings["summary"]["chinaCount"],
         },
         "names": {
@@ -1077,7 +1354,9 @@ def run(args: argparse.Namespace) -> int:
     active_header = cutoff["active_header"]
     active_cal = cutoff["active_cal"]
     remaining_cal = cutoff["remaining_cal"]
-    remaining_slugs = [event_slug(e["name"]) or e["name"] for e in remaining_cal]
+    prev_cols_map = reconcile.map_prev_columns(bundle.prev2_end_of_season)
+    plan = plan_remaining_events(bundle, prev_cols_map, active_slug, active_cal, today_cal)
+    remaining_slugs = plan["remaining_slugs"]
 
     try:
         overrides = load_overrides(Path(args.overrides).resolve() if args.overrides else None)
@@ -1088,6 +1367,7 @@ def run(args: argparse.Namespace) -> int:
     recon = reconcile.reconcile_players(
         bundle.provisional, bundle.end_of_season, bundle.prev2_end_of_season, bundle.official,
         remaining_slugs=remaining_slugs, active_slug=active_slug, overrides=overrides, season=season,
+        expired_slugs=plan["expired_slugs"],
     )
 
     hard_names = {
@@ -1110,6 +1390,14 @@ def run(args: argparse.Namespace) -> int:
         print(f"[FATAL] {msg}", file=sys.stderr)
         preserve_failed(failed_dir, "active_event_not_in_calendar", msg)
         return 2
+    coverage = recon.get("historicalCoverage") or {}
+    if not coverage.get("ok", True):
+        for u in coverage.get("uncovered", []):
+            print(
+                f"[RECONCILE-WARN] historical column not covered: {u.get('eventSlug')} "
+                f"({u.get('code')} {u.get('nameEn')}) players={u.get('players')} points=£{int(u.get('points') or 0):,}",
+                file=sys.stderr,
+            )
 
     # ---- build documents ------------------------------------------------------
     names = NameCtx(load_players_zh(Path(args.players_zh).resolve() if args.players_zh else None))
@@ -1122,6 +1410,7 @@ def run(args: argparse.Namespace) -> int:
         "active_slug": active_slug,
         "active_header": active_header,
         "remaining_cal": remaining_cal,
+        "plan": plan,
         "built_at": built_at,
         "build_mode": "offline-fixtures" if offline else "live",
     }
@@ -1168,6 +1457,12 @@ def run(args: argparse.Namespace) -> int:
             recon["groups"]["all"]["ok"], recon["groups"]["all"]["checked"],
             len(recon["pointsResetPlayers"]), len(recon["overridesApplied"]),
         )
+    )
+    disc = [e["slug"] for e in rankings["events"] if e.get("discontinued")]
+    next_disc = [e["slug"] for e in rankings["nextSeason"]["events"] if e.get("discontinued")]
+    print(
+        "[HIST] active=%s pending=%s expired=%s discontinued=%s | nextSeason=%d discontinued=%s"
+        % (active_slug, remaining_slugs, plan["expired_slugs"], disc, len(rankings["nextSeason"]["events"]), next_disc)
     )
 
     # ---- write staging + schema validation ------------------------------------

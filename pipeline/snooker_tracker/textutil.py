@@ -52,3 +52,71 @@ def season_label(code: int) -> str:
 
 def norm_name(name: str) -> str:
     return re.sub(r"\s+", " ", (name or "").strip()).lower()
+
+
+_MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+
+
+def add_years_iso(iso: str, years: int) -> str:
+    d = date.fromisoformat(iso[:10])
+    try:
+        out = d.replace(year=d.year + years)
+    except ValueError:  # Feb 29 -> Feb 28
+        out = d.replace(year=d.year + years, day=28)
+    return out.isoformat()
+
+
+def parse_date_label_range(date_label: str) -> tuple[str, str] | None:
+    """Parse snooker.org column date labels like '8-16 Aug 2025' / '30 Jun - 23 Jul 2025'.
+
+    Returns ISO (start, end) or None when the label cannot be understood.
+    """
+    s = (date_label or "").replace("\u2011", " ").replace("\u2010", " ").replace("\xa0", " ")
+    s = re.sub(r"\s+", " ", s).strip()
+    if not s:
+        return None
+    if " - " in s:
+        left, right = s.split(" - ", 1)
+    elif "-" in s:
+        left, right = s.split("-", 1)
+    else:
+        return None
+    mr = re.search(r"(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})", right)
+    if not mr:
+        return None
+    end_day, end_mon, end_year = int(mr.group(1)), _MONTHS.get(mr.group(2).lower()[:3]), int(mr.group(3))
+    ml = re.match(r"\s*(\d{1,2})(?:\s+([A-Za-z]{3})[A-Za-z]*)?(?:\s+(\d{4}))?", left)
+    if not ml:
+        return None
+    start_day = int(ml.group(1))
+    start_mon = _MONTHS.get(ml.group(2).lower()[:3]) if ml.group(2) else end_mon
+    start_year = int(ml.group(3)) if ml.group(3) else end_year
+    if not ml.group(2) and not ml.group(3) and start_day > end_day:
+        start_mon = end_mon
+    if not ml.group(3) and ml.group(2) and start_mon is not None and end_mon is not None and start_mon > end_mon:
+        start_year = end_year - 1
+    if not (start_mon and end_mon):
+        return None
+    try:
+        start = date(start_year, start_mon, start_day)
+        end = date(end_year, end_mon, end_day)
+    except ValueError:
+        return None
+    return start.isoformat(), end.isoformat()
+
+
+def estimated_expiry(date_label: str, years: int = 2) -> dict[str, str] | None:
+    """Original date label -> estimated two-year cut-off window (start + years, end + years)."""
+    rng = parse_date_label_range(date_label)
+    if not rng:
+        return None
+    start_iso, end_iso = rng
+    return {
+        "origStart": start_iso,
+        "origEnd": end_iso,
+        "estStart": add_years_iso(start_iso, years),
+        "expiry": add_years_iso(end_iso, years),
+    }

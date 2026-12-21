@@ -24,12 +24,15 @@ EVENT_CATALOG: dict[str, dict[str, str]] = {
     "world-open": {"nameEn": "World Open", "nameZh": "世界公开赛", "shortZh": "世界公开赛"},
     "tour-championship": {"nameEn": "Tour Championship", "nameZh": "巡回锦标赛", "shortZh": "巡回赛"},
     "world-championship": {"nameEn": "World Championship", "nameZh": "世界锦标赛", "shortZh": "世锦赛"},
+    # Discontinued ranking events that still carry points in the two-year window
+    "saudi-arabia-masters": {"nameEn": "Saudi Arabia Masters", "nameZh": "沙特大师赛", "shortZh": "沙特赛"},
+    "xian-grand-prix": {"nameEn": "Xi'an Grand Prix", "nameZh": "西安大奖赛", "shortZh": "西安赛"},
     "masters": {"nameEn": "Masters", "nameZh": "大师赛", "shortZh": "大师赛"},
     "champion-of-champions": {"nameEn": "Champion of Champions", "nameZh": "冠中冠", "shortZh": "冠中冠"},
     "shanghai-masters": {"nameEn": "Shanghai Masters", "nameZh": "上海大师赛", "shortZh": "上海大师赛"},
 }
 
-_NAME_INDEX = {v["nameEn"].lower(): k for k, v in EVENT_CATALOG.items()}
+_NAME_INDEX = {v["nameEn"].lower().replace("\u2019", "'"): k for k, v in EVENT_CATALOG.items()}
 
 # Static reference: ranking events that follow the first cut-off of 2026/27.
 # The pipeline itself no longer hard-codes this order — the pending deduction sites are
@@ -54,11 +57,13 @@ def event_slug(name_en: str) -> str | None:
         return None
     cleaned = name_en.strip()
     cleaned = re.sub(r"\s*\(.*\)\s*$", "", cleaned)  # drop trailing "(date)" from column titles
-    key = cleaned.lower()
+    key = cleaned.lower().replace("\u2019", "'")
     if key in _NAME_INDEX:
         return _NAME_INDEX[key]
-    # tolerate sponsor / edition prefixes
+    # tolerate sponsor / edition prefixes (never match the short generic "Masters")
     for name, slug in _NAME_INDEX.items():
+        if slug == "masters" and key != name:
+            continue
         if key.startswith(name) or key.endswith(name):
             return slug
     return None

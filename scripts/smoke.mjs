@@ -137,22 +137,40 @@ try {
         rankings.events.every((e) => matHead.includes(e.shortZh)),
       activeNote.slice(0, 140),
     )
+    check('matrix first pending column is badged 下一待扣 (no conflict with the 下一站 banner)', matHead.includes('下一待扣'))
   }
   await page.getByRole('button', { name: '赛季末', exact: true }).click()
   await page.waitForTimeout(250)
   check('matrix node 赛季末 matches template=42 at £0', (await page.locator('main').innerText()).includes('与 template=42 赛季末底盘 £0 误差一致'))
   await page.getByRole('tab', { name: /下一赛季初/ }).click()
   await page.waitForTimeout(250)
-  const nextHead = await page.locator('table thead').innerText()
+  const nextHead = norm(await page.locator('table thead').innerText())
   check(
-    'next-season matrix lists its ranking events',
+    'next-season matrix lists its historical columns (incl. discontinued)',
     rankings.nextSeason.events.every((e) => nextHead.includes(e.shortZh || e.nameZh)),
-    nextHead.replace(/\s+/g, ' ').slice(0, 120),
+    nextHead.slice(0, 140),
   )
+  const nsDisc = rankings.nextSeason.events.filter((e) => e.discontinued)
+  if (nsDisc.length > 0) {
+    check(
+      `next-season matrix flags ${nsDisc.length} discontinued column(s) as 停办 · 纯扣无补`,
+      nextHead.includes('停办 · 纯扣无补') && nsDisc.every((e) => nextHead.includes(e.shortZh)) && nsDisc.every((e) => nextHead.includes('~')),
+      nsDisc.map((e) => `${e.shortZh}@${e.cutoffDate}`).join(' '),
+    )
+  }
 
   // what-if: active event (T35 column) — counted points are already in live & floor -> only the difference is added
   await page.getByRole('button', { name: '情景模拟', exact: true }).click()
   await page.waitForTimeout(250)
+  const whatIfOpts = await page.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
+  const discSlugs = rankings.events.filter((e) => e.discontinued).map((e) => e.slug)
+  check(
+    'what-if event options include current + matched events, never discontinued columns',
+    whatIfOpts.includes('current') &&
+      rankings.events.filter((e) => !e.discontinued && (e.status ?? 'upcoming') === 'upcoming' && (e.prizeTable?.length ?? 0) > 0).every((e) => whatIfOpts.includes(e.slug)) &&
+      discSlugs.every((s) => !whatIfOpts.includes(s)),
+    JSON.stringify({ whatIfOpts, discSlugs }),
+  )
   if (ceDoc) {
     const champ = ceDoc.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
     const countedPlayers = rankings.players.filter((p) => (p.currentEvent.points ?? 0) > 0)
@@ -317,23 +335,209 @@ try {
   check('desktop has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth))
   await ctx.close()
 
-  // ------------------------------------------------------------------ mobile
+  // ------------------------------------------------------------------ mobile (390x844, iPhone-like)
   const { ctx: mctx, page: m } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+  const busted = []
+  m.on('request', (r) => { if (r.url().includes('/data/') && r.url().includes('?t=')) busted.push(r.url()) })
   await m.goto(BASE, { waitUntil: 'networkidle' })
   await m.waitForSelector('ul li button')
   const n = rankings.players.length
   check('mobile uses card list (no wide table visible)', (await m.locator('table:visible').count()) === 0 && (await m.locator('ul li button').count()) === n)
-  check('mobile rankings has no horizontal overflow', await m.evaluate(() => document.documentElement.scrollWidth === window.innerWidth))
+  check('mobile rankings has no horizontal overflow', await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+
+  // compact top bar + fixed bottom tab bar
+  const topNavVisible = await m.locator('nav[aria-label="视图切换"]').isVisible()
+  const bottomNav = m.locator('nav[aria-label="底部视图切换"]')
+  const tabBtns = bottomNav.locator('button')
+  const tabCount = await tabBtns.count()
+  const tabHeight = (await tabBtns.first().boundingBox())?.height ?? 0
+  const mobileTitle = (await m.locator('[data-testid="mobile-view-title"]').innerText()).trim()
+  check(
+    'mobile top bar is compact: icon + current-view title + search + refresh + theme (no 5 text tabs)',
+    !topNavVisible && mobileTitle.includes('排名') &&
+      (await m.locator('header button[aria-label="搜索球员"]').isVisible()) &&
+      (await m.locator('header button[aria-label="刷新数据快照"]').isVisible()) &&
+      (await m.locator('header button[aria-label="切换深浅色主题"]').isVisible()),
+    `title=${mobileTitle}`,
+  )
+  check('mobile bottom tab bar has 5 tabs, touch height >= 44px', tabCount === 5 && tabHeight >= 44, `count=${tabCount} h=${tabHeight}`)
+  const bottomBox = await bottomNav.boundingBox()
+  check('bottom tab bar is fixed to the bottom edge', !!bottomBox && Math.abs(bottomBox.y + bottomBox.height - 844) <= 1, JSON.stringify(bottomBox))
+  const mainPb = await m.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom))
+  check('main reserves bottom padding for the fixed tab bar', mainPb >= 70, `pb=${mainPb}`)
+
+  // manual refresh button: cache-busting (?t=) + snapshot time toast
+  await m.locator('header button[aria-label="刷新数据快照"]').click()
+  await m.waitForTimeout(900)
+  const toastText = norm(await m.locator('body').innerText())
+  check('manual refresh bypasses cache (?t=) and reports the snapshot time', busted.length >= 1 && toastText.includes('数据快照已刷新') && toastText.includes('快照时间'), `busted=${busted.length}`)
+
+  // all 5 tabs reachable from the bottom bar, compact title follows, no page overflow
+  for (const [view, label] of [['rankings', '实时排名'], ['matrix', '待扣矩阵'], ['whatif', '情景模拟'], ['oneyear', '单赛季榜'], ['schedule', '赛程']]) {
+    await bottomNav.locator(`button[aria-label="${label}"]`).click()
+    await m.waitForTimeout(240)
+    const active = await bottomNav.locator('button[aria-current="page"]').getAttribute('aria-label')
+    const title = (await m.locator('[data-testid="mobile-view-title"]').innerText()).trim()
+    const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+    check(`mobile tab ${label} reachable via bottom bar (title + no overflow)`, active === label && title === label && !overflow, `active=${active} title=${title} overflow=${overflow}`)
+  }
+
+  // mobile inputs use >= 16px to avoid iOS focus zoom
+  await bottomNav.locator('button[aria-label="实时排名"]').click()
+  await m.waitForTimeout(240)
+  const fs = await m.evaluate(() => {
+    const el = document.querySelector('input[aria-label="搜索球员"]')
+    return el ? parseFloat(getComputedStyle(el).fontSize) : 0
+  })
+  check('mobile input font-size >= 16px (prevents iOS zoom)', fs >= 16, `fontSize=${fs}`)
+
+  // mobile rankings drawer
   await m.locator('ul li button', { hasText: pname(p0) }).first().click()
   await m.waitForSelector('[role="dialog"]')
   check('mobile drawer opens', (await m.locator('[role="dialog"]').innerText()).includes('未来逐站待扣清单'))
   await m.keyboard.press('Escape')
-  for (const [view, label] of [['matrix', '待扣矩阵'], ['whatif', '情景模拟'], ['oneyear', '单赛季榜'], ['schedule', '赛程']]) {
-    await m.getByRole('button', { name: label, exact: true }).click()
-    await m.waitForTimeout(220)
-    const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
-    check(`mobile ${view} has no horizontal overflow`, !overflow)
-  }
+  await m.waitForTimeout(200)
+
+  // ---- mobile matrix: frozen columns, header clipping, badges, compact cells ----
+  await bottomNav.locator('button[aria-label="待扣矩阵"]').click()
+  await m.waitForTimeout(300)
+  const mScroll = m.locator('[data-testid="matrix-scroll"]')
+  await m.evaluate(() => window.scrollTo(0, 0))
+  await mScroll.scrollIntoViewIfNeeded()
+  await m.waitForTimeout(150)
+  const mm = await m.evaluate(() => {
+    const scroll = document.querySelector('[data-testid="matrix-scroll"]')
+    const table = document.querySelector('[data-testid="matrix-table"]')
+    if (!scroll || !table) return null
+    const cs = getComputedStyle(scroll)
+    const rankW = parseFloat(cs.getPropertyValue('--sticky-rank-w'))
+    const nameW = parseFloat(cs.getPropertyValue('--sticky-name-w'))
+    const thRank = table.querySelector('thead th[data-sticky="rank"]')
+    const thName = table.querySelector('thead th[data-sticky="name"]')
+    const tdRank = table.querySelector('tbody td.sticky-col-rank')
+    const evThs = [...table.querySelectorAll('thead th[data-col]')]
+    const evZ = getComputedStyle(evThs[0]).zIndex
+    const thNameCs = getComputedStyle(thName)
+    const clipped = evThs.filter((th) => th.scrollWidth > th.clientWidth + 1 || [...th.querySelectorAll('.th-deduct')].some((d) => d.scrollWidth > d.clientWidth + 1)).map((th) => th.dataset.col)
+    const firstTwoFit = evThs.slice(0, 2).every((th) => {
+      const r = th.getBoundingClientRect()
+      return r.left >= 0 && r.right <= window.innerWidth + 1
+    })
+    const scrollBox = scroll.getBoundingClientRect()
+    return {
+      rankW, nameW, frozen: parseFloat(getComputedStyle(thRank).width) + parseFloat(getComputedStyle(thName).width),
+      rankLeft: thRank.getBoundingClientRect().left, nameLeft: thName.getBoundingClientRect().left,
+      rankRight: thRank.getBoundingClientRect().right, scrollEdge: scrollBox.left,
+      thNameZ: thNameCs.zIndex, evZ, thNameBg: thNameCs.backgroundColor, thNameOpacity: thNameCs.opacity,
+      tdZ: getComputedStyle(tdRank).zIndex, clipped, firstTwoFit, evCount: evThs.length,
+      scrollW: scroll.scrollWidth, clientW: scroll.clientWidth,
+      badge: table.querySelector('thead th[data-col]')?.innerText || '',
+      headText: table.querySelector('thead')?.innerText || '',
+    }
+  })
+  check(
+    'mobile matrix frozen columns tightened to ~132-152px (rank 40 + name 96)',
+    !!mm && mm.frozen >= 130 && mm.frozen <= 155,
+    JSON.stringify(mm && { frozen: mm.frozen, rankW: mm.rankW, nameW: mm.nameW }),
+  )
+  check(
+    'mobile matrix sticky offsets agree: name column starts right after rank column at the scroll edge',
+    !!mm && Math.abs(mm.rankLeft - mm.scrollEdge) <= 1 && Math.abs(mm.nameLeft - mm.rankRight) <= 1,
+    JSON.stringify(mm && { rankLeft: mm.rankLeft, rankRight: mm.rankRight, nameLeft: mm.nameLeft, edge: mm.scrollEdge }),
+  )
+  check(
+    'mobile matrix header stacking: frozen header z-index above normal header & body sticky cells, opaque bg',
+    !!mm && Number(mm.thNameZ) > Number(mm.evZ) && Number(mm.evZ) > Number(mm.tdZ) && mm.thNameOpacity === '1' && /^rgb\(/.test(mm.thNameBg),
+    JSON.stringify(mm && { thNameZ: mm.thNameZ, evZ: mm.evZ, tdZ: mm.tdZ, bg: mm.thNameBg }),
+  )
+  check('mobile matrix headers fit their cells (no clipped 2025 xxx text)', !!mm && mm.clipped.length === 0, JSON.stringify(mm && mm.clipped))
+  check('mobile matrix shows at least 2 pending columns fully within 390px at scrollLeft=0', !!mm && mm.firstTwoFit && mm.evCount >= 2, JSON.stringify(mm && { evCount: mm.evCount, firstTwoFit: mm.firstTwoFit }))
+  check('mobile matrix first column badge reads 下一待扣 (not 下一站)', !!mm && mm.badge.includes('下一待扣') && !mm.headText.includes('下一站'), (mm && mm.badge || '').replace(/\n/g, ' | ').slice(0, 80))
+  check('mobile matrix scroller can scroll horizontally', !!mm && mm.scrollW > mm.clientW, JSON.stringify(mm && { scrollW: mm.scrollW, clientW: mm.clientW }))
+
+  // scroll right: the frozen header must stay opaque and cover scrolled event headers
+  await mScroll.evaluate((el) => { el.scrollLeft = 180 })
+  await m.waitForTimeout(250)
+  const afterScroll = await m.evaluate(() => {
+    const scroll = document.querySelector('[data-testid="matrix-scroll"]')
+    const thName = scroll.querySelector('thead th[data-sticky="name"]')
+    const box = thName.getBoundingClientRect()
+    const hit = document.elementFromPoint(Math.max(2, box.right - 8), box.top + box.height / 2)
+    return { scrollLeft: scroll.scrollLeft, covered: !!hit && (hit === thName || thName.contains(hit)) }
+  })
+  check('mobile matrix after horizontal scroll: sticky header cell stays on top (no text bleed)', afterScroll.scrollLeft > 0 && afterScroll.covered, JSON.stringify(afterScroll))
+  await mScroll.evaluate((el) => { el.scrollLeft = 0 })
+  await m.waitForTimeout(150)
+
+  // cell contrast: 0 / — / 0* are all distinct & readable
+  const cellInfo = await m.evaluate(() => {
+    const table = document.querySelector('[data-testid="matrix-table"]')
+    const vis = (el) => { if (!el) return null; const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { color: cs.color, opacity: cs.opacity, bg: cs.backgroundColor, w: r.width, h: r.height } }
+    return {
+      zero: table.querySelectorAll('.cell-zero').length,
+      blank: table.querySelectorAll('.cell-blank').length,
+      prize: table.querySelectorAll('.cell-prize-only').length,
+      zeroStyle: vis(table.querySelector('.cell-zero')),
+      blankStyle: vis(table.querySelector('.cell-blank')),
+    }
+  })
+  check(
+    'mobile matrix distinguishes 0 / — / 0* with readable contrast',
+    cellInfo.zero > 0 && cellInfo.blank > 0 && cellInfo.zeroStyle && cellInfo.blankStyle &&
+      cellInfo.zeroStyle.opacity === '1' && parseFloat(cellInfo.zeroStyle.w) >= 18 && cellInfo.zeroStyle.color !== cellInfo.blankStyle.color,
+    JSON.stringify({ zero: cellInfo.zero, blank: cellInfo.blank, prize: cellInfo.prize, zOpacity: cellInfo.zeroStyle?.opacity, zColor: cellInfo.zeroStyle?.color, bColor: cellInfo.blankStyle?.color }),
+  )
+
+  // long explanations are folded by default on mobile + compact node chips
+  const foldInfo = await m.evaluate(() => {
+    const mob = document.querySelector('[data-testid="active-event-note-mobile"]')
+    const desk = document.querySelector('[data-testid="active-event-note"]')
+    const scroller = document.querySelector('.node-scroller')
+    return {
+      mobOpen: mob ? mob.open : null,
+      mobVisible: mob ? mob.getBoundingClientRect().height > 0 : false,
+      deskVisible: desk ? getComputedStyle(desk).display !== 'none' : false,
+      snap: scroller ? getComputedStyle(scroller).scrollSnapType : '',
+      chips: [...document.querySelectorAll('.node-chip')].map((b) => b.innerText.trim()),
+    }
+  })
+  check('mobile matrix folds long notes into a closed 口径说明 strip', foldInfo.mobOpen === false && foldInfo.mobVisible && foldInfo.deskVisible === false, JSON.stringify(foldInfo))
+  check('mobile node chips are compact (当前 / 威尔士后 / 大奖赛后 …) with scroll-snap', foldInfo.snap.includes('x') && foldInfo.chips[0] === '当前' && foldInfo.chips.every((c) => c.length <= 6), JSON.stringify(foldInfo.chips))
+
+  // next-season matrix on mobile: discontinued columns retained & badged
+  await m.getByRole('tab', { name: /下一赛季初/ }).click()
+  await m.waitForTimeout(300)
+  const nsInfo = await m.evaluate(() => {
+    const th = document.querySelector('[data-testid="matrix-next-table"] thead')
+    if (!th) return null
+    const nth = [...th.querySelectorAll('th[data-col]')]
+    return {
+      text: th.innerText,
+      hasSam: !!th.querySelector('th[data-col="saudi-arabia-masters"]'),
+      hasXgp: !!th.querySelector('th[data-col="xian-grand-prix"]'),
+      colCount: nth.length,
+      clipped: nth.filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+      overflowPage: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  check(
+    'mobile next-season matrix keeps discontinued columns (沙特赛 / 西安赛 · 停办 · 纯扣无补)',
+    !!nsInfo && nsInfo.hasSam && nsInfo.hasXgp && nsInfo.text.includes('停办 · 纯扣无补') &&
+      nsInfo.colCount === rankings.nextSeason.events.length && nsInfo.clipped === 0 && !nsInfo.overflowPage,
+    JSON.stringify(nsInfo && { hasSam: nsInfo.hasSam, hasXgp: nsInfo.hasXgp, colCount: nsInfo.colCount, clipped: nsInfo.clipped, overflow: nsInfo.overflowPage }),
+  )
+
+  // what-if on mobile: discontinued events are not offered as assumption targets
+  await bottomNav.locator('button[aria-label="情景模拟"]').click()
+  await m.waitForTimeout(280)
+  const optVals = await m.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
+  const discSlugsAll = rankings.events.filter((e) => e.discontinued).map((e) => e.slug)
+  const simSlugs = rankings.events.filter((e) => !e.discontinued && (e.status ?? 'upcoming') === 'upcoming' && (e.prizeTable?.length ?? 0) > 0).map((e) => e.slug)
+  check(
+    'mobile what-if excludes discontinued columns from event options',
+    optVals.includes('current') && discSlugsAll.every((s) => !optVals.includes(s)) && simSlugs.every((s) => optVals.includes(s)),
+    JSON.stringify({ optVals, discSlugsAll }),
+  )
   await mctx.close()
 
   check('no console errors / page errors', errors.length === 0, errors.slice(0, 3).join(' | '))

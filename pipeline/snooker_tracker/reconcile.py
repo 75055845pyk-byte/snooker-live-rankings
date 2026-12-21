@@ -15,18 +15,26 @@ def _cell_points(cell: dict[str, Any] | None) -> int:
     return 0
 
 
+def _column_key(slug: str | None, header: dict[str, Any], idx: int) -> str:
+    """Stable dict key for a rank-list column: catalog slug, or col-<code> for unknown events."""
+    if slug:
+        return slug
+    code = (header.get("code") or "").strip()
+    return f"col-{code.lower()}" if code and code != "..." else f"col-{idx}"
+
+
 def map_prev_columns(prev_doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Map catalog slug -> column info for a season-end list of season-2."""
+    """Map catalog slug (or col-<code> for unknown historical events) -> column info."""
     first_cells = prev_doc["rows"][0]["cells"] if prev_doc["rows"] else []
     out: dict[str, dict[str, Any]] = {}
     for idx, header in enumerate(prev_doc["events"]):
         if header["code"] == "..." or not header["nameEn"]:
             continue
         slug = event_slug(header["nameEn"])
-        if not slug:
-            continue
+        key = _column_key(slug, header, idx)
         cell = first_cells[idx] if idx < len(first_cells) else None
-        out[slug] = {
+        out[key] = {
+            "key": key,
             "slug": slug,
             "colIndex": idx,
             "code": header["code"],
@@ -38,20 +46,22 @@ def map_prev_columns(prev_doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def map_current_columns(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Map catalog slug -> column info for the current-season end-of-season list."""
+    """Map catalog slug (or col-<code>) -> column info for a current-season list."""
     first_cells = doc["rows"][0]["cells"] if doc["rows"] else []
     out: dict[str, dict[str, Any]] = {}
     for idx, header in enumerate(doc["events"]):
         if header["code"] == "..." or not header["nameEn"]:
             continue
         slug = event_slug(header["nameEn"])
+        key = _column_key(slug, header, idx)
         cell = first_cells[idx] if idx < len(first_cells) else None
-        key = slug or f"col-{idx}"
         out[key] = {
+            "key": key,
             "slug": slug,
             "colIndex": idx,
             "code": header["code"],
             "nameEn": header["nameEn"],
+            "dateLabel": header.get("dateLabel", ""),
             "eventId": cell.get("eventId") if cell else None,
         }
     return out
@@ -120,6 +130,7 @@ def reconcile_players(
     active_slug: str | None = None,
     overrides: dict[str, Any] | None = None,
     season: int | None = None,
+    expired_slugs: list[str] | None = None,
 ) -> dict[str, Any]:
     """Derive per-event defending points for every player and run the £0 checks.
 
@@ -133,6 +144,11 @@ def reconcile_players(
 
         liveTotal - defendingTotal(remaining events only)
                   + lockedGuaranteed(remaining events only) == floorTotal (template 42)
+
+    Historical columns are driven, not calendar-driven: ``remaining_slugs`` may include
+    historical columns whose event is no longer on the calendar (discontinued /
+    "纯扣无补" columns), and the coverage check below flags any non-zero historical
+    column that is neither active, nor pending, nor expired.
 
     Special cases handled deterministically from the data:
       * points reset (new tour card): floor == live + locked_remaining while upcoming
@@ -179,6 +195,35 @@ def reconcile_players(
     # remaining events must be resolvable in the season-2 end-of-season list
     missing_prev = [s for s in remaining_slugs if s not in prev_cols]
     add_check("remaining_events_mapped_to_prev_season", not missing_prev, f"missing={missing_prev}")
+
+    # historical-column coverage: every historical ranking column that still carries
+    # non-zero points must be accounted for as active / pending / expired.  A non-zero
+    # column that is none of those would be silently dropped (e.g. a discontinued event
+    # that is still inside the two-year window) — flag it loudly.
+    expired_set = set(expired_slugs or [])
+    pending_set = set(remaining_slugs)
+    uncovered: list[dict[str, Any]] = []
+    for key, col in prev_cols.items():
+        if key == active_slug or key in pending_set or key in expired_set:
+            continue
+        eid = col.get("eventId")
+        nz_players = 0
+        nz_sum = 0
+        for r in rows42_prev.values():
+            cell = cell_for_event(r, eid) if eid is not None else None
+            if cell and cell["kind"] in ("points", "zero", "prize_only") and int(cell["value"] or 0) > 0:
+                nz_players += 1
+                nz_sum += int(cell["value"] or 0)
+        if nz_players:
+            uncovered.append({
+                "eventSlug": key, "code": col.get("code"), "nameEn": col.get("nameEn"),
+                "dateLabel": col.get("dateLabel", ""), "players": nz_players, "points": nz_sum,
+            })
+    add_check(
+        "historical_columns_covered", not uncovered,
+        "all non-zero historical columns are active / pending / expired" if not uncovered
+        else f"uncovered={[(u['eventSlug'], u['players'], u['points']) for u in uncovered]}",
+    )
 
     # ordering of each source list is by descending total
     def ordered(rows: list[dict[str, Any]], rank_key: str) -> bool:
@@ -379,6 +424,13 @@ def reconcile_players(
             "dateLabel": active_header.get("dateLabel", ""),
         },
         "remainingSlugs": list(remaining_slugs),
+        "historicalCoverage": {
+            "ok": not uncovered,
+            "uncovered": uncovered,
+            "active": active_slug,
+            "pending": list(remaining_slugs),
+            "expired": sorted(expired_set),
+        },
         "groups": groups,
         "mismatches": mismatches,
         "pointsResetPlayers": sorted(reset_players),
