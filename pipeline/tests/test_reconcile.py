@@ -20,7 +20,7 @@ def _docs(t42_html: str | None = None):
 def _run(t42_html: str | None = None, overrides=OVERRIDES, season: int | None = 2026):
     t35, t42, prev, t31 = _docs(t42_html)
     return reconcile.reconcile_players(
-        t35, t42, prev, t31, remaining_slugs=REMAINING, current_slug="scottish-open", overrides=overrides, season=season,
+        t35, t42, prev, t31, remaining_slugs=REMAINING, active_slug="scottish-open", overrides=overrides, season=season,
     )
 
 
@@ -132,7 +132,7 @@ def test_structural_mismatch_in_player_sets():
     prev = parse.parse_rank_list(ff.t42_prev_html(), "provisionalmoneyseedings")
     t31 = parse.parse_official(ff.t31_html())
     t42["rows"] = [r for r in t42["rows"] if r["pid"] != 105]
-    res = reconcile.reconcile_players(t35, t42, prev, t31, remaining_slugs=REMAINING, current_slug="scottish-open", overrides=OVERRIDES, season=2026)
+    res = reconcile.reconcile_players(t35, t42, prev, t31, remaining_slugs=REMAINING, active_slug="scottish-open", overrides=OVERRIDES, season=2026)
     assert res["ok"] is False
     check = next(c for c in res["checks"] if c["name"] == "player_sets_match")
     assert check["ok"] is False

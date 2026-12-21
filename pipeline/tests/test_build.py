@@ -42,6 +42,7 @@ def test_rankings_document(built_docs):
     # current event & pending final
     ce = r["currentEvent"]
     assert ce["id"] == 9001 and ce["slug"] == "scottish-open"
+    assert ce["inProgress"] is True and ce["code"] == "SO"
     m = ce["pendingMatches"][0]
     assert m["player1"]["nameEn"] == "Alpha One" and m["player2"]["nameEn"] == "Beta Two"
     assert m["scheduledBeijing"] == "2026-12-16 21:00"
@@ -96,6 +97,10 @@ def test_schedule_separates_ranking_and_invitational(built_docs):
     r = built_docs["rankings"]
     assert all(e["slug"] not in ("masters",) for e in r["events"])
     assert s["nextSeason"]["events"][0]["nameZh"] == "英国公开赛"
+    # earlier main-tour events are listed as finished (not as upcoming / current)
+    fin = {e["nameEn"]: e for e in s["finished"]}
+    assert fin["Autumn Championship"]["status"] == "finished" and fin["Autumn Championship"]["countsForRanking"] is True
+    assert all(e["slug"] != "autumn-championship" for e in s["remaining"] + s["current"])
 
 
 def test_meta_document(built_docs):
@@ -130,12 +135,14 @@ def test_reconciliation_mismatch_blocks_publish_and_keeps_previous_snapshot(tmp_
     # previous good data untouched
     assert (out / "rankings.json").read_text(encoding="utf-8") == sentinel
     assert not (out / "meta.json").exists()
-    # staged output keeps the mismatch details in meta.json
+    # staged output keeps the mismatch details in meta.json (+ a failure.json marker for CI artifacts)
     meta = json.loads((failed / "meta.json").read_text(encoding="utf-8"))
     m = meta["reconciliation"]["mismatches"][0]
     assert meta["reconciliation"]["ok"] is False
     assert (m["playerId"], m["diff"], m["floorTotal"], m["expectedFloor"]) == (106, 1000, 38000, 37000)
     assert m["defendingSites"] == [{"eventSlug": "german-masters", "points": 3000, "kind": "points"}]
+    failure = json.loads((failed / "failure.json").read_text(encoding="utf-8"))
+    assert failure["reason"] == "reconciliation_mismatch" and failure["mismatchCount"] == 1
 
 
 def test_allow_mismatch_publishes_with_warning_flag(tmp_path, schema):
@@ -163,6 +170,9 @@ def test_garbage_fetch_never_overwrites_data(tmp_path):
     rc = build.main(["--offline", "--fixtures", str(fx), "--out", str(out), "--failed-dir", str(tmp_path / "failed"), "--today", "2026-12-14"])
     assert rc == 2
     assert (out / "rankings.json").read_text(encoding="utf-8") == '{"keep": true}'
+    # failed builds always leave evidence for the CI artifact upload
+    failure = json.loads((tmp_path / "failed" / "failure.json").read_text(encoding="utf-8"))
+    assert failure["reason"] in ("fetch_failed", "parse_failed", "integrity_gate")
 
 
 def test_history_is_compact_and_deduplicated(built):
@@ -188,6 +198,8 @@ def test_invalid_overrides_missing_season_blocks_build(tmp_path):
     ])
     assert rc == 2
     assert (out / "rankings.json").read_text(encoding="utf-8") == '{"keep": true}'
+    failure = json.loads((tmp_path / "failed" / "failure.json").read_text(encoding="utf-8"))
+    assert failure["reason"] == "invalid_overrides" and "season" in failure["detail"]
 
 
 def test_history_dedupes_identical_rankings_and_appends_real_changes(tmp_path):

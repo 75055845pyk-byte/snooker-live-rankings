@@ -117,24 +117,39 @@ def reconcile_players(
     t42_prev: dict[str, Any],
     t31: dict[str, Any] | None,
     remaining_slugs: list[str],
-    current_slug: str | None = None,
+    active_slug: str | None = None,
     overrides: dict[str, Any] | None = None,
     season: int | None = None,
 ) -> dict[str, Any]:
     """Derive per-event defending points for every player and run the £0 checks.
 
-    Identity: liveTotal - defendingTotal + lockedGuaranteed == floorTotal (template 42).
+    Rollover model (dynamic, driven by the T35 header): template=35 always shows exactly
+    one event column — the *active* cut-off being applied right now (e.g. ``SO`` during
+    the Scottish Open, ``GM`` right after the final).  For that active event snooker.org
+    has already deducted the two-years-ago points from the live total AND already added
+    the points earned / qualification guarantees of the current edition — so the active
+    event must never be treated as "to be deducted" or "locked" again.  Only the ranking
+    events strictly *after* the active column are pending deduction sites:
+
+        liveTotal - defendingTotal(remaining events only)
+                  + lockedGuaranteed(remaining events only) == floorTotal (template 42)
 
     Special cases handled deterministically from the data:
-      * points reset (new tour card): floor == live - 0 + locked while the 2024/25 list
-        shows points -> those old points are no longer part of the rolling total.
+      * points reset (new tour card): floor == live + locked_remaining while upcoming
+        events still show season-2 points on template 42 -> those old points are no
+        longer part of the rolling total (their active-column prev deduction counts as 0).
       * carry-over deductions (e.g. an amateur World Championship win that was not on the
-        season-2 list) are declared explicitly in overrides.json.
+        season-2 list) are declared explicitly in overrides.json (season-scoped).
     """
     overrides = overrides or {}
     carryover: dict[str, dict[str, dict[str, Any]]] = {
         str(pid): {k: v for k, v in evs.items()} for pid, evs in overrides.get("carryoverDeductions", {}).items()
     }
+
+    t35_events = t35.get("events") or []
+    active_header = t35_events[0] if t35_events else {}
+    if active_slug is None and active_header.get("nameEn"):
+        active_slug = event_slug(active_header["nameEn"])
 
     prev_cols = map_prev_columns(t42_prev)
     cur_cols = map_current_columns(t42)
@@ -151,6 +166,10 @@ def reconcile_players(
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
 
     set35, set42 = set(rows35), set(rows42)
+    add_check(
+        "t35_active_column_mapped", bool(active_slug and active_header.get("nameEn")),
+        f"header={active_header.get('code')}/{active_header.get('nameEn')} slug={active_slug}",
+    )
     add_check("player_sets_match", set35 == set42,
               f"t35={len(set35)} t42={len(set42)} only35={sorted(set35 - set42)} only42={sorted(set42 - set35)}")
     if rows31:
@@ -292,14 +311,21 @@ def reconcile_players(
         if points_reset:
             reset_players.append(pid)
 
-        # live cut-off identity: pointsChange == current event points - deducted two years ago
+        # live cut-off identity: pointsChange == active event points - deducted two years ago.
+        # Players whose remaining defending is already 0 (floor == live) but whose pointsChange
+        # still equals the active points un-deducted are reset players whose old GM-type points
+        # left the rolling total earlier (they keep the same 2024/25 points on template 42 for
+        # later events only if any; here there are none) — the deduction two years ago counts 0.
         cur_cell = r35["cells"][0] if r35["cells"] else None
         cur_points = _cell_points(cur_cell) if cur_cell else 0
         deducted_prev = 0
-        if current_slug and current_slug in prev_cols:
-            deducted_prev = _player_prev_cell_points(rows42_prev.get(pid), prev_cols[current_slug]["eventId"])
-            if points_reset:
-                deducted_prev = 0
+        if active_slug and active_slug in prev_cols:
+            deducted_prev = _player_prev_cell_points(rows42_prev.get(pid), prev_cols[active_slug]["eventId"])
+        if not points_reset and deducted_prev > 0 and r35["pointsChange"] == cur_points:
+            points_reset = True
+            reset_players.append(pid)
+        if points_reset:
+            deducted_prev = 0
         if r35["pointsChange"] != cur_points - deducted_prev:
             live_cutoff_bad.append({
                 "playerId": pid, "name": r35["name"], "pointsChange": r35["pointsChange"],
@@ -316,7 +342,7 @@ def reconcile_players(
             "pointsReset": points_reset,
             "reconStatus": status,
             "currentEvent": {
-                "slug": current_slug,
+                "slug": active_slug,
                 "points": cur_points if cur_cell and cur_cell["kind"] != "blank" else None,
                 "pointsValue": cur_points,
                 "kind": cur_cell["kind"] if cur_cell else "blank",
@@ -345,7 +371,14 @@ def reconcile_players(
     return {
         "ok": ok,
         "tolerance": 0,
-        "rule": "liveTotal - defendingTotal + lockedGuaranteed == floorTotal (template 42, ±£0)",
+        "rule": "liveTotal - defendingTotal(剩余待扣站) + lockedGuaranteed(剩余站已锁定) == floorTotal (template 42, ±£0)",
+        "activeEvent": {
+            "slug": active_slug,
+            "code": active_header.get("code"),
+            "nameEn": active_header.get("nameEn"),
+            "dateLabel": active_header.get("dateLabel", ""),
+        },
+        "remainingSlugs": list(remaining_slugs),
         "groups": groups,
         "mismatches": mismatches,
         "pointsResetPlayers": sorted(reset_players),

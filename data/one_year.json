@@ -5,7 +5,7 @@
   "label": "2026/27"
  },
  "titleEn": "Provisional World Grand Prix Rankings",
- "generatedAtUtc": "2026-12-20T14:18:00Z",
+ "generatedAtUtc": "2026-12-20T21:32:00Z",
  "info": "Provisional World Grand Prix rankings, including guaranteed ranking money for upcoming events. The top 32 will qualify for the World Grand Prix . Red numbers means the player is still in the event.",
  "events": [
   {
@@ -219,6 +219,44 @@
  },
  "players": [
   {
+   "id": 2469,
+   "nameEn": "Wu Yize",
+   "nameZh": "吴宜泽",
+   "hasZh": true,
+   "pinyin": "wuyize",
+   "initials": "wyz",
+   "country": "China",
+   "countryZh": "中国",
+   "flag": "cn",
+   "rank": 1,
+   "change": 438000,
+   "total": 438000,
+   "insideCutoff": true,
+   "newcomer": false,
+   "stillIn": true,
+   "stillInCols": [
+    11
+   ],
+   "championCols": [
+    5,
+    10
+   ],
+   "points": [
+    null,
+    15000,
+    0,
+    3000,
+    9000,
+    177000,
+    0,
+    9000,
+    125000,
+    0,
+    100000,
+    0
+   ]
+  },
+  {
    "id": 12,
    "nameEn": "Judd Trump",
    "nameZh": "贾德·特鲁姆普",
@@ -228,7 +266,7 @@
    "country": "England",
    "countryZh": "英格兰",
    "flag": "gb-eng",
-   "rank": 1,
+   "rank": 2,
    "change": 407200,
    "total": 407200,
    "insideCutoff": true,
@@ -252,44 +290,6 @@
     312500,
     null,
     null,
-    0
-   ]
-  },
-  {
-   "id": 2469,
-   "nameEn": "Wu Yize",
-   "nameZh": "吴宜泽",
-   "hasZh": true,
-   "pinyin": "wuyize",
-   "initials": "wyz",
-   "country": "China",
-   "countryZh": "中国",
-   "flag": "cn",
-   "rank": 2,
-   "change": 383000,
-   "total": 383000,
-   "insideCutoff": true,
-   "newcomer": false,
-   "stillIn": true,
-   "stillInCols": [
-    10,
-    11
-   ],
-   "championCols": [
-    5
-   ],
-   "points": [
-    null,
-    15000,
-    0,
-    3000,
-    9000,
-    177000,
-    0,
-    9000,
-    125000,
-    0,
-    45000,
     0
    ]
   },
@@ -635,7 +635,6 @@
    "newcomer": false,
    "stillIn": true,
    "stillInCols": [
-    10,
     11
    ],
    "championCols": [],

@@ -122,6 +122,7 @@ export function MatrixView({
   }, [projection, rankings.players])
 
   const atEnd = node === events.length
+  const ce = rankings.currentEvent
   const endConsistent = useMemo(() => {
     if (!atEnd) return true
     return rankings.players.every((p) => (projection.get(p.id)?.total ?? -1) === p.floorTotal)
@@ -133,7 +134,14 @@ export function MatrixView({
     return `${events[k - 1].shortZh}后`
   }
   const nodeTitle = (k: number): string => {
-    if (k === 0) return '当前：苏格兰公开赛决赛前（template=35 实时口径，已按本站结算：扣两年前同站 + 计入本站所得/保底）'
+    if (k === 0) {
+      if (ce) {
+        return ce.inProgress
+          ? `当前：${ce.nameZh}进行中（template=35 实时口径，已按本站结算：扣两年前同站 + 计入本站所得/保底）`
+          : `当前：${ce.nameZh}开杆前（template=35 活跃列已按本站结算：扣两年前同站 + 计入资格赛保底/已得）`
+      }
+      return '当前：template=35 实时口径'
+    }
     if (k === events.length) return '赛季末：世锦赛结束后（= template=42 赛季末底盘，已用 £0 校验）'
     return `扣至「${events[k - 1].nameZh}」结束后：假设该站及之前各站仅结算当前已锁定保底、不计其他新增积分`
   }
@@ -157,6 +165,19 @@ export function MatrixView({
 
       {scope === 'current' ? (
         <>
+          {ce && (
+            <div className="card-soft flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink2" data-testid="active-event-note">
+              <span className="pill border border-brand/45 bg-brand/15 text-brandtext">
+                T35 活跃站{ce.inProgress ? ' · 进行中' : ' · 下一站'}
+              </span>
+              <span className="font-bold text-ink">{ce.nameZh}</span>
+              <span className="text-muted">
+                {ce.datesLabel}
+                {ce.deductedFrom ? ` · 已扣 ${ce.deductedFrom.labelZh}` : ''}
+                {' '}· 本站已得/资格赛保底已计入实时总分，不再列作待扣列；下方 {events.length} 站为后续待扣。
+              </span>
+            </div>
+          )}
           {/* node stepper */}
           <div className="card px-3 py-3 sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -240,7 +261,7 @@ export function MatrixView({
                             </span>
                             <span className="text-[10px] font-semibold text-gold/90">扣 {ev.deducts ? `${ev.deducts.editionYear} ${ev.shortZh}` : '—'}</span>
                             {ev.lockedPlayers > 0 && (
-                              <span className="pill border border-gold/40 bg-gold/10 text-[9px] text-gold" title={`${ev.lockedPlayers} 人已提前锁定本站 2027 保底，合计 ${fmtMoney(ev.lockedTotal)}（已计入赛季末底盘，尚未计入实时总分）`}>
+                              <span className="pill border border-gold/40 bg-gold/10 text-[9px] text-gold" title={`${ev.lockedPlayers} 人已提前锁定本站 ${ev.start.slice(0, 4)} 保底，合计 ${fmtMoney(ev.lockedTotal)}（已计入赛季末底盘，尚未计入实时总分）`}>
                                 <Lock className="h-2.5 w-2.5" />锁定 {ev.lockedPlayers}
                               </span>
                             )}
@@ -269,7 +290,7 @@ export function MatrixView({
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
                                   <span className="truncate font-bold text-ink">{playerName(p)}</span>
-                                  {p.pointsReset && <span className="pill border border-line bg-panel2 text-[9px] text-muted" title="积分重置：2024/25 积分已不再计入">重置</span>}
+                                  {p.pointsReset && <span className="pill border border-line bg-panel2 text-[9px] text-muted" title="积分重置：两年前旧积分已不再计入滚动总分">重置</span>}
                                   {p.lockedGuaranteed > 0 && (
                                     <span className="pill border border-gold/40 bg-gold/10 text-[9px] text-gold" title={`已提前锁定保底 ${fmtMoney(p.lockedGuaranteed)}`}>
                                       <Lock className="h-2.5 w-2.5" />
@@ -412,8 +433,8 @@ export function MatrixView({
         <span><span className="heat-cell heat-0 !min-w-0 !px-1 !text-[11px]">0</span> 参赛 0 分 · <span className="heat-cell heat-0 !min-w-0 !px-1 !text-[11px]">·</span> 未参赛 / 无积分</span>
         <span><span className="text-gold">†</span> 遗留积分特例（如 2025 世锦赛业余冠军）</span>
         <span><span className="text-muted underline decoration-dotted">–</span> 积分重置（旧积分不再计入）</span>
-        <span><Lock className="inline h-3 w-3 text-gold" /> 已提前锁定的资格赛保底（计入赛季末底盘，未计入实时总分）</span>
-        <span className="text-muted/90">已结算列的色块会淡出；GM 列的锁定数标在待扣下方。</span>
+        <span><Lock className="inline h-3 w-3 text-gold" /> 已提前锁定的资格赛保底（计入赛季末底盘，未计入实时总分；仅晚于 T35 活跃列的赛事）</span>
+        <span className="text-muted/90">已结算列的色块会淡出；锁定数标在对应待扣格下方。</span>
       </div>
     </div>
   )

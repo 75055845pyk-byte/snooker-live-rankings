@@ -99,10 +99,11 @@ def test_real_snapshot_structure(docs):
     assert all(p["nameEn"] and len(p["flag"]) >= 2 for p in players)
     ids = {p["id"] for p in players}
 
-    # in-progress event: every pending / live match keeps the no-double-count delta rule
+    # in-progress / active event: every pending / live match keeps the no-double-count delta rule
     ce = r["currentEvent"]
     if ce is not None:
         assert ce["slug"] and ce["nameZh"] and ce["start"] and ce["end"]
+        assert isinstance(ce["inProgress"], bool)
         assert set(ce["stillInPlayerIds"]) <= ids
         for p in players:
             if p["id"] in ce["stillInPlayerIds"]:
@@ -156,6 +157,19 @@ def test_real_snapshot_structure(docs):
     for e in inv:
         assert e["countsForRanking"] is False and "不计/不扣" in e["tagZh"]
         assert e.get("deducts") is None and e["typeLabelZh"] == "邀请赛"
+    # the active T35 event (when not in progress) is highlighted as the next ranking stop
+    nexts = [e for e in ranking if e.get("isNext")]
+    assert len(nexts) <= 1
+    if ce is not None and not ce["inProgress"]:
+        assert nexts and nexts[0]["slug"] == ce["slug"], (ce["slug"], [e["slug"] for e in nexts])
+        assert "下一站" in nexts[0]["tagZh"]
+    # finished events are reported separately (e.g. the Scottish Open right after its final)
+    assert isinstance(sch.get("finished"), list) and sch["finished"]
+    assert all(e["status"] == "finished" for e in sch["finished"])
+    assert [e["start"] for e in sch["finished"]] == sorted((e["start"] for e in sch["finished"]), reverse=True)
+    for e in sch["finished"]:
+        assert e["type"] in ("ranking", "invitational") and "已完赛" in e["tagZh"]
+        assert e["countsForRanking"] == (e["type"] == "ranking")
     for e in sch["nextSeason"]["events"]:
         assert e["type"] in ("ranking", "invitational")
 
@@ -177,36 +191,68 @@ def test_real_snapshot_structure(docs):
     assert meta["names"]["zhMapped"] == len(mapped)
 
 
-def test_whatif_locked_guarantee_rule_on_real_snapshot(docs):
-    """丁俊晖型（已锁定 £5,400 资格赛保底）德国大师赛夺冠：
-    实时总分 +£(100,000 − GM25 待扣)，赛季末底盘 +£(100,000 − 5,400) = +£94,600（不重复扣、不漏加）。
+def test_whatif_active_event_rule_on_real_snapshot(docs):
+    """T35 活跃列（进行中或下一站）的已计入积分同时存在于实时总分与赛季末底盘：
+    模拟该站夺冠只补差额（champion − 已计入），实时与底盘同步 +差额。
+    例如德国大师赛阶段丁俊晖已带 £5,400 资格赛保底 → 夺冠实时/底盘均 +£94,600。
     """
     r = docs["rankings"]
-    events, players = r["events"], r["players"]
-    gm_idx = next(i for i, e in enumerate(events) if e["slug"] == "german-masters")
-    gm = events[gm_idx]
-    champion = next(s["points"] for s in gm["prizeTable"] if s["key"] == "champion")
-    locked_players = [p for p in players if p["locked"][gm_idx]["points"] > 0]
-    assert locked_players, "expected players with a locked German Masters guarantee"
-    res = simulate.apply_assumptions(players, events, r["currentEvent"], [
-        {"scope": "remaining", "eventSlug": "german-masters", "playerId": p["id"], "newPoints": champion}
-        for p in locked_players
+    ce = r["currentEvent"]
+    assert ce is not None and isinstance(ce["inProgress"], bool)
+    champion = next((s["points"] for s in (ce.get("prizeTable") or []) if s["key"] == "champion"), None)
+    if not champion:
+        pytest.skip("active event has no champion prize table")
+    included = [p for p in r["players"] if (p["currentEvent"]["points"] or 0) > 0]
+    assert included, "expected players with points already counted in the active column"
+    res = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "current", "eventSlug": ce["slug"], "playerId": p["id"], "newPoints": champion}
+        for p in included
     ])
-    for p in locked_players:
+    for p in included:
         s = res[p["id"]]
-        locked = p["locked"][gm_idx]["points"]
-        defending = p["defending"][gm_idx]["points"]
-        assert s["liveDelta"] == champion - defending, p["nameEn"]
-        assert s["floorDelta"] == champion - locked, p["nameEn"]
-        assert s["floorTotal"] == p["floorTotal"] + champion - locked
-        # the £0 identity still holds after the simulated cut-off
-        def_rest = p["defendingTotal"] - defending
-        locked_rest = p["lockedGuaranteed"] - locked
-        assert s["liveTotal"] - def_rest + locked_rest == s["floorTotal"], p["nameEn"]
-        # the locked guarantee is never counted twice nor left out
-        assert s["liveTotal"] - s["floorTotal"] == def_rest - locked_rest
-    ding = next((p for p in locked_players if p["id"] == 224), None)
-    if ding is not None and ding["locked"][gm_idx]["points"] == 5400:
-        s = res[ding["id"]]
-        assert s["floorDelta"] == champion - 5400
-        assert s["liveDelta"] == champion - ding["defending"][gm_idx]["points"]
+        counted = p["currentEvent"]["points"] or 0
+        assert s["liveDelta"] == champion - counted, p["nameEn"]
+        assert s["floorDelta"] == champion - counted, p["nameEn"]
+        # the £0 identity still holds after the simulated active-event result
+        assert s["liveTotal"] - p["defendingTotal"] + p["lockedGuaranteed"] == s["floorTotal"], p["nameEn"]
+    ding = next((p for p in included if p["id"] == 224), None)
+    if ding is not None and ding["currentEvent"]["points"] == 5400 and ce["slug"] == "german-masters":
+        assert champion == 100000
+        assert res[ding["id"]]["liveDelta"] == champion - 5400
+        assert res[ding["id"]]["floorDelta"] == champion - 5400
+
+
+def test_whatif_remaining_event_locked_rule_on_real_snapshot(docs):
+    """后续待扣站（尚未成为 T35 活跃列、资格赛保底已进 T42）：
+    实时含两年前待扣、底盘已含锁定保底 → 夺冠实时 +(champion − defending)、底盘 +(champion − locked)，
+    模拟该站结算后 £0 恒等式仍成立。"""
+    r = docs["rankings"]
+    ce = r["currentEvent"]
+    events, players = r["events"], r["players"]
+    checked = 0
+    for idx, ev in enumerate(events):
+        champion = next((s["points"] for s in ev["prizeTable"] if s["key"] == "champion"), None)
+        if not champion:
+            continue
+        locked_players = [p for p in players if p["locked"][idx]["points"] > 0]
+        if not locked_players:
+            continue
+        checked += len(locked_players)
+        res = simulate.apply_assumptions(players, events, ce, [
+            {"scope": "remaining", "eventSlug": ev["slug"], "playerId": p["id"], "newPoints": champion}
+            for p in locked_players
+        ])
+        for p in locked_players:
+            s = res[p["id"]]
+            locked = p["locked"][idx]["points"]
+            defending = p["defending"][idx]["points"]
+            assert s["liveDelta"] == champion - defending, (ev["slug"], p["nameEn"])
+            assert s["floorDelta"] == champion - locked, (ev["slug"], p["nameEn"])
+            # the £0 identity still holds after the simulated cut-off
+            def_rest = p["defendingTotal"] - defending
+            locked_rest = p["lockedGuaranteed"] - locked
+            assert s["liveTotal"] - def_rest + locked_rest == s["floorTotal"], (ev["slug"], p["nameEn"])
+            assert s["liveTotal"] - s["floorTotal"] == def_rest - locked_rest
+    if checked == 0:
+        # outside the window where a future event already has locked guarantees this is expected
+        assert all(e["lockedTotal"] == 0 for e in events)

@@ -120,7 +120,8 @@ export function RankingsView({
 
   const sorted = useMemo(() => sortPlayers(players, sortKey, sortDir), [players, sortKey, sortDir])
   const ce = rankings.currentEvent
-  const stillInLabel = rankings.currentEvent?.roundZh === '决赛' ? '决赛中' : '本站未完'
+  const stillInLabel = ce?.roundZh === '决赛' ? '决赛中' : '本站未完'
+  const prev2Label = `${rankings.season.code - 2}/${String(rankings.season.code - 1).slice(2)}`
 
   if (players.length === 0) {
     const watchEmpty = filter === 'watch' && watchlist.length === 0 && !query
@@ -160,9 +161,9 @@ export function RankingsView({
                   </button>
                 </th>
                 <th className="sticky-col left-[78px] min-w-[210px] text-left font-display text-[13px] font-bold uppercase tracking-[0.08em]">选手</th>
-                <SortHead label="实时积分" k="live" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="当前临时总分（template=35，含本站已计入奖金）" />
-                <SortHead label="本站净变动" k="net" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="本站（苏格兰公开赛）已计入 − 两年前同站已扣的净变动" />
-                <SortHead label="未来待扣" k="defending" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="未来 7 站两年前（2024/25）同站积分合计；点击按扣分最多排序" />
+                <SortHead label="实时积分" k="live" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="当前临时总分（template=35，含 T35 活跃站已计入的所得/资格赛保底）" />
+                <SortHead label="本站净变动" k="net" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title={`T35 活跃站（${ce?.nameZh ?? '当前站'}）已计入 − 两年前同站已扣的净变动`} />
+                <SortHead label="未来待扣" k="defending" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title={`后续 ${rankings.events.length} 站两年前同站积分合计（不含已结算的 T35 活跃站）；点击按扣分最多排序`} />
                 <SortHead label="扣完后保底基准" k="floor" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="实时积分 − 未来待扣 + 已锁定保底 = 赛季末底盘（template=42）" />
                 <SortHead label="扣完后模拟位次" k="jump" sortKey={sortKey} sortDir={sortDir} onSort={onSort} title="扣完剩余待扣分后的预计位次与升降幅度；点击按升幅最大排序" />
                 <th className="w-8" />
@@ -202,8 +203,8 @@ export function RankingsView({
                             {p.isCareerHigh && <span title={`潜在生涯最高排名（当前最高第 ${p.highestCareer ?? '?'} 位）`}>
                               <Star className="h-3 w-3 shrink-0 text-accent" />
                             </span>}
-                            {p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{stillInLabel}</Pill>}
-                            {p.pointsReset && <Pill tone="neutral" title="新赛季以新职业资格起步：2024/25 积分不再计入滚动总分，因此没有待扣分">积分重置</Pill>}
+                            {ce?.inProgress && p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{stillInLabel}</Pill>}
+                            {p.pointsReset && <Pill tone="neutral" title={`新赛季以新职业资格起步：两年前（${prev2Label}）积分不再计入滚动总分，因此没有待扣分`}>积分重置</Pill>}
                             {p.lockedGuaranteed > 0 && (
                               <Pill tone="gold" title={`已提前锁定资格赛保底 ${fmtMoney(p.lockedGuaranteed)}：已计入赛季末底盘，未计入实时总分`}>
                                 锁定 {fmtMoney(p.lockedGuaranteed)}
@@ -279,7 +280,7 @@ export function RankingsView({
                       <Flag code={p.flag} />
                       <span className="truncate text-[15px] font-bold text-ink">{p.nameZh || p.nameEn}</span>
                       {watched && <Star className="h-3 w-3 fill-gold text-gold" />}
-                      {p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{stillInLabel}</Pill>}
+                      {ce?.inProgress && p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{stillInLabel}</Pill>}
                       {p.lockedGuaranteed > 0 && <Pill tone="gold">锁定 {fmtMoney(p.lockedGuaranteed)}</Pill>}
                     </div>
                     <div className="mt-0.5 truncate text-[11.5px] text-muted">{p.hasZh ? p.nameEn : `${p.countryZh} · ${p.nameEn}`}</div>
@@ -318,8 +319,9 @@ export function RankingsView({
 
       <p className="px-1 text-[11.5px] leading-relaxed text-muted">
         <span className="font-bold text-ink2">读表：</span>名次徽章 = 临时排名（第 1 名绯红/深墨高亮），下方箭头 = 较官方排名升降；点击任意行查看两年积分构成与逐站待扣明细；桌面端点击表头可按「实时积分 / 待扣最多 / 扣完后基准 / 模拟升幅」等排序。
+        「本站净变动」= T35 活跃站（进行中或下一站）已计入 − 两年前同站已扣。
         <span className="text-warn"> 0*</span> = 种子/高排位选手首轮出局只拿奖金不计排名积分，因此后续不扣除；
-        「扣完后保底基准」= 实时 − 待扣 + 已锁定保底（与 snooker.org template=42 赛季末底盘一致）。
+        「扣完后保底基准」= 实时 − 未来待扣 + 已锁定保底（与 snooker.org template=42 赛季末底盘一致）。
       </p>
     </div>
   )

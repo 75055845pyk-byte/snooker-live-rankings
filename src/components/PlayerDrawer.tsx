@@ -112,6 +112,7 @@ export function PlayerDrawer({
   const events = rankings.events
   const ce = rankings.currentEvent
   const watched = watchlist.includes(playerId)
+  const prev2Label = `${rankings.season.code - 2}/${String(rankings.season.code - 1).slice(2)}`
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -167,9 +168,9 @@ export function PlayerDrawer({
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {p.isCareerHigh && <Pill tone="green">★ 潜在生涯最高</Pill>}
                 {p.isNewcomer && <Pill tone="blue">新秀</Pill>}
-                {p.pointsReset && <Pill tone="amber" title="新赛季以新职业资格起步：2024/25 积分不再计入滚动总分">积分重置</Pill>}
+                {p.pointsReset && <Pill tone="amber" title={`新赛季以新职业资格起步：${prev2Label} 积分不再计入滚动总分`}>积分重置</Pill>}
                 {p.tourCardSafe && <Pill tone="green" title="凭两年职业卡安全保级">两年卡安全</Pill>}
-                {p.isCareerHigh === false && p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{rankings.currentEvent?.roundZh === '决赛' ? '决赛进行中' : '本站仍在赛'}</Pill>}
+                {p.isCareerHigh === false && ce?.inProgress && p.currentEvent.stillIn && <Pill tone="green" className="anim-pulse">{ce.roundZh === '决赛' ? '决赛进行中' : '本站仍在赛'}</Pill>}
               </div>
             </div>
           </div>
@@ -207,10 +208,10 @@ export function PlayerDrawer({
               }
             />
             <Stat
-              label="未来合计待扣（7 站）"
+              label={`未来合计待扣（${events.length} 站）`}
               value={p.defendingTotal > 0 ? fmtMoney(p.defendingTotal) : '£0'}
               tone={p.defendingTotal > 0 ? 'gold' : undefined}
-              sub={p.pointsReset ? '积分重置：旧积分不再计入，无待扣' : p.defendingTotal > 0 ? '两年前（2024/25）同站积分之和' : '无待扣分'}
+              sub={p.pointsReset ? '积分重置：旧积分不再计入，无待扣' : p.defendingTotal > 0 ? `两年前（${prev2Label}）同站积分之和` : '无待扣分'}
             />
             <Stat
               label="扣完后保底基准（= 赛季末底盘）"
@@ -252,19 +253,19 @@ export function PlayerDrawer({
             </div>
           )}
 
-          {/* current event */}
+          {/* active event (T35 column): in progress or the next stop already settled in live */}
           {ce && (
             <section>
-              <h3 className="mb-1.5 text-[13px] font-extrabold text-ink">当前站（进行中）· {ce.nameZh}</h3>
+              <h3 className="mb-1.5 text-[13px] font-extrabold text-ink">{ce.inProgress ? '当前站（进行中）' : '下一站（T35 活跃列）'} · {ce.nameZh}</h3>
               <div className="overflow-hidden rounded-xl border border-line">
                 <div className="flex items-center justify-between gap-2 bg-panel2/60 px-3 py-2 text-[12px]">
-                  <span className="text-ink2">本站已计入（{ce.datesLabel}）</span>
+                  <span className="text-ink2">{ce.inProgress ? '本站已计入' : '本站已计入（资格赛保底/已得）'}（{ce.datesLabel}）</span>
                   <span className="num font-extrabold text-ink">{p.currentEvent.points != null && p.currentEvent.points > 0 ? `+${fmtMoney(p.currentEvent.points)}` : p.currentEvent.kind === 'zero' ? '£0（参赛未得分）' : '—（未参赛/未得分）'}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-3 py-2">
                   <Pill tone="green">✓ 已计入实时总分</Pill>
                   <Pill tone="green">✓ 已计入赛季末底盘</Pill>
-                  {p.currentEvent.stillIn && <Pill tone="amber">仍在赛（当前为保底金额）</Pill>}
+                  {p.currentEvent.stillIn && <Pill tone="amber">{ce.inProgress ? '仍在赛（当前为保底金额）' : '仍在签表（保底已计入）'}</Pill>}
                 </div>
                 {ce.deductedFrom && (
                   <div className="flex items-center justify-between gap-2 border-t border-line bg-panel2/30 px-3 py-2 text-[12px]">
@@ -307,7 +308,7 @@ export function PlayerDrawer({
                         {d?.kind === 'prize_only' ? (
                           <span className="cell-prize-only" title="种子/高排位首轮出局：只拿奖金不计积分，后续不扣">0*</span>
                         ) : d?.kind === 'reset' ? (
-                          <span className="num text-[13px] font-bold text-muted" title={d.oldPoints ? `2024/25 本站 £${d.oldPoints.toLocaleString('en-US')} 已因积分重置不再计入` : '积分重置'}>–</span>
+                          <span className="num text-[13px] font-bold text-muted" title={d.oldPoints ? `${prev2Label} 本站 £${d.oldPoints.toLocaleString('en-US')} 已因积分重置不再计入` : '积分重置'}>–</span>
                         ) : hasD ? (
                           <span className="num text-[14px] font-extrabold text-warn">−{fmtMoney(d.points)}</span>
                         ) : d?.kind === 'zero' ? (
@@ -350,7 +351,7 @@ export function PlayerDrawer({
             </ul>
             {p.pointsReset && (
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                该球员本赛季以新职业资格起步（积分重置）：2024/25 的旧积分已不再计入滚动总分，因此以上各站均无待扣（标 – 的格子在两年前原有积分）。
+                该球员本赛季以新职业资格起步（积分重置）：{prev2Label} 的旧积分已不再计入滚动总分，因此以上各站均无待扣（标 – 的格子在两年前原有积分）。
               </p>
             )}
           </section>

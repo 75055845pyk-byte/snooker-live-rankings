@@ -62,6 +62,8 @@ export interface CurrentEvent {
   country: string
   countryZh: string
   prizeWinner: number | null
+  /** true while the calendar says the event is running; false = next stop already settled inside T35 */
+  inProgress: boolean
   statusNote: string
   deductedFrom: DeductsInfo | null
   stillInPlayerIds: number[]
@@ -304,7 +306,9 @@ export interface ScheduleItem {
   type: 'ranking' | 'invitational'
   typeLabelZh: string
   countsForRanking: boolean
-  status: 'in_progress' | 'upcoming'
+  status: 'in_progress' | 'upcoming' | 'finished'
+  /** the ranking event matching the template=35 active column (next stop already settled in T35) */
+  isNext?: boolean
   tagZh: string
   noteZh: string
   deducts?: DeductsInfo | null
@@ -319,6 +323,7 @@ export interface ScheduleDoc {
   attribution: string
   current: ScheduleItem[]
   remaining: ScheduleItem[]
+  finished: ScheduleItem[]
   nextSeason: { season: { code: number; label: string }; note: string; events: ScheduleItem[] }
 }
 
@@ -378,6 +383,8 @@ export interface MetaDoc {
     ok: boolean
     tolerance: number
     rule: string
+    activeEvent?: { slug: string | null; code?: string | null; nameEn?: string | null; dateLabel?: string } | null
+    remainingSlugs?: string[]
     groups: { top20: GroupStat; top64: GroupStat; all: GroupStat }
     mismatchCount: number
     mismatches: ReconcileMismatch[]

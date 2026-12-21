@@ -217,7 +217,9 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
         key: 'current',
         scope: 'current',
         slug: ce.slug,
-        label: `进行中 · ${ce.nameZh}（${ce.roundZh ?? '本站'} / 全部轮次）`,
+        label: ce.inProgress
+          ? `进行中 · ${ce.nameZh}（${ce.roundZh ?? '本站'} / 全部轮次）`
+          : `下一站 · ${ce.nameZh}（${ce.datesLabel}）`,
         stages: ce.prizeTable,
       })
     }
@@ -425,7 +427,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
 
           {assumptions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
-              还没有假设。上方选择决赛胜者即可一键速算；也可以在下面为任意球员设定某站成绩（如「丁俊晖 · 世界锦标赛 · 夺冠」），实时查看总分、位次与赛季末底盘的联动变化。
+              还没有假设。{ce && ce.pendingMatches.length > 0 ? '上方选择决赛胜者即可一键速算；也可以' : ''}在下面为任意球员设定某站成绩（默认已选「{ce ? `${ce.inProgress ? '进行中' : '下一站'} · ${ce.nameZh}` : 'T35 活跃站'}」，可切换任意后续站点），实时查看总分、位次与赛季末底盘的联动变化。
               成绩选项按上届同站各轮奖金整理；<span className="text-warn">0*</span> 选项表示「种子/高排位首轮出局只拿奖金不计分」。
             </p>
           ) : (
@@ -496,12 +498,12 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
       {/* rules */}
       <section className="card-soft grid gap-2 px-4 py-3 text-[11.5px] leading-relaxed text-muted sm:grid-cols-3">
         <div>
-          <span className="font-bold text-ink2">① 进行中赛事只补差额</span>
-          <br />已计入的保底奖金（如决赛双方各 £45,000）同时存在于实时总分与赛季末底盘，夺冠只加「冠军奖金 − 已计保底」。
+          <span className="font-bold text-ink2">① 活跃站（进行中/下一站）只补差额</span>
+          <br />本站已计入的积分/资格赛保底（如丁俊晖德国大师赛已计入 £5,400，或决赛保底 £45,000）同时存在于实时总分与赛季末底盘，模拟成绩只加「预计所得 − 已计入」，实时与底盘同步变化。
         </div>
         <div>
-          <span className="font-bold text-ink2">② 剩余赛事：实时含待扣、底盘已剔除</span>
-          <br />假设某站得 X 分：实时总分 = X − 两年前同站待扣；赛季末底盘 = X − 已提前锁定保底（如德国大师赛资格赛保底）。
+          <span className="font-bold text-ink2">② 后续待扣站：实时含待扣、底盘已剔除</span>
+          <br />假设某后续站得 X 分：实时总分 = X − 两年前同站待扣；赛季末底盘 = X − 已提前锁定保底（仅晚于 T35 活跃列的赛事才计入锁定）。
         </div>
         <div>
           <span className="font-bold text-ink2">③ 同一球员同一站以最后一条为准</span>

@@ -13,18 +13,22 @@ the exact DOM structure of the real pages.  It deliberately exercises:
 from __future__ import annotations
 
 import html
+import json
 from pathlib import Path
 
 SEASON = 2026
-EV_SO = 9001      # in progress
-EV_GM = 9002      # remaining 1
-EV_WC = 9003      # remaining 2
+EV_SO = 9001      # Scottish Open (active during SO, finished after the final)
+EV_GM = 9002      # German Masters (remaining #1 pre-rollover, active column after the final)
+EV_WC = 9003      # remaining #2 (last event of the season)
+EV_WO = 9004      # Welsh Open (first pending event once GM is the active column)
 EV_SO_PREV = 8001
 EV_GM_PREV = 8002
 EV_WC_PREV = 8003
+EV_WO_PREV = 8004
 EV_BO_NEXT = 9101
 EV_BO_PREV1 = 8210
 GEN = "2026-12-20 09:18:00Z"
+GEN_ROLLOVER = "2026-12-21 02:20:00Z"
 
 # name, pid, country, class, live, change, official_total, so26(raw, unfinished),
 # prev{slug: raw}, gm27(raw or None, unfinished), floor_total, row_class
@@ -315,6 +319,232 @@ def calendar_s2027_html(generated: str = "2026-12-13 20:29:00Z") -> str:
         _cal_row(1, "2027.08.30", "2027.09.05", "30 Aug - 5 Sep 2027", EV_BO_NEXT, "British Open", "Ranking", "The Centaur", "Cheltenham", "England", 0, "gradeA"),
     ]
     return table_shell("Calendar 2027/2028 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
+
+
+# ---------------------------------------------------------------------------
+# Rollover fixture set: Scottish Open finished -> template=35 active column = GM.
+#
+# Mirrors the real post-final state (run 50713133741 failure):
+#   * T35 has a single event column (GM) whose cells already contain the GM 2027
+#     qualification guarantees / earned points (e.g. Beta £5,400 -> already in live);
+#   * live totals have already dropped the 2025 GM points (prev2 GM column);
+#   * T42 still carries the GM column (active, not a pending deduction site) and the
+#     NEXT event (Welsh Open) with a qualification guarantee that is really "locked"
+#     (already in floor, not yet in live);
+#   * Gamma is a points-reset player whose remaining defending must be zeroed;
+#   * Delta keeps the season-scoped carry-over override on the World Championship;
+#   * Zeta exercises the 0* (prize money only) rule on both prev2 and T42 locked cells.
+# ---------------------------------------------------------------------------
+
+ROLL_OVERRIDES = {
+    "carryoverDeductions": {
+        "104": {"world-championship": {"season": 2026, "points": 50000, "note": "synthetic carry-over"}}
+    }
+}
+
+# live totals are post-final; change = gm27 points - prev2 GM points (0 for reset players)
+ROLLOVER_PLAYERS = [
+    dict(pid=101, name="Alpha One", country="England", cls="eng", live=113000, chg=-15000, official=128000,
+         official_rank=1, so_final="45000", prev_gm="15000", prev_wo="2000", prev_wc="1000",
+         gm27=("0", True), wo27="", wc27="", floor=110000, row="gradeA", star=True),
+    dict(pid=104, name="Delta Four", country="Wales", cls="wal", live=75000, chg=0, official=75000,
+         official_rank=2, so_final="0", prev_gm="", prev_wo="", prev_wc="",
+         gm27=("0", False), wo27="", wc27="", floor=25000, row="gradeA newcomer", star=False),
+    dict(pid=102, name="Beta Two", country="China", cls="cn", live=58000, chg=2900, official=55100,
+         official_rank=3, so_final="100000", prev_gm="2500", prev_wo="1000", prev_wc="0",
+         gm27=("5400", True), wo27="3600", wc27="", floor=60600, row="gradeA", star=False),
+    dict(pid=106, name="Zeta Six", country="Australia", cls="au", live=40000, chg=-3000, official=43000,
+         official_rank=4, so_final="0", prev_gm="3000", prev_wo="3000", prev_wc="0*",
+         gm27=("0*", False), wo27="0*", wc27="", floor=37000, row="gradeA", star=False),
+    dict(pid=103, name="Gamma Three", country="Scotland", cls="sco", live=30000, chg=0, official=30000,
+         official_rank=5, so_final="0", prev_gm="4000", prev_wo="2000", prev_wc="0",
+         gm27=("0", False), wo27="0", wc27="", floor=30000, row="gradeA goodtimes", star=False),
+    dict(pid=105, name="Epsilon Five", country="Ireland", cls="ie", live=12000, chg=0, official=12000,
+         official_rank=6, so_final="", prev_gm="0*", prev_wo="", prev_wc="",
+         gm27=("", False), wo27="", wc27="", floor=12000, row="gradeA", star=False),
+]
+
+
+def t35_rollover_html(players=None, season: int = SEASON, generated: str = GEN_ROLLOVER) -> str:
+    players = players or ROLLOVER_PLAYERS
+    head = (
+        '<th title="Provisional rankings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th title="Current ranking">C</th>'
+        '<th class="javascript_on">S-Sort</th><th title="Current seeding">S</th>'
+        '<th class="javascript_on">O-Sort</th><th title="Order of Merit">O</th>'
+        '<th>Name</th><th>Nationality</th>'
+        f'<th class="event unfinished" title="German Masters (25&#8209;31&nbsp;Jan&nbsp;{season + 1})">GM</th>'
+        '<th class="javascript_on">Points-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        gm_raw, gm_unf = p["gm27"]
+        gm_cls = "event id%d%s " % (EV_GM, " unfinished" if gm_unf else "")
+        rank_chg = p["official_rank"] - pos
+        star = (' <span title="Potential new highest career ranking.">'
+                '<img src="/res/scorekeeper/gfx/star.png" alt="star" /></span>') if p.get("star") else ""
+        rows.append(f"""<tr class="{p['row']}" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">{rank_chg}</td><td class="change">{_signed(rank_chg)}</td>
+  <td class="currentranking javascript_on">{p['official_rank']}</td><td class="currentranking">{p['official_rank']}</td>
+  <td class="seeding javascript_on">{p['official_rank']}</td><td class="seeding">{p['official_rank']}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}">{p['name']}</a>{star}</td>
+  <td class="nationality">{p['country']}</td>
+  <td class="{gm_cls}">{gm_raw}</td>
+  <td class="sum javascript_on">{p['live']}</td><td class="sum{' unfinished' if gm_unf else ''}">{_fmt(p['live'])}</td>
+  <td class="change javascript_on">{p['chg']}</td><td class="change">{_signed(p['chg'])}</td>
+</tr>""")
+    return table_shell(f"Provisional Rankings {season}/{season + 1} - snooker.org", "provisionalmoneyrankings", head, "\n".join(rows), generated)
+
+
+def t42_rollover_html(players=None, season: int = SEASON, generated: str = GEN_ROLLOVER, tamper=None) -> str:
+    players = players or sorted(ROLLOVER_PLAYERS, key=lambda p: -p["floor"])
+    head = (
+        '<th title="Provisional seedings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th title="Current seeding">C</th>'
+        '<th class="javascript_on">R-Sort</th><th title="World ranking">R</th>'
+        '<th class="javascript_on">O-Sort</th><th title="Order of Merit">O</th>'
+        '<th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Sum-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="event" title="Earlier events not displayed">...</th>'
+        f'<th class="event" title="Scottish Open (14&#8209;20&nbsp;Dec&nbsp;{season})">SO</th>'
+        f'<th class="event unfinished" title="German Masters (25&#8209;31&nbsp;Jan&nbsp;{season + 1})">GM</th>'
+        f'<th class="event" title="Welsh Open (8&#8209;14&nbsp;Feb&nbsp;{season + 1})">WO</th>'
+        f'<th class="event" title="World Championship (17&nbsp;Apr&nbsp;-&nbsp;3&nbsp;May&nbsp;{season + 1})">WC</th>'
+        '<th class="event" title="Upcoming events not displayed">...</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        gm_raw, gm_unf = p["gm27"]
+        floor = p["floor"] + (tamper[1] if tamper and tamper[0] == p["pid"] else 0)
+        gm_cls = "event id%d%s " % (EV_GM, " unfinished" if gm_unf else "")
+        unf = " unfinished" if gm_unf else ""
+        rows.append(f"""<tr class="{p['row']}" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentseeding javascript_on">{p['official_rank']}</td><td class="currentseeding">{p['official_rank']}</td>
+  <td class="ranking javascript_on">{p['official_rank']}</td><td class="ranking">{p['official_rank']}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}">{p['name']}</a></td>
+  <td class="nationality">{p['country']}</td>
+  <td class="sum javascript_on">{floor}</td><td class="sum{unf}">{_fmt(floor)}</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="event id-147 ">...</td>
+  <td class="event id{EV_SO} ">{p['so_final']}</td>
+  <td class="{gm_cls}">{gm_raw}</td>
+  <td class="event id{EV_WO} ">{p['wo27']}</td>
+  <td class="event id{EV_WC} ">{p['wc27']}</td>
+  <td class="event id-155 ">...</td>
+</tr>""")
+    return table_shell(f"Provisional End-of-Season Rankings {season}/{season + 1} - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
+
+
+def t42_prev_rollover_html(generated: str = "2025-05-14 16:49:00Z") -> str:
+    rows_data = [
+        # pid, name, cls, country, {s slug: raw}, total
+        (101, "Alpha One", "eng", "England", {"scottish-open": "5000", "german-masters": "15000", "welsh-open": "2000", "world-championship": "1000"}, 30000),
+        (102, "Beta Two", "cn", "China", {"scottish-open": "5000", "german-masters": "2500", "welsh-open": "1000", "world-championship": "0"}, 20000),
+        (103, "Gamma Three", "sco", "Scotland", {"scottish-open": "", "german-masters": "4000", "welsh-open": "2000", "world-championship": "0"}, 9000),
+        (106, "Zeta Six", "au", "Australia", {"scottish-open": "", "german-masters": "3000", "welsh-open": "3000", "world-championship": "0*"}, 8000),
+        (105, "Epsilon Five", "ie", "Ireland", {"scottish-open": "", "german-masters": "0*", "welsh-open": "", "world-championship": ""}, 5000),
+    ]
+    head = (
+        '<th>#</th><th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th>Current seeding</th>'
+        '<th class="javascript_on">R-Sort</th><th>World ranking</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Sum-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="event" title="Earlier events not displayed">...</th>'
+        '<th class="event" title="Scottish Open (9&#8209;15&nbsp;Dec&nbsp;2024)">SO</th>'
+        '<th class="event" title="German Masters (27&nbsp;Jan&nbsp;-&nbsp;2&nbsp;Feb&nbsp;2025)">GM</th>'
+        '<th class="event" title="Welsh Open (10&#8209;16&nbsp;Feb&nbsp;2025)">WO</th>'
+        '<th class="event" title="World Championship (19&nbsp;Apr&nbsp;-&nbsp;5&nbsp;May&nbsp;2025)">WC</th>'
+    )
+    rows = []
+    for pos, (pid, name, cls, country, cells, total) in enumerate(rows_data, 1):
+        rows.append(f"""<tr class="gradeA" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentseeding javascript_on">{pos}</td><td class="currentseeding">{pos}</td>
+  <td class="ranking javascript_on">{pos}</td><td class="ranking">{pos}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={pid}" class="{cls}" title="{name}">{name}</a></td>
+  <td class="nationality">{country}</td>
+  <td class="sum javascript_on">{total}</td><td class="sum">{_fmt(total)}</td>
+  <td class="change javascript_on">{total}</td><td class="change">+{_fmt(total)}</td>
+  <td class="event id-147 ">...</td>
+  <td class="event id{EV_SO_PREV} ">{cells['scottish-open']}</td>
+  <td class="event id{EV_GM_PREV} ">{cells['german-masters']}</td>
+  <td class="event id{EV_WO_PREV} ">{cells['welsh-open']}</td>
+  <td class="event id{EV_WC_PREV} ">{cells['world-championship']}</td>
+</tr>""")
+    return table_shell("Provisional End-of-Season Rankings 2024/2025 - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
+
+
+def t31_rollover_html(season: int = SEASON, generated: str = "2026-12-21 01:10:00Z") -> str:
+    players = sorted(ROLLOVER_PLAYERS, key=lambda p: -p["official"])
+    head = (
+        '<th title="Provisional rankings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from previous ranking">&plusmn;</th>'
+        '<th class="javascript_on">R-Sort</th><th title="Current ranking">R</th>'
+        '<th class="javascript_on">S-Sort</th><th title="Current seeding">S</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Points-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from previous ranking">&plusmn;</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        rows.append(f"""<tr class="gradeA" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentranking javascript_on">{pos}</td><td class="currentranking">{pos}</td>
+  <td class="seeding javascript_on">{pos}</td><td class="seeding">{pos}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}">{p['name']}</a></td>
+  <td class="nationality">{p['country']}</td>
+  <td class="sum javascript_on">{p['official']}</td><td class="sum">{_fmt(p['official'])}</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+</tr>""")
+    info = f'<p class="info">Updated after <a href="/res/index.asp?event={EV_SO}">the Scottish Open</a>. Top 64 keep their tour card.</p>'
+    html_doc = table_shell(f"Rankings {season}/{season + 1} - snooker.org", "currentmoneyrankings", head, "\n".join(rows), generated)
+    return html_doc.replace('<table cellpadding', info + '\n<table cellpadding', 1)
+
+
+def calendar_rollover_s2026_html(generated: str = "2026-12-21 01:05:00Z") -> str:
+    rows = [
+        _cal_row(1, "2026.11.01", "2026.11.07", "1-7 Nov 2026", 8901, "Autumn Championship", "Ranking", "Hall", "Leeds", "England", 100000, "gradeA former"),
+        _cal_row(2, "2026.12.14", "2026.12.20", "14-20 Dec 2026", EV_SO, "Scottish Open", "Ranking", "Meadowbank", "Edinburgh", "Scotland", 100000, "gradeA former"),
+        _cal_row(3, "2026.12.20", "2026.12.21", "20-21 Dec 2026", 9010, "Masters", "Invitational", "Alexandra Palace", "London", "England", 0, "gradeA former"),
+        _cal_row(4, "2027.01.25", "2027.01.31", "25-31 Jan 2027", EV_GM, "German Masters", "Ranking", "Tempodrom", "Berlin", "Germany", 100000, "gradeA upcoming"),
+        _cal_row(5, "2027.02.08", "2027.02.14", "8-14 Feb 2027", EV_WO, "Welsh Open", "Ranking", "Venue Cymru", "Llandudno", "Wales", 100000, "gradeA upcoming"),
+        _cal_row(6, "2027.04.05", "2027.04.14", "5-14 Apr 2027", 9011, "World Championship Qualifiers", "Qualifying", "EIS", "Sheffield", "England", 0, "gradeA upcoming"),
+        _cal_row(7, "2027.04.17", "2027.05.03", "17 Apr - 3 May 2027", EV_WC, "World Championship", "Ranking", "Crucible Theatre", "Sheffield", "England", 500000, "gradeA upcoming"),
+    ]
+    return table_shell("Calendar 2026/2027 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
+
+
+def write_rollover_fixture_set(dest: Path) -> None:
+    """Write the synthetic 'Scottish Open finished -> German Masters active' fixture set."""
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "template35.html").write_text(t35_rollover_html(), encoding="utf-8")
+    (dest / "template42.html").write_text(t42_rollover_html(), encoding="utf-8")
+    (dest / "template43.html").write_text(t43_html(), encoding="utf-8")
+    (dest / f"t42_s{SEASON - 2}.html").write_text(t42_prev_rollover_html(), encoding="utf-8")
+    (dest / f"t43_s{SEASON - 1}.html").write_text(t43_html(n=12, season=2025, generated="2025-12-21 21:17:00Z", prev1=True), encoding="utf-8")
+    (dest / f"t31_s{SEASON}.html").write_text(t31_rollover_html(), encoding="utf-8")
+    (dest / f"calendar_s{SEASON}.html").write_text(calendar_rollover_s2026_html(), encoding="utf-8")
+    (dest / f"calendar_s{SEASON + 1}.html").write_text(calendar_s2027_html(), encoding="utf-8")
+    (dest / "players_zh.json").write_text(
+        '{"players": {"101": {"zh": "阿尔法", "en": "Alpha One"}, "102": {"zh": "贝塔", "en": "Beta Two"}}}',
+        encoding="utf-8",
+    )
+    (dest / "overrides.json").write_text(json.dumps(ROLL_OVERRIDES, ensure_ascii=False), encoding="utf-8")
 
 
 def event_html(event_id: int = EV_SO, generated: str = GEN, live_scores: tuple[int, int] | None = None) -> str:

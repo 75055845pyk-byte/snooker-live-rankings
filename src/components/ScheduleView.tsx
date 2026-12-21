@@ -28,6 +28,8 @@ function ScheduleRow({
         'rounded-xl border px-3.5 py-3 transition sm:px-4',
         isRanking ? 'border-line bg-panel hover:border-line2' : 'border-dashed border-violet/30 bg-panel/50',
         item.status === 'in_progress' && 'border-brand/50 bg-brand/[0.05]',
+        item.isNext && 'border-brand/60 bg-brand/[0.06]',
+        item.status === 'finished' && 'border-line/70 bg-panel/40',
       )}
     >
       <div className="flex items-start gap-3">
@@ -44,7 +46,10 @@ function ScheduleRow({
             {item.status === 'in_progress' ? (
               <Pill tone="green" className="anim-pulse">进行中</Pill>
             ) : null}
-            {isRanking ? (
+            {item.isNext ? <Pill tone="gold">下一站</Pill> : null}
+            {item.status === 'finished' ? (
+              <Pill>{item.tagZh}</Pill>
+            ) : isRanking ? (
               <Pill tone="green">{item.tagZh}</Pill>
             ) : (
               <Pill tone="violet">{item.tagZh}</Pill>
@@ -68,10 +73,12 @@ function ScheduleRow({
           {isRanking ? (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]">
               {item.deducts ? (
-                item.status === 'in_progress' ? (
+                item.status === 'in_progress' || item.isNext ? (
                   <span className="text-accent">
-                    已按本站结算：扣除 {item.deducts.labelZh} 并计入本站所得/保底
+                    已按本站结算：扣除 {item.deducts.labelZh} 并计入本站所得/资格赛保底
                   </span>
+                ) : item.status === 'finished' ? (
+                  <span className="text-muted">已结算：扣除 {item.deducts.labelZh}，本站积分已计入</span>
                 ) : (
                   <span className="text-gold">
                     {showDeducts ? '本站结束扣除' : '届时扣除'}：{item.deducts.labelZh}
@@ -181,6 +188,23 @@ export function ScheduleView({ schedule, onGoMatrix }: { schedule: ScheduleDoc; 
           ))}
         </ul>
       </section>
+
+      {(schedule.finished ?? []).length > 0 && (
+        <section>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-ink">
+              <CalendarDays className="h-4 w-4 text-muted" />
+              已完赛
+            </h2>
+            <span className="text-[11.5px] text-muted">最近结束的赛事在前 · 排名赛积分已结算</span>
+          </div>
+          <ul className="space-y-1.5">
+            {schedule.finished.map((it) => (
+              <ScheduleRow key={it.id} item={it} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card-soft flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-[11.5px] text-muted">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-full bg-brand" />排名赛：计入世界排名，本站结束时扣除两年前同站积分</span>

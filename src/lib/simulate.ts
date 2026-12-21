@@ -38,8 +38,11 @@ export function computeRanks(values: Map<number, number>, tiebreak: Map<number, 
 /**
  * What-If engine. Mirrors pipeline/snooker_tracker/simulate.py.
  *
- *  - in-progress event: the points already counted (e.g. £45,000 runner-up guarantee)
- *    are part of liveTotal and floorTotal, so a win adds only (winnerPrize - counted).
+ *  - active event (scope 'current' = the template=35 active column: in progress or the next
+ *    stop already settled in T35): its counted points (earned points + qualification
+ *    guarantees) are part of BOTH liveTotal and floorTotal, so assuming a win adds only
+ *    (prize - counted) to both.  E.g. Ding Junhui carries £5,400 for German Masters ->
+ *    champion adds +£94,600 to live AND floor.
  *  - remaining event: liveTotal still contains the season-2 defending points, while
  *    floorTotal already dropped them; floorTotal already counts locked guarantees.
  *    live'  = live  + newPoints - defending[event]

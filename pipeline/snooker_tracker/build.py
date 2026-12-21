@@ -168,6 +168,40 @@ def cell_to_defending(cell: dict[str, Any] | None) -> dict[str, Any]:
     return {"points": int(cell["value"] or 0), "kind": cell["kind"]}
 
 
+def resolve_cutoff_events(bundle: SourceBundle, today: str) -> dict[str, Any]:
+    """Resolve the template=35 active column and the ranking events still pending after it.
+
+    snooker.org's provisional list always carries exactly one event column: the cut-off
+    currently applied (``SO`` during the Scottish Open, ``GM`` right after the final, ...).
+    It is the source of truth for rollovers: the active event is already settled inside
+    the live total, so only the ranking events *after* it are future deduction sites.
+    """
+    cal_events = bundle.calendar_current.get("events", [])
+    ranking_cal = sorted(
+        [e for e in cal_events if e["type"] == "Ranking"],
+        key=lambda e: (e["start"], e.get("seq", 0)),
+    )
+    t35_events = bundle.provisional.get("events") or []
+    header = t35_events[0] if t35_events else None
+    active_slug = event_slug(header["nameEn"]) if header and header.get("nameEn") else None
+    active_cal = next((e for e in ranking_cal if active_slug and event_slug(e["name"]) == active_slug), None)
+    if active_cal is None:
+        active_cal = pick_in_progress_event(bundle.calendar_current, today)
+        if active_cal is not None:
+            active_slug = active_slug or event_slug(active_cal["name"])
+    if active_cal is not None:
+        idx = next((i for i, e in enumerate(ranking_cal) if e["id"] == active_cal["id"]), None)
+        remaining_cal = ranking_cal[idx + 1:] if idx is not None else [e for e in ranking_cal if e["start"] > today]
+    else:
+        remaining_cal = [e for e in ranking_cal if e["start"] > today]
+    return {
+        "active_slug": active_slug,
+        "active_header": header,
+        "active_cal": active_cal,
+        "remaining_cal": remaining_cal,
+    }
+
+
 # ---------------------------------------------------------------------------
 # rankings.json
 # ---------------------------------------------------------------------------
@@ -178,19 +212,13 @@ def build_rankings(
     ctx: dict[str, Any],
 ) -> dict[str, Any]:
     season = bundle.season
-    today = ctx["today"]
     names: NameCtx = ctx["names"]
     prizes = ctx["prizes"]["events"]
     prev_cols = recon["prevColumns"]
     cur_cols = recon["currentColumns"]
 
-    # remaining ranking events come from the calendar (after the in-progress event)
-    cur_cal = ctx["current_cal"]
-    remaining_cal = [
-        e for e in bundle.calendar_current["events"]
-        if e["type"] == "Ranking" and e["start"] > today and (cur_cal is None or e["id"] != cur_cal["id"])
-    ]
-    remaining_cal.sort(key=lambda e: (e["start"], e.get("seq", 0)))
+    # remaining ranking events: strictly after the template=35 active column
+    remaining_cal = ctx["remaining_cal"]
     remaining_slugs = [event_slug(e["name"]) or e["name"] for e in remaining_cal]
 
     # ---- events[] (remaining, with deductions) -----------------------------
@@ -416,18 +444,24 @@ def build_current_event(
     events_out: list[dict[str, Any]],
     prev_cols: dict[str, dict[str, Any]],
 ) -> dict[str, Any] | None:
-    cal = ctx["current_cal"]
-    if not cal:
+    """Describe the template=35 active column: live & in progress, or the next stop already
+    settled inside the live total (two-years-ago deduction applied, current points included)."""
+    cal = ctx.get("current_cal")
+    header = ctx.get("active_header") or (bundle.provisional["events"][0] if bundle.provisional["events"] else None)
+    if not cal and not header:
         return None
+    slug = ctx.get("active_slug") or (event_slug(header.get("nameEn", "")) if header else None) or (
+        event_slug(cal["name"]) if cal else None
+    ) or "unknown"
     season = bundle.season
-    slug = event_slug(cal["name"]) or "unknown"
     names: NameCtx = ctx["names"]
     prizes = ctx["prizes"]["events"].get(slug, {})
     pcol = prev_cols.get(slug)
-    t35_event = bundle.provisional["events"][0] if bundle.provisional["events"] else {}
-    code = t35_event.get("code") or (pcol or {}).get("code")
+    code = (header or {}).get("code") or (pcol or {}).get("code")
+    name_en = (header or {}).get("nameEn") or (cal or {}).get("name") or slug
+    in_progress = bool(cal and (cal.get("status") == "current" or (cal["start"] <= ctx["today"] <= cal["end"])))
 
-    ev_page = bundle.current_event if bundle.current_event_id == cal["id"] else None
+    ev_page = bundle.current_event if (cal and bundle.current_event_id == cal["id"]) else None
     pending: list[dict[str, Any]] = []
     round_name = None
     round_best_of = None
@@ -468,22 +502,32 @@ def build_current_event(
     order = {r["pid"]: r["provisionalRank"] for r in bundle.provisional["rows"]}
     still_in.sort(key=lambda pid: order.get(pid, 9999))
 
+    if in_progress:
+        status_note = "实时临时排名已按本站结算口径计算：扣除两年前同站积分，并计入本站已得/保底奖金。"
+    else:
+        status_note = (
+            "下一站：实时临时排名已按本站结算口径计算——两年前同站积分已从实时总分扣除，"
+            "本站已得/资格赛保底积分已计入实时总分；正赛开杆后随赛况实时更新。"
+        )
+    dates_label = format_date_range_zh(cal["start"], cal["end"]) if cal else ((header or {}).get("dateLabel") or "")
+
     return {
-        "id": cal["id"],
+        "id": cal["id"] if cal else 0,
         "slug": slug,
         "code": code,
-        "nameEn": cal["name"],
-        "nameZh": event_zh(cal["name"]),
-        "shortZh": event_short_zh(cal["name"]),
-        "start": cal["start"],
-        "end": cal["end"],
-        "datesLabel": format_date_range_zh(cal["start"], cal["end"]),
-        "venue": cal["venue"],
-        "city": cal["city"],
-        "country": cal["country"],
-        "countryZh": country_zh(cal["country"]),
-        "prizeWinner": cal["prizeFirst"] or None,
-        "statusNote": "实时临时排名已按本站结算口径计算：扣除两年前同站积分，并计入本站已得/保底奖金。",
+        "nameEn": name_en,
+        "nameZh": event_zh(name_en),
+        "shortZh": event_short_zh(name_en),
+        "start": cal["start"] if cal else "",
+        "end": cal["end"] if cal else "",
+        "datesLabel": dates_label,
+        "venue": cal["venue"] if cal else "",
+        "city": cal["city"] if cal else "",
+        "country": cal["country"] if cal else "",
+        "countryZh": country_zh(cal["country"]) if cal else "",
+        "prizeWinner": (cal["prizeFirst"] or None) if cal else None,
+        "inProgress": in_progress,
+        "statusNote": status_note,
         "deductedFrom": edition_info(pcol, season, slug) if pcol else None,
         "stillInPlayerIds": still_in,
         "round": round_name,
@@ -557,6 +601,8 @@ def build_one_year(bundle: SourceBundle, ctx: dict[str, Any]) -> dict[str, Any]:
 
     # cutoff definitions: WGP / PC / TC qualification lines on the one-year list
     rem_by_slug = {event_slug(e["name"]) or e["name"]: e for e in ctx["remaining_cal"]}
+    if ctx.get("current_cal") is not None and ctx.get("active_slug"):
+        rem_by_slug.setdefault(ctx["active_slug"], ctx["current_cal"])
     cutoff_defs = [
         ("tc", "巡回锦标赛", "Tour Championship", 12, "tour-championship",
          "单赛季前 12（最终以巡回锦标赛前的单赛季榜为准）"),
@@ -619,6 +665,8 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
     today = ctx["today"]
     cal_events = bundle.calendar_current["events"]
     prev_cols = recon["prevColumns"]
+    active_slug = ctx.get("active_slug")
+    prev2_rows = {r["pid"]: r for r in bundle.prev2_end_of_season["rows"]}
 
     def base_item(ev: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -649,8 +697,37 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
                 out.append(item)
         return out
 
+    def defending_count(slug: str | None) -> int:
+        """How many players drop points at this event (reset players excluded).
+
+        Remaining events come from the reconciliation (which already applied resets and
+        overrides); for the T35 active column (no longer a remaining slug) the two-years-ago
+        table is read directly.
+        """
+        if not slug:
+            return 0
+        pcol = prev_cols.get(slug)
+        if not pcol:
+            return 0
+        eid = pcol["eventId"]
+        cnt = 0
+        for pid, rp in recon["players"].items():
+            v = rp["rawDefending"].get(slug)
+            if v is not None:
+                if v.get("points", 0) > 0:
+                    cnt += 1
+                continue
+            if rp.get("pointsReset"):
+                continue
+            row = prev2_rows.get(pid)
+            cell = reconcile.cell_for_event(row, eid) if row else None
+            if cell and cell["kind"] in ("points", "zero", "prize_only") and int(cell["value"] or 0) > 0:
+                cnt += 1
+        return cnt
+
     current_items = []
     remaining_items = []
+    finished_items = []
     for ev in cal_events:
         if ev["type"] == "Qualifying":
             continue
@@ -670,15 +747,30 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
             if ev["type"] == "Ranking":
                 pcol = prev_cols.get(slug) if slug else None
                 item["deducts"] = edition_info(pcol, season, slug) if (pcol and slug) else None
-                item["defendingPlayersCount"] = sum(
-                    1 for rp in recon["players"].values()
-                    if slug and rp["rawDefending"].get(slug, {}).get("points", 0) > 0
-                )
+                item["defendingPlayersCount"] = defending_count(slug)
                 item["qualifiers"] = attach_quals(ev["name"])
             current_items.append(item)
             continue
+        if ev["status"] == "former" or ev["end"] < today:
+            # finished main-tour event (e.g. Scottish Open right after the final)
+            item["type"] = "ranking" if ev["type"] == "Ranking" else "invitational"
+            item["typeLabelZh"] = "排名赛" if ev["type"] == "Ranking" else "邀请赛"
+            item["countsForRanking"] = ev["type"] == "Ranking"
+            item["status"] = "finished"
+            item["tagZh"] = "已完赛 · 排名赛" if ev["type"] == "Ranking" else "已完赛 · 邀请赛"
+            item["noteZh"] = (
+                "已完赛：本站积分已结算（两年前同站积分已扣除、本站所得已计入）。"
+                if ev["type"] == "Ranking" else inv_note
+            )
+            if ev["type"] == "Ranking":
+                pcol = prev_cols.get(slug) if slug else None
+                item["deducts"] = edition_info(pcol, season, slug) if (pcol and slug) else None
+            else:
+                item["deducts"] = None
+            finished_items.append(item)
+            continue
         if ev["start"] <= today:
-            continue  # finished events are not part of the schedule payload
+            continue  # started earlier today without a current flag: do not misfile as upcoming
         item["status"] = "upcoming"
         if ev["type"] == "Ranking":
             item["type"] = "ranking"
@@ -686,12 +778,16 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
             item["countsForRanking"] = True
             item["tagZh"] = "排名赛 · 计入并扣减积分"
             item["noteZh"] = "排名赛：计入世界排名；本站结束时会扣除两年前同站积分。"
+            if slug and slug == active_slug:
+                item["isNext"] = True
+                item["tagZh"] = "下一站 · 排名赛 · 计入并扣减积分"
+                item["noteZh"] = (
+                    "下一站（T35 当前活跃站）：实时临时排名已按本站结算口径计算——"
+                    "两年前本站积分已从实时总分扣除，本站已得/资格赛保底积分已计入实时总分。"
+                )
             pcol = prev_cols.get(slug) if slug else None
             item["deducts"] = edition_info(pcol, season, slug) if (pcol and slug) else None
-            item["defendingPlayersCount"] = sum(
-                1 for rp in recon["players"].values()
-                if slug and rp["rawDefending"].get(slug, {}).get("points", 0) > 0
-            )
+            item["defendingPlayersCount"] = defending_count(slug)
             item["qualifiers"] = attach_quals(ev["name"])
         else:
             item["type"] = "invitational"
@@ -704,6 +800,7 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
 
     remaining_items.sort(key=lambda x: (x["start"], x.get("seq", 0)))
     current_items.sort(key=lambda x: (x["start"], x.get("seq", 0)))
+    finished_items.sort(key=lambda x: (x["start"], x.get("seq", 0)), reverse=True)
 
     prev1_cols = reconcile.map_prev_columns(bundle.prev1_one_year)
     next_items = []
@@ -732,6 +829,7 @@ def build_schedule(bundle: SourceBundle, recon: dict[str, Any], ctx: dict[str, A
         "attribution": "Data source: snooker.org",
         "current": [{k: v for k, v in it.items() if k != "seq"} for it in current_items],
         "remaining": [{k: v for k, v in it.items() if k != "seq"} for it in remaining_items],
+        "finished": [{k: v for k, v in it.items() if k != "seq"} for it in finished_items],
         "nextSeason": {
             "season": {"code": season + 1, "label": season_label(season + 1)},
             "note": "下一赛季赛程会随官方公布逐步更新；现已公布的赛事先行展示。",
@@ -791,6 +889,8 @@ def build_meta(
             "ok": recon["ok"],
             "tolerance": 0,
             "rule": recon["rule"],
+            "activeEvent": recon.get("activeEvent"),
+            "remainingSlugs": recon.get("remainingSlugs"),
             "groups": recon["groups"],
             "mismatchCount": len(recon["mismatches"]),
             "mismatches": mismatches,
@@ -862,11 +962,39 @@ def update_history(path: Path, history: dict[str, Any], rankings: dict[str, Any]
 # Orchestration
 # ---------------------------------------------------------------------------
 
+def preserve_failed(
+    failed_dir: Path,
+    reason: str,
+    detail: str = "",
+    staging_dir: Path | None = None,
+    extra: dict[str, Any] | None = None,
+) -> None:
+    """Keep diagnostics for failed builds so CI can upload them as an artifact.
+
+    Always writes ``failure.json``; when a staged output exists it is copied alongside so
+    the exact documents that failed schema / reconciliation checks can be inspected.
+    """
+    if failed_dir.exists():
+        shutil.rmtree(failed_dir)
+    failed_dir.mkdir(parents=True, exist_ok=True)
+    if staging_dir is not None and staging_dir.exists():
+        for item in staging_dir.iterdir():
+            if item.is_file():
+                shutil.copyfile(item, failed_dir / item.name)
+    payload: dict[str, Any] = {"failedAtUtc": iso_z(utc_now()), "reason": reason, "detail": detail}
+    if extra:
+        payload.update(extra)
+    (failed_dir / "failure.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def failed_dir_for(args: argparse.Namespace) -> Path:
+    return Path(args.failed_dir).resolve() if args.failed_dir else (config.PROJECT_ROOT / "tmp" / "failed-build")
+
+
 def run(args: argparse.Namespace) -> int:
-    project_root = config.PROJECT_ROOT
     out_dir = Path(args.out).resolve() if args.out else config.DATA_DIR
     staging_dir = out_dir.parent / (out_dir.name + ".staging")
-    failed_dir = Path(args.failed_dir).resolve() if args.failed_dir else (project_root / "tmp" / "failed-build")
+    failed_dir = failed_dir_for(args)
 
     offline = bool(args.offline)
     fixtures_dir = Path(args.fixtures).resolve() if args.fixtures else config.DEFAULT_FIXTURES_DIR
@@ -901,9 +1029,11 @@ def run(args: argparse.Namespace) -> int:
         bundle = source.collect(fetcher)
     except FetchError as exc:
         print(f"[FATAL] fetch failed: {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "fetch_failed", str(exc))
         return 2
     except Exception as exc:  # malformed page etc.
         print(f"[FATAL] could not parse source pages: {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "parse_failed", str(exc))
         return 2
 
     if not api_probe:
@@ -921,46 +1051,64 @@ def run(args: argparse.Namespace) -> int:
     min_players = int(args.min_players)
     min_one_year = int(args.min_one_year)
     if len(bundle.provisional["rows"]) < min_players:
-        print(f"[FATAL] provisional table only has {len(bundle.provisional['rows'])} rows (< {min_players})", file=sys.stderr)
+        msg = f"provisional table only has {len(bundle.provisional['rows'])} rows (< {min_players})"
+        print(f"[FATAL] {msg}", file=sys.stderr)
+        preserve_failed(failed_dir, "integrity_gate", msg)
         return 2
     if len(bundle.end_of_season["rows"]) < min_players:
-        print(f"[FATAL] end-of-season table only has {len(bundle.end_of_season['rows'])} rows (< {min_players})", file=sys.stderr)
+        msg = f"end-of-season table only has {len(bundle.end_of_season['rows'])} rows (< {min_players})"
+        print(f"[FATAL] {msg}", file=sys.stderr)
+        preserve_failed(failed_dir, "integrity_gate", msg)
         return 2
     if len(bundle.one_year["rows"]) < min_one_year:
-        print(f"[FATAL] one-year table only has {len(bundle.one_year['rows'])} rows (< {min_one_year})", file=sys.stderr)
+        msg = f"one-year table only has {len(bundle.one_year['rows'])} rows (< {min_one_year})"
+        print(f"[FATAL] {msg}", file=sys.stderr)
+        preserve_failed(failed_dir, "integrity_gate", msg)
         return 2
     if all((r["total"] or 0) == 0 for r in bundle.provisional["rows"]):
-        print("[FATAL] provisional totals are all zero — refusing to overwrite data", file=sys.stderr)
+        msg = "provisional totals are all zero — refusing to overwrite data"
+        print(f"[FATAL] {msg}", file=sys.stderr)
+        preserve_failed(failed_dir, "integrity_gate", msg)
         return 2
 
     today_cal = today
-    current_cal = pick_in_progress_event(bundle.calendar_current, today_cal)
-    current_slug = event_slug(current_cal["name"]) if current_cal else None
-    remaining_cal = [
-        e for e in bundle.calendar_current["events"]
-        if e["type"] == "Ranking" and e["start"] > today_cal and (current_cal is None or e["id"] != current_cal["id"])
-    ]
-    remaining_cal.sort(key=lambda e: (e["start"], e.get("seq", 0)))
+    cutoff = resolve_cutoff_events(bundle, today_cal)
+    active_slug = cutoff["active_slug"]
+    active_header = cutoff["active_header"]
+    active_cal = cutoff["active_cal"]
+    remaining_cal = cutoff["remaining_cal"]
     remaining_slugs = [event_slug(e["name"]) or e["name"] for e in remaining_cal]
 
     try:
         overrides = load_overrides(Path(args.overrides).resolve() if args.overrides else None)
     except ValueError as exc:
         print(f"[FATAL] {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "invalid_overrides", str(exc))
         return 2
     recon = reconcile.reconcile_players(
         bundle.provisional, bundle.end_of_season, bundle.prev2_end_of_season, bundle.official,
-        remaining_slugs=remaining_slugs, current_slug=current_slug, overrides=overrides, season=season,
+        remaining_slugs=remaining_slugs, active_slug=active_slug, overrides=overrides, season=season,
     )
 
     hard_names = {
-        "player_sets_match", "official_player_sets_match", "remaining_events_mapped_to_prev_season",
-        "t35_sorted_by_total", "t42_sorted_by_total", "official_total_identity", "official_rank_identity",
+        "t35_active_column_mapped", "player_sets_match", "official_player_sets_match",
+        "remaining_events_mapped_to_prev_season", "t35_sorted_by_total", "t42_sorted_by_total",
+        "official_total_identity", "official_rank_identity",
     }
     hard_failed = [c for c in recon["checks"] if c["name"] in hard_names and not c["ok"]]
     if hard_failed:
         for c in hard_failed:
             print(f"[FATAL] integrity check failed: {c['name']}: {c['detail']}", file=sys.stderr)
+        preserve_failed(
+            failed_dir, "integrity_check_failed",
+            "; ".join(f"{c['name']}: {c['detail']}" for c in hard_failed),
+            extra={"checks": hard_failed},
+        )
+        return 2
+    if active_cal is None:
+        msg = f"template=35 active event {active_slug!r} not found in the current-season calendar"
+        print(f"[FATAL] {msg}", file=sys.stderr)
+        preserve_failed(failed_dir, "active_event_not_in_calendar", msg)
         return 2
 
     # ---- build documents ------------------------------------------------------
@@ -970,7 +1118,9 @@ def run(args: argparse.Namespace) -> int:
         "today": today_cal,
         "names": names,
         "prizes": prizes,
-        "current_cal": current_cal,
+        "current_cal": active_cal,
+        "active_slug": active_slug,
+        "active_header": active_header,
         "remaining_cal": remaining_cal,
         "built_at": built_at,
         "build_mode": "offline-fixtures" if offline else "live",
@@ -979,6 +1129,7 @@ def run(args: argparse.Namespace) -> int:
         rankings = build_rankings(bundle, recon, ctx)
     except ValueError as exc:
         print(f"[FATAL] rankings build failed: {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "rankings_build_failed", str(exc))
         return 2
     one_year = build_one_year(bundle, ctx)
     schedule = build_schedule(bundle, recon, ctx)
@@ -1037,15 +1188,21 @@ def run(args: argparse.Namespace) -> int:
     if schema_errors:
         for err in schema_errors:
             print(f"[FATAL] schema validation failed: {err}", file=sys.stderr)
+        preserve_failed(
+            failed_dir, "schema_validation_failed", "; ".join(schema_errors),
+            staging_dir=staging_dir, extra={"schemaErrors": schema_errors},
+        )
         return 2
 
-    hard_ok_for_publish = not hard_failed
     if not recon["ok"] and not args.allow_mismatch:
         # keep the last good snapshot; preserve the staged output for inspection
-        if failed_dir.exists():
-            shutil.rmtree(failed_dir)
-        failed_dir.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(staging_dir, failed_dir)
+        preserve_failed(
+            failed_dir, "reconciliation_mismatch",
+            f"{len(recon['mismatches'])} player(s) fail the £0 identity (max abs diff {recon['groups']['all']['maxAbsDiff']})",
+            staging_dir=staging_dir,
+            extra={"activeEvent": recon.get("activeEvent"), "groups": recon["groups"],
+                   "mismatchCount": len(recon["mismatches"])},
+        )
         print(
             f"[RECONCILE] reconciliation failed — previous snapshot in {out_dir} was NOT modified. "
             f"Staged output kept at {failed_dir} (run with --allow-mismatch to publish with a warning badge).",
@@ -1113,11 +1270,14 @@ def main(argv: list[str] | None = None) -> int:
         return run(args)
     except FetchError as exc:
         print(f"[FATAL] {exc}", file=sys.stderr)
+        preserve_failed(failed_dir_for(args), "fetch_error", str(exc))
         return 2
     except Exception as exc:  # noqa: BLE001 - top-level CLI guard
         import traceback
+        tb = traceback.format_exc()
         traceback.print_exc()
         print(f"[FATAL] unexpected error: {exc}", file=sys.stderr)
+        preserve_failed(failed_dir_for(args), "unexpected_error", f"{exc}\n{tb}")
         return 2
 
 

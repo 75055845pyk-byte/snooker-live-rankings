@@ -35,7 +35,7 @@
     "attribution": { "type": "string" },
     "currentEvent": {
       "type": ["object", "null"],
-      "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "pendingMatches", "prizeTable", "stillInPlayerIds"],
+      "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "inProgress", "pendingMatches", "prizeTable", "stillInPlayerIds"],
       "properties": {
         "id": { "type": "integer" },
         "slug": { "type": "string" },
@@ -51,6 +51,7 @@
         "country": { "type": "string" },
         "countryZh": { "type": "string" },
         "prizeWinner": { "type": ["integer", "null"] },
+        "inProgress": { "type": "boolean" },
         "statusNote": { "type": "string" },
         "deductedFrom": { "type": ["object", "null"] },
         "stillInPlayerIds": { "type": "array", "items": { "type": "integer" } },

@@ -37,14 +37,14 @@
 | 视图 | 内容 |
 | --- | --- |
 | **实时排名**（默认主表） | 临时排名（较官方排名升降）、中文名 + 英文副标 + 国旗、实时积分、本站净变动、未来合计待扣、扣完后保底基准、扣完后模拟位次及升降；点击表头按「实时积分 / 待扣最多 / 扣完后基准 / 模拟升幅 / 姓名」排序；桌面端冻结左侧两列并可横向滚动，手机端自动切换为卡片列表 |
-| **待扣矩阵** | 按日期横向列出本赛季剩余 7 站排名赛（以及「下一赛季初」参考视角），表头标注日期、地点、对应扣除的两年前赛事；热力色块突出高额扣分（£100k+、世锦赛 £500k 等）；`0*` 可悬停/点击看说明；**时间节点选择器**（现在 → 德国大师赛后 → … → 赛季末）即时重算节点总分与模拟位次 |
-| **情景模拟** | ① 自动识别进行中赛事的关键对阵（如苏格兰公开赛决赛 周跃龙 vs 吴宜泽），一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项），实时查看总分、名次、赛季末底盘联动 |
+| **待扣矩阵** | 按日期横向列出 T35 活跃列之后的后续待扣站（当前 6 站；赛季初为 7 站，以及「下一赛季初」参考视角），顶部说明当前 T35 活跃站已结算；表头标注日期、地点、对应扣除的两年前赛事；热力色块突出高额扣分（£100k+、世锦赛 £500k 等）；`0*` 可悬停/点击看说明；**时间节点选择器**（现在 → 威尔士公开赛后 → … → 赛季末）即时重算节点总分与模拟位次 |
+| **情景模拟** | ① 自动识别进行中赛事的待赛对阵（如苏格兰公开赛决赛 周跃龙 vs 吴宜泽），一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项；默认选中「下一站（T35 活跃列）」，无进行中赛事时同样可用），实时查看总分、名次、赛季末底盘联动 |
 | **单赛季榜** | 解析 template=43，展示世界大奖赛（前 32）、球员锦标赛（前 16）、巡回锦标赛（前 12）的资格安全线与边缘差额（线内末位 vs 线外首位） |
 | **赛程** | 本赛季剩余 + 下一赛季初赛程；排名赛与邀请赛（冠军联赛邀请赛版、大师赛等）严格区分，邀请赛明确打标「邀请赛 · 不计/不扣积分」，绝不混入待扣合计 |
-| **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、当前站已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化） |
+| **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、T35 活跃站（进行中 / 下一站）已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、后续站已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化） |
 | **其他** | **WST 官网风格视觉**（绯红主色 + 转播级深色默认主题 / 官方米白榜单浅色主题、球架三角几何、排名徽章、原创图标与多尺寸 favicon/ICO）；中文 / 英文 / 全拼 / 拼音首字母搜索；快捷筛选 Top 20 / Top 32 / Top 64 / 全部 / 中国军团 / 我的关注；顶部状态栏显示赛季、快照时间（UTC + 北京时间）、£0 对账徽章（异常时红色告警 + 差异明细弹窗）、数据源；Windows 桌面快捷方式（独立 App 窗口） |
 
-### 对账结果（2026-12-20 快照）
+### 对账结果（2026-12-21 快照 · 德国大师赛成为 T35 活跃列之后）
 
 ```
 [RECONCILE] ok=True top20=20/20 top64=64/64 all=128/128 resets=26 overrides=1
@@ -53,6 +53,8 @@
 - Top 20：20/20 通过，最大偏差 **£0**
 - Top 64：64/64 通过，最大偏差 **£0**
 - 全部 128 人：128/128 通过，最大偏差 **£0**（含 26 名「积分重置」球员与 1 条显式特例覆盖：赵心童 2025 世锦赛 £500,000）
+- 对照实测：吴宜泽 实时 **£1,382,700** / 后续待扣 £84,400 / 赛季末底盘 **£1,298,300**；周跃龙 实时 **£402,300** / 后续待扣 £34,000 / 底盘 **£368,300**；丁俊晖 实时 £327,000（已含德国大师赛 £5,400）/ 底盘 £218,000
+- 苏格兰公开赛决赛（吴宜泽 9–3 周跃龙）结束后，snooker.org 的 `template=35` 活跃列自动从 `SO` 滚切到 `GM`；管线按 **T35 表头动态识别活跃列**（不写死任何赛事），见 §2.2 与 §9。
 
 ---
 
@@ -62,25 +64,26 @@
 
 | 页面 | 用途 | 本项目字段 |
 | --- | --- | --- |
-| `template=35`（Provisional World Rankings） | **实时临时排名**。snooker.org 已按「下一站结算」口径计算：扣除两年前（season−2）同站积分，并计入本站（进行中赛事）已得/保底奖金。`±` 列为「较官方榜」的积分变动；`C` 列为官方排名（template=31） | `liveTotal`、`liveChange`、`rankChange`、`officialRank` |
-| `template=42`（Provisional End-of-Season Rankings） | **赛季末底盘（保底基准）**：扣完剩余各站两年前积分，并计入已提前锁定/已得的资格赛保底（如德国大师赛 2027 资格赛保底） | `floorTotal`、`floorRank` |
+| `template=35`（Provisional World Rankings） | **实时临时排名**。页面始终只有 1 个赛事列 = **活跃列**（当前执行扣分的节点：进行中的赛事，或刚完赛后的下一站）。snooker.org 已按该列结算：扣除两年前（season−2）同站积分，并计入本站已得/资格赛保底。`±` 列为「较官方榜」的积分变动；`C` 列为官方排名（template=31） | `liveTotal`、`liveChange`、`currentEvent`、`rankChange`、`officialRank` |
+| `template=42`（Provisional End-of-Season Rankings） | **赛季末底盘（保底基准）**：扣完后续待扣站两年前积分，并计入后续站已提前锁定/已得的资格赛保底（活跃列本身已在实时总分中结算，不重复计） | `floorTotal`、`floorRank` |
 | `template=43`（Provisional World Grand Prix Rankings） | **单赛季榜**（世界大奖赛资格榜），含提前锁定的保底；前 32 晋级世界大奖赛 | `one_year.json` |
-| `template=42&season=<season−2>` | 两年前赛季末榜：取同站赛事的积分列，作为剩余各站的**待扣积分**来源 | `defending[]` |
+| `template=42&season=<season−2>` | 两年前赛季末榜：取同站赛事的积分列，作为后续待扣站的**待扣积分**来源 | `defending[]` |
 | `template=43&season=<season−1>` | 上一赛季单赛季榜：用于「下一赛季初」矩阵的参考待扣 | `nextDefending[]` |
 | `template=31`（官方世界排名） | 官方榜单更新时间与官方总分，用于附加自检 | `officialTotal` |
-| `template=2`（日历）+ 进行中赛事页 | 赛程（排名赛 / 邀请赛 / 资格赛）、当前对阵与各轮奖金 | `schedule.json`、`currentEvent` |
+| `template=2`（日历）+ 进行中赛事页 | 赛程（排名赛 / 邀请赛 / 资格赛 / 已完赛分区）、当前对阵与各轮奖金；赛程中 T35 活跃且未开赛的赛事标 `isNext`（「下一站」高亮） | `schedule.json`、`currentEvent` |
 | `event_prizes.json`（2025/26 同站赛事页整理） | 各站各轮奖金表，用于手动情景模拟的成绩选项 | `events[].prizeTable` |
 
 ### 2.2 核心恒等式（£0 容差硬校验）
 
 ```
-当前实时积分 − 剩余各站待扣积分合计 + 已锁定但未计入实时表的保底分 == template=42 赛季末基准值
-liveTotal    − defendingTotal          + lockedGuaranteed                               == floorTotal
+当前实时积分 − 后续待扣站（严格晚于 T35 活跃列）两年前积分合计 + 后续站已锁定保底 == template=42 赛季末基准值
+liveTotal    − defendingTotal                                    + lockedGuaranteed     == floorTotal
 ```
 
-- **待扣积分** = 两年前（season−2）同站赛事的实际计入排名分值（不是奖金，见 `0*`）。
-- **已锁定但未计入实时表的保底分**：例如德国大师赛 2027 的资格赛已在 2026 年 11 月打完，晋级/赢过资格赛轮的选手提前锁定 £5,400 / £3,600 / £1,000 等保底——它已计入 template=42 的赛季末底盘，但 template=35 的实时总分只结算「下一站」，尚未包含它。数据里记在 `locked[]` / `lockedGuaranteed`，界面上以 🔒 或「锁定」徽标标注，并明确区分「实时总分：尚未计入 / 赛季末底盘：已计入」。
-- 关于 template=35：它相对官方榜（template=31）的积分变动恰好等于「本站已得/保底 − 两年前同站已扣」，构建时也会对全部 128 人做这条恒等式的附加自检（`live_cutoff_identity`）。
+- **T35 活跃列（动态识别）**：`template=35` 始终只显示一列赛事——当前执行的扣分节点（苏格兰公开赛进行中为 `SO`，决赛结束后自动滚切为 `GM`）。该站的两年前积分**已从实时总分扣除**，本站已得/资格赛保底积分**已计入实时总分**；因此它既不再算「待扣」，也不算「锁定」。列名由 T35 表头 + 日历动态解析为统一赛事 slug（`event_slug`，如 `SO/GM/WO/WGP/PC/TC/WC` → `scottish-open/german-masters/...`），任何一站滚切都无需改代码。
+- **待扣积分** = 两年前（season−2）同站赛事的实际计入排名分值（不是奖金，见 `0*`），**只统计严格晚于活跃列的排名赛**（按日历顺序）。
+- **已锁定但尚未计入实时表的保底分（lockedGuaranteed）**：仅当某后续站（晚于活跃列）的资格赛已打完、出现在 `template=42` 列中时才计入——例如苏格兰公开赛阶段，德国大师赛资格赛已打完，选手在 `template=42` 的 GM 列出现 £5,400 / £3,600 / £1,000 保底（已进底盘、未进实时）；滚切到 GM 后这 £5,400 已并入实时总分，锁定清零。当前（GM 为活跃列）后续 6 站资格赛都未开打，故 `lockedGuaranteed` 全为 0，`floorTotal == liveTotal − defendingTotal`。界面以 🔒 /「锁定」徽标标注「实时总分：尚未计入 / 赛季末底盘：已计入」。
+- **live_cutoff_identity**：`template=35` 的积分变动（`pointsChange`）== 活跃列本站所得 − 两年前同站已扣（`deductedPrev`，积分重置球员按 0 计），构建时对全部 128 人做附加自检。
 
 ### 2.3 `0*` 规则（种子/高排位选手首轮出局不计排名积分）
 
@@ -88,30 +91,32 @@ liveTotal    − defendingTotal          + lockedGuaranteed                     
 - 这类格子解析为 `kind: "prize_only"`（`points: 0`）：界面上显示为琥珀色虚线 `0*`，与普通 `0`（参赛但 0 分）以及 `·`（未参赛 / 无积分）明确区分，悬停/点击给出解释，**后续不产生待扣**。
 - 当前 2024/25 赛季末榜列里尚未出现 `0*` 标记（该规则此后才生效）；解析器与界面已完整支持，单元测试用合成夹具覆盖。
 
-### 2.4 进行中赛事的差额计算
+### 2.4 活跃站（进行中或下一站）的差额计算
 
-进行中赛事（当前为苏格兰公开赛 2026 决赛，周跃龙 vs 吴宜泽）的保底奖金（决赛双方各 £45,000）**已同时计入实时总分与赛季末底盘**。情景模拟只追加差额：
+T35 活跃站已计入的积分/保底（决赛日双方各 £45,000 的亚军保底，或下一站如德国大师赛 2027 的资格赛保底 £5,400 / £3,600 / £1,000）**已同时计入实时总分与赛季末底盘**。情景模拟（`scope: "current"`）只追加差额：
 
 ```
-冠军奖金 £100,000 − 已计入保底 £45,000 = +£55,000（不重复累加）
+实时总分'   = 实时总分   + newPoints − 活跃站已计入[player]
+赛季末底盘' = 赛季末底盘 + newPoints − 活跃站已计入[player]
 ```
 
-`currentEvent.pendingMatches[].winDelta` 给出精确差额；落败一方保持已计入的保底不变。
+- 进行中决赛例（2026-12-20 决赛日）：冠军奖金 £100,000 − 已计入保底 £45,000 = **+£55,000**；`pendingMatches[].winDelta` 给出精确差额，落败一方保持已计入的保底不变。
+- 下一站例（2026-12-21 快照，GM 为活跃列）：丁俊晖已计入德国大师赛 £5,400 → 假设夺冠，实时与底盘均 **+£94,600**（£100,000 − £5,400，`liveDelta == floorDelta`，冒烟测试与 pytest 均覆盖）。
 
-### 2.5 剩余赛事的模拟公式
+### 2.5 后续待扣站的模拟公式
 
-对剩余赛事 E 假设得到 `newPoints`：
+对后续待扣站 E（严格晚于 T35 活跃列）假设得到 `newPoints`：
 
 ```
 实时总分'   = 实时总分   + newPoints − defending[E]   （实时口径仍含两年前同站待扣分，本站结束后扣出）
-赛季末底盘' = 赛季末底盘 + newPoints − locked[E]      （底盘已剔除待扣，且已计入提前锁定的保底）
+赛季末底盘' = 赛季末底盘 + newPoints − locked[E]      （底盘已剔除待扣，且已计入后续站提前锁定的保底）
 ```
 
-例：丁俊晖假设德国大师赛夺冠 → 实时 +£100,000（其 2025 德国大师赛待扣为 0），赛季末 +£94,600（£100,000 − 已锁定保底 £5,400），与上方速算完全一致（冒烟测试覆盖）。
+例：某后续站（如威尔士公开赛）资格赛已打完并有锁定保底时，夺冠实时 +（冠军 − 两年前同站待扣）、底盘 +（冠军 − 已锁定保底），模拟该站结算后 £0 恒等式仍成立（`test_outputs` / `test_rollover` 覆盖）。
 
 ### 2.6 积分重置与特例覆盖
 
-- **积分重置（自动识别）**：若某球员 `floorTotal − (liveTotal − defendingTotal + lockedGuaranteed) == defendingTotal`（且 > 0），说明其两年前积分已不在当前滚动总分中（新职业资格起步 / 积分重置）。此时全部待扣按 £0 处理并标记 `pointsReset: true`，对账仍 £0 闭合。2026-12-20 快照共 26 人（如 江俊、傅家俊、吉米·怀特、米切尔·曼…）。
+- **积分重置（自动识别）**：两条路径任一命中即标记 `pointsReset: true` 并按 £0 待扣处理：① 剩余待扣站口径下 `floorTotal − (liveTotal − defendingTotal + lockedGuaranteed) == defendingTotal`（且 > 0）；② 剩余待扣已为 0（`floorTotal == liveTotal`）但活跃站的 `pointsChange` 直接等于本站所得（说明两年前同站旧积分也已不在滚动总分中，`deductedPrev` 计 0，如 Hammad Miah）。对账仍 £0 闭合；2026-12-21 快照共 26 人（如 江俊、傅家俊、吉米·怀特、米切尔·曼…），`baseTotal = liveTotal − defendingTotal` 恒非负（旧口径下会出现负值撞 Schema `minimum: 0` 的问题已消除）。
 - **遗留特例（显式覆盖 + 赛季作用域）**：赵心童 2025 世锦赛 £500,000——当时以业余身份夺冠，未列入 2024/25 赛季末榜，但计入其两年滚动总分，将在 2027 世锦赛结束后扣除。写在 `pipeline/overrides.json`（`carryoverDeductions.<playerId>.<event-slug>`），**每条必须带显式 `season`（赛季代码，如 `2026` = 2026/27 赛季）**，只在声明赛季内生效，避免跨赛季误用；缺 `season` 或 `points` 非正整数时构建直接报错退出（退出码 2，不写 data/）。对账时应用并记录在 `meta.json.reconciliation.overridesApplied`（含 `season`）。新赛季若有新特例，请为新赛季代码单独声明一条，旧条目自动失效。
 - **对账差异**：若某球员无法用上述规则闭合，`meta.json.reconciliation.mismatches` 记录选手、站点、精确金额与差额，前端状态徽章红色告警并可点开明细；默认**不覆盖**已发布数据（见 §5）。
 
@@ -147,12 +152,12 @@ liveTotal    − defendingTotal          + lockedGuaranteed                     
 │   ├── players_zh.json       # 球员中文名映射表（键 = snooker.org Player ID，含英文名核对）
 │   ├── overrides.json        # 遗留特例覆盖（carryoverDeductions，每条带 season 作用域，加载时强校验）
 │   ├── event_prizes.json     # 各站各轮奖金/积分表（手动模拟用，按 2025/26 同站整理）
-│   └── tests/                # 74 项 pytest（合成脱敏夹具 + 真实快照不变量 + CI 脚本/工作流结构校验）
+│   └── tests/                # 82 项 pytest（合成脱敏夹具 + 真实快照不变量 + CI 脚本/工作流结构校验）
 ├── src/                      # Vite + React 19 + TypeScript + Tailwind CSS v4 前端
 │   ├── components/           # Header/StatusStrip、五个视图、PlayerDrawer、ReconcileModal…
 │   └── lib/                  # 格式化、搜索、模拟引擎、localStorage、国旗按需加载
 ├── scripts/
-│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（28 项数据驱动检查，桌面 + 移动端）
+│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（30 项数据驱动检查，桌面 + 移动端）
 │   ├── generate_icons.py     # 由矢量几何生成 PNG 图标、PWA 图标与多尺寸 ICO（Pillow）
 │   ├── ci/diff_data.py       # 业务 JSON 去重比较（忽略时间戳 / meta.json，输出 changed + summary）
 │   ├── ci/notify.py          # 可选 webhook 通知（Bark / 飞书 / Slack / 钉钉 / 企业微信自动适配 + 通用 JSON）
@@ -176,7 +181,7 @@ npm run dev            # http://127.0.0.1:5173
 # 2) 数据管线（另开终端）
 cd pipeline
 uv sync                # 安装 beautifulsoup4 / lxml / pypinyin / pytest / jsonschema
-uv run pytest          # 74 项测试
+uv run pytest          # 82 项测试
 ```
 
 > 仓库已提交一份 `data/*.json` 快照，直接 `npm run dev` 就能看到完整站点；只有想刷新数据时才需要跑管线。
@@ -212,7 +217,7 @@ uv run python -m snooker_tracker.build --offline --fixtures ../tmp/fixtures
 ```bash
 npm run build                       # tsc --noEmit + vite build → dist/（含 dist/data/*.json）
 npm run preview                     # http://127.0.0.1:4173
-npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 28 项数据驱动冒烟检查
+npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 30 项数据驱动冒烟检查
 # 可选：BASE_URL=http://127.0.0.1:5173/ npm run smoke（对 dev server）
 #       CHROME_CHANNEL=msedge npm run smoke
 ```
@@ -240,7 +245,7 @@ npm run smoke                       # 用本机 Chrome（playwright-core，不�
 
 1. 全部产物先写入 `data.staging/` 并通过 `schemas/*.schema.json` 校验。
 2. **完整性硬门槛**（不过 → 退出码 2，`data/` 原样保留）：Provisional / 赛季末榜 ≥ 64 行（防止空数据/截断）、单赛季榜 ≥ 64 行、总分不能全为 0、球员集合一致、榜单按积分降序、官方总分/排名恒等式、当前赛季剩余赛事能映射到两年前同站。
-3. **对账 £0 门槛**：任一球员恒等式不闭合 → 打印 `[RECONCILE-MISMATCH]`（选手、待扣站点、精确金额、差额），暂存产物保留到 `tmp/failed-build/`（CI 中作为 artifact 上传），**退出码 3 且不覆盖 `data/`**。只有显式 `--allow-mismatch` 才会带着 `reconciliation.ok=false` 发布（前端红色告警）。
+3. **对账 £0 门槛**：任一球员恒等式不闭合 → 打印 `[RECONCILE-MISMATCH]`（选手、待扣站点、精确金额、差额），暂存产物与 `failure.json` 保留到 `tmp/failed-build/`（CI 中作为 artifact 上传），**退出码 3 且不覆盖 `data/`**。只有显式 `--allow-mismatch` 才会带着 `reconciliation.ok=false` 发布（前端红色告警）。抓取/解析/完整性/schema 校验失败（退出码 2）同样会写入 `tmp/failed-build/failure.json` 留证。
 4. 通过后才逐个原子替换 `data/*.json`。
 
 `meta.json` 记录：快照时间（UTC/北京）、赛季、`dataSource`（mode/buildMode/docs 的 URL、生成时间、大小、SHA-256）、`apiAdapter` 探测状态、`reconciliation`（`ok`、`rule`、`tolerance`、`groups.top20/top64/all`、`mismatches[]`、`pointsResetPlayers`、`overridesApplied`、`checks[]`）等。
@@ -307,7 +312,7 @@ export HTTP_PROXY=http://127.0.0.1:7890
 - **权限与并发**：顶层声明最小权限 `contents: write`、`pages: write`、`id-token: write`；`update-data.yml` 用 `concurrency: { group: pages, cancel-in-progress: false }`，整个 run（含提交与链式调用的 deploy 作业）持有 `pages` 组 —— 刷新、提交、部署全部串行，避免并发抢写与重复部署。**父子工作流不共用同一并发组**（官方文档提醒：调用方与被调用工作流用同一 group 可能互相取消/排队；且被调用工作流里的 `github.workflow` 是调用方名称）：`deploy.yml` 的并发组写成 `group: ${{ github.workflow == 'Refresh data & deploy' && format('pages-called-{0}', github.run_id) || 'pages' }}` —— 直接 `push`/`workflow_dispatch` 触发时仍是 `pages`（与刷新串行），被 `update-data.yml` 通过 `workflow_call` 调用时自动改用本次 run 唯一的 `pages-called-<run_id>`，彻底消除父子同组互相等待/取消的风险。若重命名 `update-data.yml` 的 `name:`，请同步修改该字符串（`pipeline/tests/test_ci_scripts.py` 会校验两者一致）。
 - **步骤**：`checkout` → 解析参数 → `uv sync --frozen` → 备份旧 `data/` → **在线构建**（抓取 snooker.org → 解析 → **£0 对账** → JSON Schema 校验 → 原子替换 `data/`；失败返回 2/3）→ `uv run pytest` → **业务 JSON 去重比较**（`scripts/ci/diff_data.py`，比较 `rankings.json` / `one_year.json` / `schedule.json` / `history.json`，忽略 `snapshot.generatedAt*`、`one_year.generatedAtUtc`、`schedule.today`、`history` 各快照时间戳与整个 `meta.json`）→ **仅当有实质变化**才提交并推送 `data/`（`history.json` 在排名数字完全不变时只原地刷新尾条，不会每轮新增重复快照）→ **链式部署**。
 - **为何用 reusable workflow 串联部署**：默认 `GITHUB_TOKEN` 产生的 push **不会**触发下游 `push` 工作流，所以 `refresh` 之后直接 `deploy: uses: ./.github/workflows/deploy.yml`，并把刚推送的 commit SHA 作为 `with.ref` 传给 `deploy.yml`（called workflow 默认 checkout 的是触发事件的旧 SHA，必须显式指定新提交，否则会部署旧数据）。`deploy.yml` 同时保留 `push`（前端/配置改动）与 `workflow_dispatch` 触发，三个入口共用 `concurrency: pages`。
-- **失败语义**：抓取失败、£0 对账异常、pytest 失败都会让 `refresh` job 标红；构建脚本的「暂存目录 → 校验通过才原子替换」保证 **`data/` 绝不被覆盖**，提交/部署步骤因 `success()` 条件不会执行，线上继续保留上一次成功快照；对账失败时暂存产物 `tmp/failed-build/` 作为 artifact 上传供排查。
+- **失败语义**：抓取失败、£0 对账异常、pytest 失败都会让 `refresh` job 标红；构建脚本的「暂存目录 → 校验通过才原子替换」保证 **`data/` 绝不被覆盖**，提交/部署步骤因 `success()` 条件不会执行，线上继续保留上一次成功快照；任何非 0 退出（抓取/解析/完整性/schema 校验 rc=2、对账差异 rc=3）都会写入 `tmp/failed-build/failure.json`（schema/对账失败另附暂存 JSON），由 `if: failure()` 的 `actions/upload-artifact@v4` 步骤作为 `failed-build` artifact 上传供排查（`if-no-files-found: warn`）。
 - **通知**：`notify` job 在 `refresh` + `deploy` 之后运行（`if: always()`），仅在「有实质更新且已部署」或「刷新失败 / 部署失败」时发一条简短消息；无实质变化时保持静默。`NOTIFY_WEBHOOK_URL` 未配置时脚本直接静默退出；`notify=false` 时整个 job 跳过。
 
 ### 8.3 可选 Secrets（零硬编码，均在 Settings → Secrets and variables → Actions）
@@ -376,8 +381,9 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 
 ## 9. 换季与日常维护
 
-- **新赛季自动适配**：赛季代码从 template=35 标题识别；`prev2 = season−2`、`prev1 = season−1`、`next = season+1` 自动计算；剩余排名赛来自日历（`start > today` 的 Ranking + 进行中的 Ranking），待扣映射按**赛事名称**匹配两年前赛季末榜列，因此跨赛季无需改代码。
-- **`pipeline/overrides.json`**：对账出现无法自动闭合的**遗留特例**（如业余身份夺冠的跨年积分）时，在 `carryoverDeductions.<playerId>.<event-slug>` 添加 `{"season": <赛季代码>, "points": <正整数>, "note": "..."}`。**`season` 是强制字段**：构建加载时会校验，缺失或非正整数直接报错退出（rc=2，不写 data/）；对账时只在声明赛季生效（换季后旧条目自动失效，不会误扣）。若某天对账失败，先看 `tmp/failed-build/meta.json` 的 `mismatches`（选手/站点/金额），确认是规则变化还是新特例。
+- **新赛季自动适配**：赛季代码从 template=35 标题识别；`prev2 = season−2`、`prev1 = season−1`、`next = season+1` 自动计算；**T35 活跃列（表头唯一赛事列）动态识别**：`resolve_cutoff_events()` 把表头名称解析为 slug 并在日历中定位 → 活跃站已结算（扣两年前同站 + 计入本站所得/保底），严格晚于它的排名赛才进入待扣/锁定；待扣映射按**赛事名称**匹配两年前赛季末榜列，因此跨赛季、跨站滚切（SO→GM→WO→WGP→PC→WO→TC→WC）均无需改代码。
+- **站间滚切回归**：`pipeline/tests/test_rollover.py` + `fixture_factory.write_rollover_fixture_set()` 构造「苏格兰公开赛完赛 → T35 活跃列滚切到德国大师赛」的合成夹具（GM27 资格赛保底已并入实时分、下一站威尔士公开赛在 T42 有 locked 保底、含积分重置球员、`0*` 与遗留特例），覆盖：活跃列识别、£0 对账、重置识别、`baseTotal ≥ 0`、What-If（活跃站只补差额 / 后续站扣待扣与锁定）、构建产物（`currentEvent.inProgress=false`、`events` 仅后续站、赛程 `isNext`/`finished`）。今后威尔士/大奖赛/球员/世锦赛切换若出问题，先跑 `uv run pytest tests/test_rollover.py`。
+- **`pipeline/overrides.json`**：对账出现无法自动闭合的**遗留特例**（如业余身份夺冠的跨年积分）时，在 `carryoverDeductions.<playerId>.<event-slug>` 添加 `{"season": <赛季代码>, "points": <正整数>, "note": "..."}`。**`season` 是强制字段**：构建加载时会校验，缺失或非正整数直接报错退出（rc=2，不写 data/）；对账时只在声明赛季生效（换季后旧条目自动失效，不会误扣）。**失败留证**：任何非 0 退出（rc=2 抓取/解析/完整性/校验失败或 rc=3 对账差异）都会写入 `tmp/failed-build/failure.json`（schema/对账失败时连同暂存的 `meta.json` 等 5 份 JSON），CI 的 `failed-build` artifact 会上传该目录；对账失败先看 `tmp/failed-build/meta.json` 的 `mismatches`（选手/站点/金额），再对照 `failure.json.reason` 判断原因。
 - **`pipeline/players_zh.json`**：新球员未收录会自动回退显示英文名（不影响构建），在 `players` 下补一条 `"<PlayerID>": {"zh": "...", "en": "<与 snooker.org 一致的英文名>"}` 即可；`en` 不一致会被安全忽略。拼音/首字母由 `pypinyin` 自动生成。
 - **`pipeline/event_prizes.json`**：手动情景模拟的「预计成绩」选项。若官方调整某站奖金结构，或新增了没有历史奖金表的赛事，请同步更新；赛事页开赛前无签表时按上届口径整理。
 - **`pipeline/snooker_tracker/catalog.py`**：新赛事的中文名（`EVENT_CATALOG`）与举办国/国旗映射（`COUNTRIES`）。
@@ -388,16 +394,17 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 
 ## 10. 测试与验收
 
-- **pytest（74 项）**：`pipeline/tests/`
+- **pytest（82 项）**：`pipeline/tests/`
   - `test_parsers`：`0*` / `0` / 空白 / 冠军 / unfinished / 折叠列解析；T35、T42、T43、T31、日历、赛事页；**进行中比赛（`<tr class="…unfinished…">` + 部分比分）识别为 `live` 并保留在待赛/情景模拟中**；UTF-8 容错解码。
   - `test_reconcile`：£0 恒等式；两年前待扣映射；积分重置识别；特例覆盖；`0*` 不扣分；£1 偏差也报警；差异选手/站点/金额；集合不一致。
+  - `test_rollover`：**SO → GM 滚切回归**（动态识别 T35 活跃列；活跃站资格赛保底已并入实时分、不再算 locked/待扣；后续站的 locked 保底仍计入；重置 + `0*` + 遗留特例；构建产物 `inProgress=false` / `events`=后续站 / 赛程 `isNext` & `finished`；活跃站 What-If 实时与底盘同 +差额、后续站 What-If 扣待扣与锁定；滚切阶段对账失败仍留证）。
   - `test_simulate`：无假设时精确复现排名；进行中决赛只加 £55,000 差额；锁定保底不重复累加；剩余赛事实时/底盘公式；同球员同站后一条覆盖前一条。
-  - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取不覆盖数据；历史快照去重。
+  - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json`/`failure.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取/非法 overrides 不覆盖数据并写 `failure.json`；历史快照去重。
   - `test_api_adapter`：未配置 / 401 / 403 / 可达但映射待验证 / 端点头与回退 HTML。
-  - `test_outputs`：仓库 `data/*.json` 对 4 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、当前赛事差额规则、单赛季边缘差额、赛程隔离、meta 一致性；不锁死具体比分，数据刷新后仍可通过）；并复核「已锁定 £5,400 球员（丁俊晖型）德国大师赛夺冠」：实时 +£(100,000 − GM25 待扣)、底盘 +£94,600，且模拟后 £0 恒等式仍成立。
-  - `test_ci_scripts`：`diff_data.py`（纯时间戳/meta 变化不误报、真实变化给出摘要、缺失文件视为变更、GITHUB_OUTPUT 输出格式）；`notify.py`（更新/静默/失败/部署失败四种策略、Bark/飞书/Slack/钉钉/企微/通用载荷、未配置静默、dry-run 与注入发送）；两个 workflow 的 YAML 结构断言（6 小时 cron、`force_deploy`/`notify` 布尔入参默认值、`repository_dispatch: refresh-rankings`、最小权限、`pages` / `pages-called-<run_id>` 父子不同组并发策略及与 workflow name 的耦合校验、`force_deploy` 无变化时的 ref 回退（commit 跳过 → `ref` 步骤回退 `git rev-parse HEAD` → deploy 正常执行）、去重→提交→`workflow_call` 链式部署、`inputs.ref || github.sha`、无硬编码密钥/本机路径）。
+  - `test_outputs`：仓库 `data/*.json` 对 4 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、`currentEvent.inProgress` 类型、单赛季边缘差额、赛程隔离与 `isNext`/`finished`、meta 一致性；不锁死具体比分，数据刷新后仍可通过）；活跃站 What-If：已计入球员（丁俊晖型 £5,400）夺冠实时与底盘同 +£(100,000 − 5,400) 且 £0 恒等式仍成立；后续站 locked 保底（存在时）不重复累加。
+  - `test_ci_scripts`：`diff_data.py`（纯时间戳/meta 变化不误报、真实变化给出摘要、缺失文件视为变更、GITHUB_OUTPUT 输出格式）；`notify.py`（更新/静默/失败/部署失败四种策略、Bark/飞书/Slack/钉钉/企微/通用载荷、未配置静默、dry-run 与注入发送）；两个 workflow 的 YAML 结构断言（6 小时 cron、`force_deploy`/`notify` 布尔入参默认值、`repository_dispatch: refresh-rankings`、最小权限、`pages` / `pages-called-<run_id>` 父子不同组并发策略及与 workflow name 的耦合校验、`force_deploy` 无变化时的 ref 回退（commit 跳过 → `ref` 步骤回退 `git rev-parse HEAD` → deploy 正常执行）、失败留证上传步骤 `if: failure()` + `if-no-files-found: warn`、去重→提交→`workflow_call` 链式部署、`inputs.ref || github.sha`、无硬编码密钥/本机路径）。
   - `test_names`：拼音/首字母、英文回退与防错位、映射表格式。
-- **浏览器冒烟（28 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：期望值从当前 `data/*.json` 现算（榜首积分、待扣最多者、已锁定保底球员、进行中决赛的胜者与差额、WGP 边缘差额、对账人数），因此决赛进行中/结束后的快照都能跑；覆盖主表 128 行、拼音/中文搜索、排序、抽屉、矩阵节点到赛季末 £0、下一赛季矩阵、**已锁定 £5,400 球员（丁俊晖）德国大师赛夺冠：实时 +£100,000、赛季末 +£94,600**、决赛胜负模拟（只加差额、不重复累加）、单赛季三条线、赛程邀请赛打标、对账弹窗、**PWA manifest（standalone + 192/512/maskable 图标可达）**、页脚署名与致敬声明、移动卡片视图、移动端无横向溢出、无控制台报错。
+- **浏览器冒烟（30 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：期望值从当前 `data/*.json` 现算（榜首积分、待扣最多者、T35 活跃站与 `inProgress`、活跃站已计入球员、存在时的 locked 球员与进行中决赛、WGP 边缘差额、对账人数），因此决赛进行中/结束后的快照都能跑；覆盖 T35 活跃站横幅（进行中/下一站）、主表 128 行、拼音/中文搜索、排序、抽屉、矩阵活跃站说明 + 节点到赛季末 £0、下一赛季矩阵、**活跃站 What-If（丁俊晖德国大师赛夺冠：实时与底盘均 +£94,600）**、默认手动模拟（默认赛事=活跃站，实时与底盘同 +差额）、单赛季三条线、赛程邀请赛打标 + 「下一站」高亮 + 「已完赛」分区、对账弹窗、**PWA manifest（standalone + 192/512/maskable 图标可达）**、页脚署名与致敬声明、移动卡片视图、移动端无横向溢出、无控制台报错。
 - **Schema**：`schemas/rankings.schema.json`、`one_year.schema.json`、`schedule.schema.json`、`meta.schema.json`（Draft 2020-12）。
 
 ---

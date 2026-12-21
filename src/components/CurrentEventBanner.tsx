@@ -18,6 +18,7 @@ export function CurrentEventBanner({
   onSimulate: () => void
 }) {
   if (!currentEvent) return null
+  const live = currentEvent.inProgress
   const pending = currentEvent.pendingMatches
   const stillIn = currentEvent.stillInPlayerIds.map((id) => playersById.get(id)).filter(Boolean) as Player[]
 
@@ -28,18 +29,18 @@ export function CurrentEventBanner({
         background:
           'linear-gradient(112deg, color-mix(in srgb, var(--c-brand) 26%, var(--c-panel)) 0%, var(--c-panel) 52%, color-mix(in srgb, var(--c-gold) 10%, var(--c-panel)) 100%)',
       }}
-      aria-label="进行中赛事"
+      aria-label="当前活跃站"
     >
       <TrianglePattern className="pointer-events-none absolute -right-10 top-0 h-full w-[380px] text-white opacity-[0.08]" />
       <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="relative flex h-2.5 w-2.5">
-              <span className="anim-pulse absolute inline-flex h-full w-full rounded-full bg-brandhot opacity-70" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brandhot" />
+              {live && <span className="anim-pulse absolute inline-flex h-full w-full rounded-full bg-brandhot opacity-70" />}
+              <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live ? 'bg-brandhot' : 'bg-gold'}`} />
             </span>
             <span className="font-display text-[19px] font-extrabold uppercase leading-none tracking-wide text-ink">
-              进行中 · {currentEvent.nameZh}
+              {live ? '进行中' : '下一站'} · {currentEvent.nameZh}
             </span>
             <span className="text-[12px] text-ink2">
               {currentEvent.datesLabel} · {currentEvent.venue} · {currentEvent.city}, {currentEvent.countryZh}
@@ -78,15 +79,23 @@ export function CurrentEventBanner({
                 </div>
               ))}
             </div>
-          ) : (
+          ) : live ? (
             <div className="mt-1.5 text-[13px] text-ink2">
               {stillIn.length > 0 ? `仍在签表：${stillIn.map((p) => playerName(p)).join('、')}` : currentEvent.statusNote}
+            </div>
+          ) : (
+            <div className="mt-1.5 text-[13px] leading-relaxed text-ink2">
+              {currentEvent.statusNote}
+              {stillIn.length > 0 ? ` · 本站签表 ${stillIn.length} 人` : ''}
+              {currentEvent.deductedFrom ? (
+                <span className="text-muted">（已扣 {currentEvent.deductedFrom.labelZh}）</span>
+              ) : null}
             </div>
           )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {pending.length > 0 && (
+          {pending.length > 0 ? (
             <button
               type="button"
               onClick={onSimulate}
@@ -95,7 +104,16 @@ export function CurrentEventBanner({
               模拟{pending[0].roundZh}结果
               <ArrowRight className="h-4 w-4" />
             </button>
-          )}
+          ) : !live ? (
+            <button
+              type="button"
+              onClick={onSimulate}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gold/50 bg-gold/10 px-4 py-2 text-[13px] font-bold text-gold transition hover:bg-gold/20"
+            >
+              模拟本站成绩
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
       </div>
     </section>

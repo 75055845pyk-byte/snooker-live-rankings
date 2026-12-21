@@ -31,7 +31,9 @@ EVENT_CATALOG: dict[str, dict[str, str]] = {
 
 _NAME_INDEX = {v["nameEn"].lower(): k for k, v in EVENT_CATALOG.items()}
 
-# 2026/27 remaining ranking events in calendar order (after the in-progress Scottish Open).
+# Static reference: ranking events that follow the first cut-off of 2026/27.
+# The pipeline itself no longer hard-codes this order — the pending deduction sites are
+# derived dynamically from the template=35 active column + the current-season calendar.
 REMAINING_RANKING_SLUGS = [
     "german-masters",
     "welsh-open",

@@ -51,6 +51,17 @@ async function newPage(viewport, extra = {}) {
   return { ctx, page }
 }
 
+async function pickPlayer(page, name) {
+  const changeBtn = page.locator('button[aria-label="更换球员"]')
+  if ((await changeBtn.count()) > 0) {
+    await changeBtn.first().click()
+    await page.waitForTimeout(100)
+  }
+  await page.getByLabel('搜索并选择球员').fill(name)
+  await page.waitForTimeout(250)
+  await page.locator('div.absolute button', { hasText: name }).first().click()
+}
+
 try {
   // ------------------------------------------------------------------ desktop
   const { ctx, page } = await newPage({ width: 1440, height: 900 })
@@ -69,6 +80,17 @@ try {
   )
   check('status strip shows reconciliation OK', (await page.locator('main').innerText()).includes('全部通过'))
   check('brand header shows WST-style subtitle', (await page.locator('header').innerText()).includes('LIVE RANKINGS · POINTS TO DEFEND'))
+
+  // T35 active column banner (in-progress event, or the next stop already settled in T35)
+  const ceDoc = rankings.currentEvent
+  if (ceDoc) {
+    const banner = norm(await page.locator('section[aria-label="当前活跃站"]').innerText())
+    check(
+      `active-event banner shows ${ceDoc.inProgress ? '进行中' : '下一站'} · ${ceDoc.nameZh}`,
+      banner.includes(ceDoc.inProgress ? '进行中' : '下一站') && banner.includes(ceDoc.nameZh),
+      banner.slice(0, 140),
+    )
+  }
 
   // search: pinyin initials + Chinese (based on players present in the snapshot)
   const wu = rankings.players.find((p) => p.id === 2469)
@@ -106,6 +128,16 @@ try {
   // matrix: node slider to season end == template 42
   await page.getByRole('button', { name: '待扣矩阵', exact: true }).click()
   await page.waitForTimeout(300)
+  if (ceDoc) {
+    const activeNote = norm(await page.locator('[data-testid="active-event-note"]').innerText())
+    const matHead = norm(await page.locator('table thead').first().innerText())
+    check(
+      `matrix marks ${ceDoc.nameZh} as settled T35 active event and keeps ${rankings.events.length} pending columns`,
+      activeNote.includes(ceDoc.nameZh) && activeNote.includes(`${rankings.events.length} 站`) &&
+        rankings.events.every((e) => matHead.includes(e.shortZh)),
+      activeNote.slice(0, 140),
+    )
+  }
   await page.getByRole('button', { name: '赛季末', exact: true }).click()
   await page.waitForTimeout(250)
   check('matrix node 赛季末 matches template=42 at £0', (await page.locator('main').innerText()).includes('与 template=42 赛季末底盘 £0 误差一致'))
@@ -118,42 +150,70 @@ try {
     nextHead.replace(/\s+/g, ' ').slice(0, 120),
   )
 
-  // what-if: locked-guarantee rule (e.g. Ding Junhui has £5,400 locked for German Masters)
+  // what-if: active event (T35 column) — counted points are already in live & floor -> only the difference is added
   await page.getByRole('button', { name: '情景模拟', exact: true }).click()
   await page.waitForTimeout(250)
-  const gmIdx = rankings.events.findIndex((e) => e.slug === 'german-masters')
-  const gmEv = rankings.events[gmIdx]
-  const gmChamp = gmEv?.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
-  const lockedPlayers = rankings.players.filter((p) => (p.locked[gmIdx]?.points ?? 0) > 0)
-  const pick = lockedPlayers.find((p) => p.id === 224) || lockedPlayers[0]
-  if (pick && gmChamp > 0) {
-    const pickName = pname(pick)
-    await page.getByLabel('搜索并选择球员').fill(pickName)
-    await page.waitForTimeout(250)
-    await page.locator('div.absolute button', { hasText: pickName }).first().click()
-    await page.selectOption('select[aria-label="选择赛事"]', 'german-masters')
-    await page.waitForTimeout(150)
-    await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
-    await page.getByRole('button', { name: '添加假设' }).click()
-    await page.waitForTimeout(400)
-    const row = norm(await page.locator('main table tbody tr', { hasText: pickName }).first().innerText())
-    const locked = pick.locked[gmIdx].points
-    const def = pick.defending[gmIdx]?.points ?? 0
-    const expLiveDelta = gmChamp - def
-    const expFloorDelta = gmChamp - locked
-    check(
-      `what-if ${pickName} wins German Masters: live ${sgbp(expLiveDelta)} & floor ${sgbp(expFloorDelta)} (locked ${gbp(locked)} counted once)`,
-      row.includes(gbp(pick.liveTotal + expLiveDelta)) &&
-        row.includes(gbp(pick.floorTotal + expFloorDelta)) &&
-        row.includes(sgbp(expLiveDelta)) &&
-        row.includes(sgbp(expFloorDelta)),
-      row,
-    )
-    await page.getByRole('button', { name: '清空全部假设' }).click()
-    await page.waitForTimeout(250)
+  if (ceDoc) {
+    const champ = ceDoc.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
+    const countedPlayers = rankings.players.filter((p) => (p.currentEvent.points ?? 0) > 0)
+    const pick = countedPlayers.find((p) => p.id === 224) || countedPlayers[0]
+    if (pick && champ > 0) {
+      const pickName = pname(pick)
+      const countedPts = pick.currentEvent.points ?? 0
+      const expDelta = champ - countedPts
+      await pickPlayer(page, pickName)
+      await page.selectOption('select[aria-label="选择赛事"]', 'current')
+      await page.waitForTimeout(150)
+      await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
+      await page.getByRole('button', { name: '添加假设' }).click()
+      await page.waitForTimeout(400)
+      const row = norm(await page.locator('main table tbody tr', { hasText: pickName }).first().innerText())
+      check(
+        `what-if ${pickName} wins ${ceDoc.nameZh} (T35 active, ${gbp(countedPts)} already counted): live & floor ${sgbp(expDelta)}`,
+        row.includes(gbp(pick.liveTotal + expDelta)) &&
+          row.includes(gbp(pick.floorTotal + expDelta)) &&
+          row.includes(sgbp(expDelta)),
+        row,
+      )
+      await page.getByRole('button', { name: '清空全部假设' }).click()
+      await page.waitForTimeout(250)
+    }
   }
 
-  // what-if: in-progress final (or manual fallback when the final is already decided)
+  // what-if: remaining event with a locked guarantee (only exists once a future event's qualifying is done)
+  const lockedIdx = rankings.events.findIndex((e, i) => rankings.players.some((p) => (p.locked[i]?.points ?? 0) > 0))
+  if (lockedIdx >= 0) {
+    const ev = rankings.events[lockedIdx]
+    const champ = ev.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
+    const lockedPlayers = rankings.players.filter((p) => (p.locked[lockedIdx]?.points ?? 0) > 0)
+    const pick = lockedPlayers.find((p) => p.id === 224) || lockedPlayers[0]
+    if (pick && champ > 0) {
+      const pickName = pname(pick)
+      await pickPlayer(page, pickName)
+      await page.selectOption('select[aria-label="选择赛事"]', ev.slug)
+      await page.waitForTimeout(150)
+      await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
+      await page.getByRole('button', { name: '添加假设' }).click()
+      await page.waitForTimeout(400)
+      const row = norm(await page.locator('main table tbody tr', { hasText: pickName }).first().innerText())
+      const locked = pick.locked[lockedIdx].points
+      const def = pick.defending[lockedIdx]?.points ?? 0
+      const expLiveDelta = champ - def
+      const expFloorDelta = champ - locked
+      check(
+        `what-if ${pickName} wins ${ev.nameZh} (locked ${gbp(locked)} counted once): live ${sgbp(expLiveDelta)} & floor ${sgbp(expFloorDelta)}`,
+        row.includes(gbp(pick.liveTotal + expLiveDelta)) &&
+          row.includes(gbp(pick.floorTotal + expFloorDelta)) &&
+          row.includes(sgbp(expLiveDelta)) &&
+          row.includes(sgbp(expFloorDelta)),
+        row,
+      )
+      await page.getByRole('button', { name: '清空全部假设' }).click()
+      await page.waitForTimeout(250)
+    }
+  }
+
+  // what-if: in-progress final (or manual fallback using the default active-event option)
   const pm = rankings.currentEvent?.pendingMatches?.[0]
   if (pm && meta.reconciliation.ok) {
     // pick the side of the higher-ranked finalist to exercise the no-double-count delta
@@ -180,17 +240,18 @@ try {
       check(`what-if ${pname(lose)} keeps guaranteed money (no delta row)`, !rowAll.includes(`${pname(lose)}`) || !norm(rowAll).includes(`${gbp(lose.liveTotal)} ${gbp(lose.liveTotal)} ${sgbp(delta)}`))
     }
   } else {
-    console.log('  --  no undecided final in this snapshot; exercising a manual what-if instead')
-    await page.getByLabel('搜索并选择球员').fill(pname(p0))
-    await page.waitForTimeout(250)
-    await page.locator('div.absolute button', { hasText: pname(p0) }).first().click()
+    console.log('  --  no undecided final in this snapshot; exercising the default manual what-if instead')
+    await pickPlayer(page, pname(p0))
     await page.getByRole('button', { name: '添加假设' }).click()
     await page.waitForTimeout(350)
     const row = norm(await page.locator('main table tbody tr', { hasText: pname(p0) }).first().innerText())
-    const evSlug = rankings.events[0].slug
-    const champion = rankings.events[0].prizeTable.find((s) => s.key === 'champion')?.points ?? 0
-    const w = p0.defending[0]?.points ?? 0
-    check('manual what-if (champion) updates live total by champion − defending', row.includes(gbp(p0.liveTotal + champion - w)), `ev=${evSlug} ${row}`)
+    const champ = ceDoc?.prizeTable?.find((s) => s.key === 'champion')?.points ?? 0
+    const counted = p0.currentEvent?.points ?? 0
+    check(
+      `manual what-if default event = active T35 event (${ceDoc?.nameZh}): live & floor +${gbp(champ - counted)}`,
+      row.includes(gbp(p0.liveTotal + champ - counted)) && row.includes(gbp(p0.floorTotal + champ - counted)),
+      row,
+    )
   }
 
   // one-year list
@@ -208,6 +269,10 @@ try {
   await page.waitForTimeout(250)
   const sch = await page.locator('main').innerText()
   check('schedule tags invitationals as 不计/不扣积分', sch.includes('邀请赛 · 不计/不扣积分') && sch.includes('德国大师赛'))
+  check('schedule has a finished section (Scottish Open right after its final)', sch.includes('已完赛') && sch.includes('苏格兰公开赛'))
+  if (ceDoc && !ceDoc.inProgress) {
+    check(`schedule highlights ${ceDoc.nameZh} as the next ranking stop (下一站)`, sch.includes('下一站') && sch.includes(ceDoc.nameZh))
+  }
 
   // reconcile modal
   await page.getByRole('button', { name: /自动对账/ }).click()

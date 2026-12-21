@@ -101,6 +101,7 @@ jobs:
           SNOOKER_API_REQUESTED_BY: ${{ secrets.SNOOKER_API_REQUESTED_BY }}
           SNOOKER_REQUEST_INTERVAL: "2.0"
         # 抓取/解析/完整性失败返回 2，£0 对账差异返回 3：两种失败都不会写入 data/（构建脚本先暂存后原子替换）
+        # 任何非 0 退出都会把诊断写入 tmp/failed-build/failure.json（schema/对账失败另附暂存 JSON），由下方 artifact 留证
         run: uv run python -m snooker_tracker.build --out ../data --failed-dir ../tmp/failed-build
 
       - name: Keep staged output for inspection when the build fails
@@ -109,7 +110,8 @@ jobs:
         with:
           name: failed-build
           path: tmp/failed-build
-          if-no-files-found: ignore
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Run pipeline tests (rules, reconciliation, JSON schema)
         if: success()

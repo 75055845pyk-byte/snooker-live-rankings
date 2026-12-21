@@ -284,6 +284,11 @@ def test_update_workflow_jobs_and_chaining():
     assert "always()" in notify_job["if"] and "notify != 'false'" in notify_job["if"]
     assert any(s.get("continue-on-error") is True for s in notify_job["steps"])
     assert "scripts/ci/notify.py" in runs or "scripts/ci/notify.py" in json.dumps(notify_job)
+    # failed builds always leave evidence: the upload step runs on failure and warns if evidence is missing
+    upload = next(s for s in steps if "upload-artifact" in str(s.get("uses", "")))
+    assert upload["if"] == "failure()"
+    assert upload["with"]["path"] == "tmp/failed-build"
+    assert upload["with"]["if-no-files-found"] == "warn"
 
 
 def test_deploy_workflow_supports_push_dispatch_and_workflow_call():
