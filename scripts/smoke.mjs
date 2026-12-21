@@ -39,6 +39,10 @@ const compact = (n) => {
   return s + a
 }
 const pname = (p) => p.nameZh || p.nameEn
+const shortName = (p) => {
+  const n = pname(p)
+  return n.includes('·') ? n.split('·').pop() : n
+}
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
 // ---- dual-mode helpers (mirror src/App.tsx + RankingsView + MatrixView)
@@ -126,15 +130,42 @@ try {
   // ================================================================== desktop 1440×900
   const { ctx, page } = await newPage({ width: 1440, height: 900 })
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await page.waitForSelector('[data-testid="schedule-view"]')
+  await page.waitForTimeout(260)
   const rows = page.locator('[data-testid="rankings-list"] .rank-row')
 
-  // ---- topbar: unified 4 tabs + quiet status pill + search / 推演 / theme
+  // ---- topbar: unified 4 tabs (赛程 first) + default landing 赛程 + focus strip
   const navLabels = (await page.locator('nav[aria-label="视图切换"] button').allInnerTexts()).map((s) => s.trim())
   check(
-    'desktop topbar has the 4 primary tabs 榜单 / 待扣 / 三大赛 / 赛程 (default 榜单)',
-    navLabels.join('|') === '榜单|待扣|三大赛|赛程' && (await page.locator('[data-testid="nav-rankings"]').getAttribute('data-active')) === 'true',
+    'desktop topbar has 4 primary tabs in order 赛程 / 榜单 / 待扣 / 三大赛 and lands on 赛程 by default',
+    navLabels.join('|') === '赛程|榜单|待扣|三大赛' &&
+      (await page.locator('[data-testid="nav-schedule"]').getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="schedule-view"]').isVisible()) &&
+      (await page.locator('[data-testid="rankings-list"]').count()) === 0,
     navLabels.join('|'),
+  )
+  const focusNext = schedule.remaining.find((x) => x.type === 'ranking' && x.isNext) || schedule.remaining.find((x) => x.type === 'ranking')
+  const focusText = norm(await page.locator('[data-testid="schedule-focus"]').innerText())
+  check(
+    `赛程 first screen opens with a restrained focus strip: ${focusNext.nameZh} + 看榜单 / 推演本站 quick buttons`,
+    !!focusNext && focusText.includes(focusNext.nameZh) && focusText.includes(focusNext.datesLabel) &&
+      (focusText.includes('下一站') || focusText.includes('进行中')) &&
+      (await page.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
+      (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('看榜单') &&
+      (await page.locator('[data-testid="schedule-simulate"]').isVisible()) &&
+      (await page.locator('[data-testid="schedule-simulate"]').innerText()).includes('推演本站') &&
+      !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)),
+    focusText.slice(0, 180),
+  )
+  // quick button 看榜单 → rankings view + #rankings anchor
+  await page.locator('[data-testid="schedule-go-rankings"]').click()
+  await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await page.waitForTimeout(240)
+  check(
+    'focus strip 看榜单 jumps to 榜单 (#rankings) and marks nav-rankings active',
+    (await page.evaluate(() => location.hash)) === '#rankings' &&
+      (await page.locator('[data-testid="nav-rankings"]').getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="rankings-view"]').isVisible()),
   )
   const headText = norm(await page.locator('header').innerText())
   check(
@@ -355,6 +386,15 @@ try {
     wfOpts.includes('current') && simSlugs.every((s) => wfOpts.includes(s)) && discSlugs.every((s) => !wfOpts.includes(s)),
     JSON.stringify({ wfOpts, discSlugs }),
   )
+  const csText = norm(await page.locator('[data-testid="constraint-status"]').innerText())
+  check(
+    'What-If top states live bracket constraints: 已按 128 人签表实时校验 · 8 轮 127 场 (no quota hint)',
+    (await page.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'bracket' &&
+      norm(await page.locator('[data-testid="constraint-mode-pill"]').innerText()).includes('已按 128 人签表实时校验') &&
+      csText.includes(`${ceDoc.nameZh} · 8 轮 127 场`) &&
+      (await page.locator('[data-testid="constraint-hint"]').count()) === 0,
+    csText.slice(0, 160),
+  )
   const champ = ceDoc.prizeTable.find((st) => st.key === 'champion').points
   const ding = rankings.players.find((p) => p.id === 224 && (p.activeLocked ?? 0) > 0) || rankings.players.find((p) => (p.activeLocked ?? 0) > 0)
   if (ding && champ > 0) {
@@ -375,7 +415,13 @@ try {
     await pickPlayer(page, dingName)
     await page.selectOption('select[aria-label="选择赛事"]', 'current')
     await page.waitForTimeout(170)
-    await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
+    await page.locator('[data-testid="stage-option-champion"]').click()
+    await page.waitForTimeout(140)
+    check(
+      'stage picker marks the selected option pressed and feasible for a lone champion assumption',
+      (await page.locator('[data-testid="stage-option-champion"]').getAttribute('aria-pressed')) === 'true' &&
+        (await page.locator('[data-testid="stage-option-champion"]').getAttribute('data-feasible')) === 'true',
+    )
     await page.getByRole('button', { name: '添加假设' }).click()
     await page.waitForTimeout(430)
     const impactRow = norm(await page.locator('[data-testid="whatif-impact-table"] tbody tr', { hasText: dingName }).first().innerText())
@@ -409,6 +455,159 @@ try {
       '清空全部假设 clears the impact table, drawer pill and topbar badge in one click',
       (await page.locator('[data-testid="whatif-count"]').count()) === 0 && (await page.locator('[data-testid="whatif-drawer-count"]').count()) === 0 && (await page.locator('[data-testid="whatif-impact-table"]').count()) === 0,
     )
+  }
+  // ---- bracket feasibility checks (real German Masters 2027 draw)
+  if ((await page.getByRole('button', { name: '清空全部假设' }).count()) > 0) {
+    await page.getByRole('button', { name: '清空全部假设' }).click()
+    await page.waitForTimeout(260)
+  }
+  const trump = rankings.players.find((p) => p.id === 12)
+  const selby = rankings.players.find((p) => p.id === 17)
+  const zhao = rankings.players.find((p) => p.id === 946)
+  if (trump && selby && zhao) {
+    const tShort = shortName(trump)
+    const sShort = shortName(selby)
+    const halfReason = `与${tShort}同在上半区，最多 1 人进决赛`
+    await pickPlayer(page, pname(trump))
+    await page.selectOption('select[aria-label="选择赛事"]', 'current')
+    await page.waitForTimeout(150)
+    await page.locator('[data-testid="stage-option-champion"]').click()
+    await page.waitForTimeout(120)
+    await page.getByRole('button', { name: '添加假设' }).click()
+    await page.waitForTimeout(420)
+    check(
+      `bracket constraints: ${pname(trump)} 夺冠 alone is feasible`,
+      (await page.locator('[data-testid="conflict-banner"]').count()) === 0 &&
+        (await page.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'true',
+    )
+
+    await pickPlayer(page, pname(selby))
+    await page.selectOption('select[aria-label="选择赛事"]', 'current')
+    await page.waitForTimeout(150)
+    await page.locator('[data-testid="stage-option-champion"]').click()
+    await page.waitForTimeout(220)
+    const selbyChampOpt = await page.locator('[data-testid="stage-option-champion"]').evaluate((el) => ({
+      feasible: el.dataset.feasible, reason: el.dataset.reason, dimmed: el.dataset.dimmed,
+    }))
+    const stageReasonText = norm(await page.locator('[data-testid="stage-conflict-reason"]').innerText())
+    check(
+      `conflict stage options are dimmed with 1-line reason: ${halfReason}`,
+      selbyChampOpt.feasible === 'false' && selbyChampOpt.dimmed === 'true' && selbyChampOpt.reason === halfReason &&
+        stageReasonText === halfReason &&
+        (await page.locator('[data-testid="stage-conflict-reason"]').getAttribute('data-conflict')) === 'true' &&
+        (await page.locator('[data-testid="stage-option-runnerUp"]').getAttribute('data-feasible')) === 'false' &&
+        (await page.locator('[data-testid="stage-option-sf"]').getAttribute('data-feasible')) === 'true',
+      JSON.stringify({ selbyChampOpt, stageReasonText }),
+    )
+    await page.locator('[data-testid="stage-option-runnerUp"]').click()
+    await page.waitForTimeout(140)
+    await page.getByRole('button', { name: '添加假设' }).click()
+    await page.waitForTimeout(450)
+    const bannerText = norm(await page.locator('[data-testid="conflict-banner"]').innerText())
+    check(
+      'adding conflicting 一冠一亚 marks 当前组合不可行 with conflict reason, highlighted chips/rows and one-click fixes',
+      bannerText.includes('当前组合不可行') && bannerText.includes('1 项冲突') &&
+        bannerText.includes(`与${sShort}同在上半区，最多 1 人进决赛`) &&
+        (await page.locator('[data-testid="constraint-infeasible"]').isVisible()) &&
+        (await page.locator('[data-testid="result-infeasible"]').isVisible()) &&
+        (await page.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'false' &&
+        (await page.locator('[data-testid="assumption-chip"][data-conflict="true"]').count()) === 2 &&
+        (await page.locator(`[data-testid="impact-row-${trump.id}"]`).getAttribute('data-conflict')) === 'true' &&
+        (await page.locator(`[data-testid="impact-row-${selby.id}"]`).getAttribute('data-conflict')) === 'true' &&
+        (await page.locator(`[data-testid="fix-lower-${selby.id}"]`).count()) === 1 &&
+        (await page.locator(`[data-testid="fix-clear-${selby.id}"]`).count()) === 1,
+      bannerText.slice(0, 220),
+    )
+    check(
+      'fix suggestions read 调至最高可行：4 强 and 清除冲突项',
+      norm(await page.locator(`[data-testid="fix-lower-${selby.id}"]`).innerText()).includes('调至最高可行：4 强') &&
+        norm(await page.locator(`[data-testid="fix-clear-${selby.id}"]`).innerText()).includes('清除冲突项'),
+    )
+    await page.locator(`[data-testid="fix-lower-${selby.id}"]`).click()
+    await page.waitForTimeout(450)
+    check(
+      'one-click 调至最高可行：4 强 resolves the conflict and restores a feasible result',
+      (await page.locator('[data-testid="conflict-banner"]').count()) === 0 &&
+        (await page.locator('[data-testid="constraint-infeasible"]').count()) === 0 &&
+        (await page.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'true' &&
+        norm(await page.locator('[data-testid="assumption-chip"]', { hasText: pname(selby) }).innerText()).includes('四强') &&
+        (await page.locator(`[data-testid="impact-row-${selby.id}"]`).getAttribute('data-conflict')) === null,
+      norm(await page.locator('[data-testid="assumption-chip"]', { hasText: pname(selby) }).innerText()),
+    )
+
+    // recreate the conflict and resolve it with 清除冲突项
+    await pickPlayer(page, pname(selby))
+    await page.selectOption('select[aria-label="选择赛事"]', 'current')
+    await page.waitForTimeout(150)
+    await page.locator('[data-testid="stage-option-runnerUp"]').click()
+    await page.waitForTimeout(120)
+    await page.getByRole('button', { name: '添加假设' }).click()
+    await page.waitForTimeout(420)
+    check('re-adding the conflicting runner-up flags 当前组合不可行 again', (await page.locator('[data-testid="conflict-banner"]').count()) === 1)
+    await page.locator(`[data-testid="fix-clear-${selby.id}"]`).click()
+    await page.waitForTimeout(420)
+    check(
+      'one-click 清除冲突项 removes the conflicting assumption and restores feasibility (1 assumption left)',
+      (await page.locator('[data-testid="conflict-banner"]').count()) === 0 &&
+        (await page.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'true' &&
+        (await page.locator('[data-testid="assumption-chip"]').count()) === 1 &&
+        norm(await page.locator('[data-testid="whatif-drawer-count"]').innerText()).includes('1 条假设'),
+    )
+
+    // different halves: champion + runner-up is feasible
+    await pickPlayer(page, pname(zhao))
+    await page.selectOption('select[aria-label="选择赛事"]', 'current')
+    await page.waitForTimeout(150)
+    const zhaoRunnerFeasible = await page.locator('[data-testid="stage-option-runnerUp"]').getAttribute('data-feasible')
+    await page.locator('[data-testid="stage-option-runnerUp"]').click()
+    await page.waitForTimeout(120)
+    await page.getByRole('button', { name: '添加假设' }).click()
+    await page.waitForTimeout(420)
+    check(
+      `feasible combination: ${pname(trump)} 夺冠 + ${pname(zhao)} 亚军 (different halves) — no conflict banner`,
+      zhaoRunnerFeasible === 'true' &&
+        (await page.locator('[data-testid="conflict-banner"]').count()) === 0 &&
+        (await page.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'true' &&
+        (await page.locator('[data-testid="assumption-chip"]').count()) === 2 &&
+        (await page.locator('[data-testid="assumption-chip"][data-conflict="true"]').count()) === 0,
+      `runnerUp feasible=${zhaoRunnerFeasible}`,
+    )
+
+    // eliminated player (walkover) cannot be assumed higher than the locked exit stage
+    const maguire = rankings.players.find((p) => p.id === 2)
+    if (maguire) {
+      await pickPlayer(page, pname(maguire))
+      await page.selectOption('select[aria-label="选择赛事"]', 'current')
+      await page.waitForTimeout(150)
+      const magChamp = await page.locator('[data-testid="stage-option-champion"]').evaluate((el) => ({ feasible: el.dataset.feasible, reason: el.dataset.reason }))
+      await page.locator('[data-testid="stage-option-champion"]').click()
+      await page.waitForTimeout(160)
+      check(
+        'eliminated player (Maguire w/o) cannot be assumed champion — reason cites 已实际止步 64 强',
+        magChamp.feasible === 'false' && (magChamp.reason || '').includes('已实际止步 64 强') &&
+          norm(await page.locator('[data-testid="stage-conflict-reason"]').innerText()).includes('已实际止步 64 强'),
+        JSON.stringify(magChamp),
+      )
+    }
+    // future event without a draw falls back to quota-only
+    if (simSlugs.length > 0) {
+      await page.selectOption('select[aria-label="选择赛事"]', simSlugs[0])
+      await page.waitForTimeout(280)
+      const qText = norm(await page.locator('[data-testid="constraint-status"]').innerText())
+      check(
+        'future event without draw falls back to quota-only + hint 签表未出，仅校验名额上限',
+        (await page.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'quota' &&
+          qText.includes('仅校验名额上限') &&
+          norm(await page.locator('[data-testid="constraint-hint"]').innerText()).includes('签表未出，仅校验名额上限'),
+        qText.slice(0, 140),
+      )
+      await page.selectOption('select[aria-label="选择赛事"]', 'current')
+      await page.waitForTimeout(220)
+    }
+    if ((await page.getByRole('button', { name: '清空全部假设' }).count()) > 0) {
+      await page.getByRole('button', { name: '清空全部假设' }).click()
+      await page.waitForTimeout(260)
+    }
   }
   await page.getByRole('button', { name: '关闭推演' }).click()
   await page.waitForTimeout(300)
@@ -1080,16 +1279,38 @@ try {
   const bustedM = []
   m.on('request', (r) => { if (r.url().includes('/data/') && r.url().includes('?t=')) bustedM.push(r.url()) })
   await m.goto(BASE, { waitUntil: 'networkidle' })
-  await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await m.waitForSelector('[data-testid="schedule-view"]')
+  await m.waitForTimeout(320)
 
-  // bottom bar mirrors desktop 4 tabs
+  // bottom bar mirrors desktop 4 tabs (赛程 first) + default landing 赛程
   const bottomNav = m.locator('nav[aria-label="底部视图切换"]')
   const tabBtns = bottomNav.locator('button')
   const tabLabels = (await tabBtns.allInnerTexts()).map((s) => s.trim())
   check(
-    'mobile bottom bar mirrors desktop 4 tabs: 榜单 / 待扣 / 三大赛 / 赛程',
-    (await tabBtns.count()) === 4 && tabLabels.join('|') === '榜单|待扣|三大赛|赛程',
+    'mobile lands on 赛程 by default; bottom bar mirrors desktop order: 赛程 / 榜单 / 待扣 / 三大赛',
+    (await tabBtns.count()) === 4 && tabLabels.join('|') === '赛程|榜单|待扣|三大赛' &&
+      (await m.locator('[data-testid="bottom-tab-schedule"]').getAttribute('aria-current')) === 'page' &&
+      (await m.locator('[data-testid="schedule-view"]').isVisible()),
     tabLabels.join('|'),
+  )
+  const mFocusBox = await m.locator('[data-testid="schedule-focus"]').boundingBox()
+  const mFocus = norm(await m.locator('[data-testid="schedule-focus"]').innerText())
+  check(
+    `mobile 赛程 first screen shows the focus strip (${focusNext.nameZh}) with 看榜单 / 推演本站 buttons, no overflow`,
+    !!mFocusBox && mFocusBox.y < 260 && mFocusBox.y + mFocusBox.height <= 788 &&
+      mFocus.includes(focusNext.nameZh) && mFocus.includes(focusNext.datesLabel) &&
+      (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
+      (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
+      !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 100) }),
+  )
+  await m.locator('[data-testid="schedule-go-rankings"]').click()
+  await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await m.waitForTimeout(280)
+  check(
+    'mobile focus strip 看榜单 jumps to 榜单 (#rankings) with bottom tab active',
+    (await m.evaluate(() => location.hash)) === '#rankings' &&
+      (await m.locator('[data-testid="bottom-tab-rankings"]').getAttribute('aria-current')) === 'page',
   )
   const tabBoxes = await tabBtns.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { h: r.height, w: r.width } }))
   const bottomBox = await bottomNav.boundingBox()
@@ -1186,7 +1407,7 @@ try {
   )
 
   // all 4 tabs reachable from bottom bar
-  for (const [view, label] of [['rankings', '榜单'], ['matrix', '待扣'], ['majors', '三大赛'], ['schedule', '赛程']]) {
+  for (const [view, label] of [['schedule', '赛程'], ['rankings', '榜单'], ['matrix', '待扣'], ['majors', '三大赛']]) {
     await m.locator(`[data-testid="bottom-tab-${view}"]`).click()
     await m.waitForTimeout(280)
     const active = await bottomNav.locator('button[aria-current="page"]').getAttribute('data-testid')
@@ -1475,14 +1696,27 @@ try {
   check(
     'mobile schedule shows the monthly agenda, highlights live/next and folds finished events',
     mSch.text.includes('2027年1月') && mSch.text.includes('德国大师赛') && mSch.text.includes('下一站') &&
-      mSch.finOpen === false && mSch.finSummary.includes(`已完赛（${schedule.finished.length}）`) && !mSch.overflow,
+      mSch.finOpen === false && mSch.finSummary.includes(`已完赛（${schedule.finished.length}）`) && !mSch.overflow &&
+      (await m.locator('[data-testid="schedule-focus"]').isVisible()),
     JSON.stringify({ finOpen: mSch.finOpen, overflow: mSch.overflow }),
   )
   await m.locator('[data-testid="schedule-finished"] summary').click()
   await m.waitForTimeout(220)
   check('mobile expanding 已完赛 reveals Scottish Open', norm(await m.locator('[data-testid="schedule-finished"]').innerText()).includes('苏格兰公开赛'))
+  await m.evaluate(() => window.scrollTo(0, 0))
+  await m.waitForTimeout(160)
+  await m.locator('[data-testid="schedule-simulate"]').click()
+  await m.waitForSelector('[data-testid="whatif-drawer"]')
+  await m.waitForTimeout(340)
+  check(
+    'mobile focus strip 推演本站 opens the What-If bottom sheet with live bracket constraint status',
+    (await m.locator('[data-testid="constraint-status"]').getAttribute('data-mode')) === 'bracket' &&
+      norm(await m.locator('[data-testid="constraint-mode-pill"]').innerText()).includes('已按 128 人签表实时校验'),
+  )
+  await m.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
+  await m.waitForTimeout(300)
 
-  // ---- mobile What-If bottom sheet
+  // ---- mobile What-If bottom sheet (quota/bracket constraints + conflict/fix flow)
   await m.locator('[data-testid="open-whatif"]').click()
   await m.waitForSelector('[data-testid="whatif-drawer"]')
   await m.waitForTimeout(360)
@@ -1503,7 +1737,8 @@ try {
   await pickPlayer(m, pname(p0))
   await m.selectOption('select[aria-label="选择赛事"]', 'current')
   await m.waitForTimeout(170)
-  await m.selectOption('select[aria-label="选择预计成绩"]', 'champion')
+  await m.locator('[data-testid="stage-option-champion"]').click()
+  await m.waitForTimeout(140)
   await m.getByRole('button', { name: '添加假设' }).click()
   await m.waitForTimeout(440)
   const mWfText = norm(await m.locator('[data-testid="whatif-drawer"]').innerText())
@@ -1515,20 +1750,61 @@ try {
       !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
     mWfText.slice(0, 140),
   )
+  if (zhao) {
+    const zShort = shortName(zhao)
+    const mHalfReason = `与${shortName(p0)}同在下半区，最多 1 人进决赛`
+    await pickPlayer(m, pname(zhao))
+    await m.selectOption('select[aria-label="选择赛事"]', 'current')
+    await m.waitForTimeout(170)
+    await m.locator('[data-testid="stage-option-runnerUp"]').click()
+    await m.waitForTimeout(220)
+    const mRunnerOpt = await m.locator('[data-testid="stage-option-runnerUp"]').evaluate((el) => ({ feasible: el.dataset.feasible, reason: el.dataset.reason }))
+    const mReasonText = norm(await m.locator('[data-testid="stage-conflict-reason"]').innerText())
+    check(
+      `mobile conflict stage is dimmed with 1-line reason: ${mHalfReason}`,
+      mRunnerOpt.feasible === 'false' && mRunnerOpt.reason === mHalfReason && mReasonText === mHalfReason,
+      JSON.stringify({ mRunnerOpt, mReasonText }),
+    )
+    await m.getByRole('button', { name: '添加假设' }).click()
+    await m.waitForTimeout(460)
+    const mBanner = norm(await m.locator('[data-testid="conflict-banner"]').innerText())
+    check(
+      'mobile conflicting assumptions mark 当前组合不可行 with highlighted cards + one-click fix (no overflow)',
+      (await m.locator('[data-testid="conflict-banner"]').isVisible()) &&
+        mBanner.includes('当前组合不可行') && mBanner.includes(`与${zShort}同在下半区，最多 1 人进决赛`) &&
+        (await m.locator('[data-testid="constraint-infeasible"]').isVisible()) &&
+        (await m.locator('[data-testid="assumption-chip"][data-conflict="true"]').count()) === 2 &&
+        (await m.locator(`[data-testid="impact-card-${zhao.id}"]`).getAttribute('data-conflict')) === 'true' &&
+        (await m.locator(`[data-testid="fix-lower-${zhao.id}"]`).count()) === 1 &&
+        !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+      mBanner.slice(0, 180),
+    )
+    await m.locator(`[data-testid="fix-lower-${zhao.id}"]`).click()
+    await m.waitForTimeout(460)
+    check(
+      'mobile one-click 调至最高可行：4 强 resolves the conflict and restores a feasible combination',
+      (await m.locator('[data-testid="conflict-banner"]').count()) === 0 &&
+        (await m.locator('[data-testid="whatif-result-section"]').getAttribute('data-feasible')) === 'true' &&
+        norm(await m.locator('[data-testid="assumption-chip"]', { hasText: pname(zhao) }).innerText()).includes('四强'),
+    )
+  }
   await m.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
   await m.waitForTimeout(320)
   await m.locator('[data-testid="bottom-tab-rankings"]').click()
   await m.waitForTimeout(260)
+  const mBadgeCount = zhao ? '2' : '1'
   check(
-    'closing the sheet keeps the assumption as a topbar 推演 badge (count 1)',
-    (await m.locator('[data-testid="whatif-drawer"]').count()) === 0 && norm(await m.locator('[data-testid="whatif-count"]').innerText()) === '1',
+    `closing the sheet keeps the assumptions as a topbar 推演 badge (count ${mBadgeCount})`,
+    (await m.locator('[data-testid="whatif-drawer"]').count()) === 0 && norm(await m.locator('[data-testid="whatif-count"]').innerText()) === mBadgeCount,
   )
   await m.locator('[data-testid="next-strip-simulate"]').click()
   await m.waitForSelector('[data-testid="whatif-drawer"]')
   await m.waitForTimeout(340)
   check(
-    'mobile next-stop micro strip 推演 reopens the sheet with the existing assumption',
-    (await m.locator('[data-testid="whatif-drawer-count"]').count()) === 1 && (await m.locator('[data-testid="whatif-drawer"] ul li button').count()) >= 1,
+    'mobile next-stop micro strip 推演 reopens the sheet with the existing assumptions',
+    (await m.locator('[data-testid="whatif-drawer-count"]').count()) === 1 &&
+      norm(await m.locator('[data-testid="whatif-drawer-count"]').innerText()).includes(`${mBadgeCount} 条假设`) &&
+      (await m.locator('[data-testid="whatif-drawer"] ul li button').count()) >= 1,
   )
   await m.getByRole('button', { name: '清空全部假设' }).click()
   await m.waitForTimeout(300)

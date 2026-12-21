@@ -817,6 +817,12 @@ body {
 .row-hover:hover {
   background: var(--c-row-hover);
 }
+.whatif-conflict-row {
+  background: color-mix(in srgb, var(--c-danger) 7%, transparent);
+}
+.whatif-conflict-row:hover {
+  background: color-mix(in srgb, var(--c-danger) 11%, transparent);
+}
 
 .heat-cell {
   display: inline-flex;

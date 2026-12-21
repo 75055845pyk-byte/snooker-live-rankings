@@ -1,4 +1,4 @@
-import type { AppData, HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
+import type { AppData, DrawsDoc, HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
 
 async function fetchJson<T>(name: string, bust?: number): Promise<T> {
   const url = `./data/${name}.json${bust ? `?t=${bust}` : ''}`
@@ -26,7 +26,7 @@ export function fallbackInvitationals(errorZh: string): InvitationalsDoc {
 
 export async function loadData(opts?: { fresh?: boolean }): Promise<AppData> {
   const bust = opts?.fresh ? Date.now() : undefined
-  const [meta, rankings, oneYear, schedule, history, invitationals] = await Promise.all([
+  const [meta, rankings, oneYear, schedule, history, invitationals, draws] = await Promise.all([
     fetchJson<MetaDoc>('meta', bust),
     fetchJson<RankingsDoc>('rankings', bust),
     fetchJson<OneYearDoc>('one_year', bust),
@@ -35,7 +35,10 @@ export async function loadData(opts?: { fresh?: boolean }): Promise<AppData> {
     fetchJson<InvitationalsDoc>('invitationals', bust).catch(() =>
       fallbackInvitationals('邀请赛数据暂不可用（data/invitationals.json 加载失败），不影响排名数据。'),
     ),
+    // optional: next-event draw tree for What-If feasibility checks (missing -> quota-only)
+    fetchJson<DrawsDoc>('draws', bust).catch(() => null),
   ])
   if (!rankings?.players?.length) throw new Error('rankings.json 为空，无法渲染')
-  return { rankings, oneYear, schedule, meta, history, invitationals }
+  const drawsDoc = draws && (draws.mode === 'bracket' || draws.mode === 'quota') ? draws : null
+  return { rankings, oneYear, schedule, meta, history, invitationals, draws: drawsDoc }
 }

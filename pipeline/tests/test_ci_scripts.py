@@ -141,6 +141,25 @@ def test_diff_detects_invitationals_business_change(tmp_path):
     assert changed is True and files == ["invitationals.json"] and "邀请赛" in summary
 
 
+def test_diff_detects_draws_business_change(tmp_path):
+    base = {
+        "schemaVersion": 1, "builtAtUtc": "2026-12-21T08:00:00Z", "mode": "bracket", "parsed": True,
+        "event": {"slug": "german-masters", "pageGeneratedAt": "2026-11-27T15:47:00Z"},
+        "rounds": [{"name": "Final", "matches": [{"slot": "F1", "status": "pending"}]}],
+    }
+    _write(tmp_path / "old" / "draws.json", base)
+    same = json.loads(json.dumps(base))
+    same["builtAtUtc"] = "2026-12-21T09:00:00Z"
+    same["event"]["pageGeneratedAt"] = "2026-12-21T09:00:00Z"
+    _write(tmp_path / "new" / "draws.json", same)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is False and files == []
+    same["rounds"][0]["matches"][0]["status"] = "completed"
+    _write(tmp_path / "new" / "draws.json", same)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["draws.json"] and "签表" in summary
+
+
 # ---------------------------------------------------------------------------
 # notify.py — policy + payload adapters
 # ---------------------------------------------------------------------------
@@ -276,6 +295,7 @@ def test_update_workflow_jobs_and_chaining():
     assert "scripts/ci/diff_data.py" in diff_step["run"] and "should_deploy" in diff_step["run"]
     commit_step = next(s for s in steps if s.get("id") == "commit")
     assert commit_step["if"] == "success() && steps.diff.outputs.changed == 'true'"
+    assert "git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json" in commit_step["run"]
     # force_deploy=true & changed=false: commit is skipped, ref step falls back to HEAD so deploy still runs safely
     ref_step = next(s for s in steps if s.get("id") == "ref")
     assert ref_step["if"] == "success()"

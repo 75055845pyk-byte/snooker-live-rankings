@@ -27,6 +27,7 @@ from typing import Any
 from pypinyin import Style, lazy_pinyin
 
 from . import config, parse, reconcile
+from .draws import build_draws, fallback_draws
 from .invitationals import build_invitationals, fallback_invitationals
 from .catalog import (
     EVENT_CATALOG,
@@ -1620,6 +1621,14 @@ def run(args: argparse.Namespace) -> int:
         print(f"[WARN] invitationals build failed, using minimal fallback: {exc}", file=sys.stderr)
         invitationals_doc = fallback_invitationals(bundle, ctx, str(exc))
 
+    # Optional next-event draw tree for What-If feasibility checks: missing / unparseable
+    # pages degrade to a quota-only document and must never block the ranking refresh.
+    try:
+        draws_doc = build_draws(bundle, rankings, ctx)
+    except Exception as exc:  # noqa: BLE001 - optional document must never break the ranking refresh
+        print(f"[WARN] draws build failed, using quota-only fallback: {exc}", file=sys.stderr)
+        draws_doc = fallback_draws(bundle, rankings, ctx, str(exc))
+
     # ---- history -------------------------------------------------------------
     history_path = out_dir / "history.json"
     history = load_history(history_path)
@@ -1674,6 +1683,7 @@ def run(args: argparse.Namespace) -> int:
         "meta.json": meta,
         "history.json": history,
         "invitationals.json": invitationals_doc,
+        "draws.json": draws_doc,
     }
     for fname, doc in outputs.items():
         (staging_dir / fname).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -1726,7 +1736,7 @@ def validate_outputs(directory: Path) -> list[str]:
         return errors
     pairs = [("rankings.json", "rankings.schema.json"), ("one_year.json", "one_year.schema.json"),
              ("schedule.json", "schedule.schema.json"), ("meta.json", "meta.schema.json"),
-             ("invitationals.json", "invitationals.schema.json")]
+             ("invitationals.json", "invitationals.schema.json"), ("draws.json", "draws.schema.json")]
     for data_name, schema_name in pairs:
         schema_path = config.SCHEMAS_DIR / schema_name
         if not schema_path.exists():

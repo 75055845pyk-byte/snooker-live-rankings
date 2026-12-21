@@ -28,6 +28,7 @@ def docs(real_data):
     ("schedule", "schedule.schema.json"),
     ("meta", "meta.schema.json"),
     ("invitationals", "invitationals.schema.json"),
+    ("draws", "draws.schema.json"),
 ])
 def test_outputs_match_json_schema(docs, schema, data_name, schema_name):
     errs = list(jsonschema.Draft202012Validator(schema(schema_name)).iter_errors(docs[data_name]))
@@ -496,3 +497,78 @@ def test_invitationals_snapshot(docs):
     assert len(cl["stages"]) == 8
     assert cl["stages"][0]["stageZh"] == "第 1 组" and cl["stages"][-1]["stageZh"] == "冠军组"
     assert all(s["sourceUrl"].startswith("https://www.snooker.org/") for s in cl["stages"])
+
+
+def test_draws_snapshot(docs):
+    """下一站签表树（可选 data/draws.json）：2027 德国大师赛完整 8 轮 127 场 / 128 人。"""
+    if "draws" not in docs:
+        pytest.skip("data/draws.json not built yet")
+    d = docs["draws"]
+    assert d["mode"] == "bracket" and d["parsed"] is True and d["errorZh"] is None and d["randomDraw"] is False
+    ev = d["event"]
+    assert ev["id"] == 2763 and ev["slug"] == "german-masters"
+    assert ev["nameZh"] == "德国大师赛" and ev["start"] == "2027-01-25" and ev["end"] == "2027-01-31"
+    assert ev["sourceUrl"] == "https://www.snooker.org/res/index.asp?event=2763"
+    assert ev["pageGeneratedAt"] == "2026-11-27T15:47:00Z"
+    assert d["fieldSize"] == 128 and d["roundCount"] == 8
+    assert [r["name"] for r in d["rounds"]] == [
+        "Qual Round 1", "Qual Round 2", "Round 1", "Round 2", "Round 3", "Quarterfinals", "Semifinals", "Final",
+    ]
+    assert [len(r["matches"]) for r in d["rounds"]] == [32, 32, 32, 16, 8, 4, 2, 1]
+    assert [r["last"] for r in d["rounds"]] == [128, 96, 64, 32, 16, None, None, None]
+    rounds = {r["name"]: r for r in d["rounds"]}
+    # halves/eighths split symmetrically (Q1/Q2 one-feeder chains inherit the R1 half)
+    assert [sum(1 for m in r["matches"] if m["half"] == "upper") for r in d["rounds"][:-1]] == [16, 16, 16, 8, 4, 2, 1]
+    assert d["rounds"][-1]["matches"][0]["half"] is None
+
+    # stage map covers every prize-table stage (incl. discontinued 0* seed-first-round-exit)
+    assert d["stageMap"] == {
+        "champion": {"roundOrder": 7, "outcome": "win"},
+        "runnerUp": {"roundOrder": 7, "outcome": "lose"},
+        "sf": {"roundOrder": 6, "outcome": "lose"},
+        "qf": {"roundOrder": 5, "outcome": "lose"},
+        "l16": {"roundOrder": 4, "outcome": "lose"},
+        "l32": {"roundOrder": 3, "outcome": "lose"},
+        "l64": {"roundOrder": 2, "outcome": "lose"},
+        "l64_seed": {"roundOrder": 2, "outcome": "lose"},
+        "l96": {"roundOrder": 1, "outcome": "lose"},
+        "l128": {"roundOrder": 0, "outcome": "lose"},
+    }
+
+    players = {p["id"]: p for p in d["players"]}
+    assert len(players) == 128 and len({p["id"] for p in d["players"]}) == 128
+    assert sum(1 for p in d["players"] if p["entryRoundOrder"] == 0) == 64
+    assert sum(1 for p in d["players"] if p["entryRoundOrder"] == 1) == 32
+    assert sum(1 for p in d["players"] if p["entryRoundOrder"] == 2) == 32
+    # qualified rounds completed 32/32; R1: 15 completed + 1 walkover resolved + 16 pending
+    assert all(m["status"] == "completed" for r in d["rounds"][:2] for m in r["matches"])
+    r1 = rounds["Round 1"]["matches"]
+    assert sum(1 for m in r1 if m["status"] == "completed") == 16
+    assert sum(1 for m in r1 if m["status"] == "pending") == 16
+    # Judd Trump vs Martin O'Donnell is a held-over pending Round 1 match
+    m1 = r1[0]
+    assert m1["slot"] == "R1-1" and m1["status"] == "pending" and m1["tbd"] is False
+    assert m1["player1"]["nameEn"] == "Judd Trump" and m1["player2"]["nameEn"] == "Martin O'Donnell"
+    assert m1["feeds"] == [None, "Q2-1"] and m1["half"] == "upper"
+    assert players[12]["entrySlot"] == "R1-1" and players[12]["status"] == "active"
+    # w/o row: David Gilbert advanced, Stephen Maguire is locked out at Round 1
+    m26 = next(m for m in r1 if m["slot"] == "R1-26")
+    assert m26["walkover"] is True and m26["status"] == "completed" and m26["winnerId"] == 118
+    assert players[118]["status"] == "active" and players[118]["completedWins"] == 2
+    assert players[2]["status"] == "eliminated" and players[2]["exitRoundName"] == "Round 1"
+    # Round 2: source placeholder pair "Trump / O'Donnell" must NOT advance anyone
+    r2 = {m["slot"]: m for m in rounds["Round 2"]["matches"]}
+    assert r2["R2-1"]["tbd"] is True and r2["R2-1"]["player1"] is None
+    assert r2["R2-1"]["player1Label"] == "特鲁姆普 / 奥唐纳 胜者"
+    assert r2["R2-1"]["placeholderText1"] == "Trump / O'Donnell"
+    assert r2["R2-1"]["player2"]["nameEn"] == "Yuan Sijun"  # completed R1-2 winner advanced
+    assert r2["R2-1"]["feeds"] == ["R1-1", "R1-2"]
+    assert r2["R2-13"]["player2"]["nameEn"] == "David Gilbert"
+    # later rounds stay structured TBD cards with slot labels
+    assert all(m["tbd"] is True and m["player1"] is None and m["player2"] is None for m in rounds["Round 3"]["matches"])
+    assert rounds["Quarterfinals"]["matches"][0]["player1Label"] == "R3-1 胜者"
+    assert rounds["Semifinals"]["matches"][0]["feeds"] == ["QF1", "QF2"]
+    f1 = rounds["Final"]["matches"][0]
+    assert f1["slot"] == "F1" and f1["tbd"] is True and f1["feeds"] == ["SF1", "SF2"]
+    assert f1["player1Label"] == "SF1 胜者" and f1["player2Label"] == "SF2 胜者"
+    assert players[2469]["status"] == "active" and players[2469]["entrySlot"] == "R1-32"

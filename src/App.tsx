@@ -31,9 +31,10 @@ function readModePref(): RankMode | null {
 
 function viewFromHash(): ViewKey {
   const h = window.location.hash.replace(/^#/, '')
-  if (h === 'matrix' || h === 'majors' || h === 'schedule') return h
+  if (h === 'rankings' || h === 'matrix' || h === 'majors' || h === 'schedule') return h
   if (h === 'invitational') return 'majors'
-  return 'rankings'
+  if (h === 'oneyear') return 'rankings'
+  return 'schedule'
 }
 
 function subFromHash(): RankingsSub {
@@ -319,7 +320,13 @@ export default function App() {
               />
             )}
             {view === 'majors' && <InvitationalsView data={data.invitationals} onOpenPlayer={setDrawerId} />}
-            {view === 'schedule' && <ScheduleView schedule={data.schedule} />}
+            {view === 'schedule' && (
+              <ScheduleView
+                schedule={data.schedule}
+                onGoRankings={() => setView('rankings')}
+                onSimulate={() => openWhatIf(null)}
+              />
+            )}
           </>
         )}
       </main>
@@ -348,6 +355,7 @@ export default function App() {
       {data && whatIfOpen && (
         <WhatIfDrawer
           rankings={data.rankings}
+          draws={data.draws}
           mode={mode}
           assumptions={assumptions}
           onAssumptionsChange={setAssumptions}

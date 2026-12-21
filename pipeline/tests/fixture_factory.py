@@ -799,6 +799,105 @@ def masters_bracket_html(r1_finished: int = 0, generated: str = GEN) -> str:
     return body
 
 
+def draw_event_html(r1_finished: int = 0, walkover: bool = False, generated: str = GEN) -> str:
+    """Synthetic 16-player knockout draw mirroring snooker.org's placeholder DOM.
+
+    - Round 1: 8 real pairs (pending, or completed 6-3 / w/o for the first matches);
+    - Quarterfinals: prefilled real winner when the feeder is completed, otherwise an
+      ``A / B`` placeholder pair (must stay TBD in the resolved tree);
+    - Semifinals / Final: ``To be decided`` placeholders (TBD slots).
+    """
+    labels = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+              "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen"]
+    players = [(301 + i, f"Draw {labels[i]}") for i in range(16)]
+
+    def a(pid: int, name: str) -> str:
+        return f'<a href="/res/index.asp?player={pid}" class="eng" title="{name}">{name}</a>'
+
+    def sched(ts: str) -> str:
+        return f'<td class="scheduled editcell" rowspan="2" title=""><span class="scheduled" data-localtime-format="ddd dd MMM HH:mm">{ts}</span></td>'
+
+    def r1_done(i: int) -> bool:
+        if walkover and i == 0:
+            return True
+        return i < r1_finished
+
+    def r1_row(i: int) -> str:
+        p1, p2 = players[2 * i], players[2 * i + 1]
+        if walkover and i == 0:
+            score = '<td class="score " colspan="3" title="Last modified: Wed 18&nbsp;Nov&nbsp;11:56">w/o</td>'
+            tr_cls = "gradeA even oneonone round7"
+        elif i < r1_finished:
+            score = '<td class="score first-score" colspan="1">6</td><td class="score-delim">-</td><td class="last-score">3</td>'
+            tr_cls = "gradeA even oneonone round7"
+        else:
+            score = '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            tr_cls = "gradeA even oneonone round7" + (" firstinround" if i == 0 else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number" title="Match No. {i + 1} in this round">{i + 1}</td>
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player">{a(*p1)} <span class="seeding">[{2 * i + 1}]</span></td>
+{score}
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player">{a(*p2)} <span class="seeding">[{2 * i + 2}]</span></td>
+<td class="player h2h" rowspan="2">&nbsp;</td>
+{sched(f"2027-01-2{5 + i % 2} 13:00:00Z")}</tr>'''
+
+    def placeholder_side(i: int) -> str:
+        p1, p2 = players[2 * i], players[2 * i + 1]
+        return f'<td class="player ">{a(*p1)} / {a(*p2)}</td>'
+
+    def real_side(i: int) -> str:
+        # first player of the pair advanced (6-3 or walkover in the synthetic tree)
+        return f'<td class="player ">{a(*players[2 * i])}</td>'
+
+    def qf_row(i: int) -> str:
+        left = real_side(2 * i) if r1_done(2 * i) else placeholder_side(2 * i)
+        right = real_side(2 * i + 1) if r1_done(2 * i + 1) else placeholder_side(2 * i + 1)
+        tr_cls = "gradeA even oneonone round13" + (" firstinround" if i == 0 else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number" title="Match No. {i + 1} in this round"></td>
+<td class="nationality"></td>
+{left}
+<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>
+<td class="nationality"></td>
+{right}
+<td class="player h2h" rowspan="2">&nbsp;</td>
+{sched(f"2027-01-2{7 + i % 2} 13:00:00Z")}</tr>'''
+
+    def tbd_row(rcode: str, ts: str, first: bool) -> str:
+        tr_cls = f"gradeA even oneonone {rcode}" + (" firstinround" if first else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number"></td>
+<td class="nationality"></td>
+<td class="player "><em>To be decided</em></td>
+<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>
+<td class="nationality"></td>
+<td class="player "><em>To be decided</em></td>
+<td class="player h2h" rowspan="2">&nbsp;</td>
+{sched(ts)}</tr>'''
+
+    r1_rows = "\n".join(r1_row(i) for i in range(8))
+    qf_rows = "\n".join(qf_row(i) for i in range(4))
+    sf_rows = "\n".join([tbd_row("round14", "2027-01-28 19:00:00Z", True), tbd_row("round14", "2027-01-28 13:00:00Z", False)])
+    final_row = tbd_row("round15", "2027-01-29 13:00:00Z", True)
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>German Masters 2027 - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain"><span class="name">German Masters</span> [ - ] [ + ]</h1>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="event">
+<thead><tr><th colspan="11"><a name="r15"></a><span class="round">Final</span><div class="roundinfo">(<span title="Best of  frames">Best of 17</span>; Winner: <span title="Winner receives &pound;100,000">&pound;100,000</span>; Runner-up: <span title="Runner-up receives &pound;45,000">&pound;45,000</span>)</div></th></tr></thead>
+{final_row}
+<thead><tr><th colspan="11"><a name="r14"></a><span class="round">Semifinals</span><div class="roundinfo">(<span title="Best of  frames">Best of 11</span>; Losers receive <span title="Losers receive &pound;21,000">&pound;21,000</span>)</div></th></tr></thead>
+{sf_rows}
+<thead><tr><th colspan="11"><a name="r13"></a><span class="round">Quarterfinals</span><div class="roundinfo">(<span title="Best of  frames">Best of 9</span>; Losers receive <span title="Losers receive &pound;13,200">&pound;13,200</span>)</div></th></tr></thead>
+{qf_rows}
+<thead><tr><th colspan="11"><a name="r7"></a><span class="round">Round 1</span><div class="roundinfo">(Last 16; <span title="Best of  frames">Best of 9</span>; Losers receive <span title="Losers receive &pound;8,000">&pound;8,000</span>)</div></th></tr></thead>
+{r1_rows}
+</table></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+
+
 def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     """Write the complete synthetic fixture set using the offline naming convention."""
     dest.mkdir(parents=True, exist_ok=True)

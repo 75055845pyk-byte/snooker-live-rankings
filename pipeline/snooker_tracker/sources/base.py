@@ -48,6 +48,11 @@ class SourceBundle:
     # parsed event pages of the season's invitational events (key = str(event id)); best-effort,
     # missing pages simply degrade the invitational cards and never block the ranking refresh
     invitational_events: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # parsed page of the next/active ranking event (for the optional data/draws.json tree);
+    # best-effort: missing / unparseable pages degrade to quota-only constraints
+    draw_event: dict[str, Any] | None = None
+    draw_event_id: int | None = None
+    draw_error: str | None = None
 
 
 class DataSource(ABC):
@@ -69,3 +74,29 @@ def pick_in_progress_event(calendar: dict[str, Any], today_iso: str) -> dict[str
         return None
     current.sort(key=lambda e: (e["start"], e.get("seq", 0)))
     return current[0]
+
+
+def pick_draw_event(calendar: dict[str, Any], provisional: dict[str, Any], today_iso: str) -> dict[str, Any] | None:
+    """Return the ranking event whose draw feeds What-If constraints.
+
+    Priority: the template=35 active column event (in progress or next stop already
+    settled in T35) -> the in-progress ranking event -> the earliest upcoming ranking event.
+    """
+    ranking = [e for e in calendar.get("events", []) if e.get("type") == "Ranking" and e.get("id")]
+    header = (provisional.get("events") or [None])[0]
+    active_slug = None
+    if header and header.get("nameEn"):
+        from ..catalog import event_slug
+        active_slug = event_slug(header["nameEn"])
+    if active_slug:
+        hit = next((e for e in ranking if event_slug(e.get("name", "")) == active_slug), None)
+        if hit is not None:
+            return hit
+    cur = pick_in_progress_event(calendar, today_iso)
+    if cur is not None and cur.get("id"):
+        return cur
+    upcoming = sorted(
+        [e for e in ranking if e.get("start", "") >= today_iso],
+        key=lambda e: (e.get("start", ""), e.get("seq", 0)),
+    )
+    return upcoming[0] if upcoming else None

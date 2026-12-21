@@ -4,10 +4,10 @@ import type { ViewKey } from '../types'
 import { BrandMark } from './Brand'
 
 export const NAV_VIEWS: { key: ViewKey; label: string; icon: typeof ListOrdered }[] = [
+  { key: 'schedule', label: '赛程', icon: CalendarDays },
   { key: 'rankings', label: '榜单', icon: ListOrdered },
   { key: 'matrix', label: '待扣', icon: Grid3X3 },
   { key: 'majors', label: '三大赛', icon: Trophy },
-  { key: 'schedule', label: '赛程', icon: CalendarDays },
 ]
 
 export function TopBar({
@@ -51,9 +51,9 @@ export function TopBar({
       <div className="mx-auto flex h-[54px] max-w-[1280px] items-center gap-2 px-3 sm:px-5">
         <button
           type="button"
-          onClick={() => onView('rankings')}
+          onClick={() => onView('schedule')}
           className="flex min-w-0 shrink-0 items-center gap-2.5 text-left"
-          aria-label="回到榜单"
+          aria-label="回到首页"
         >
           <BrandMark className="h-8 w-8" />
           <span className="hidden min-w-0 sm:block">

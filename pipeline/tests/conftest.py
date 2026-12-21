@@ -41,7 +41,7 @@ def built(tmp_path_factory) -> Path:
 @pytest.fixture(scope="session")
 def built_docs(built):
     docs = {}
-    for name in ("rankings", "one_year", "schedule", "meta", "history", "invitationals"):
+    for name in ("rankings", "one_year", "schedule", "meta", "history", "invitationals", "draws"):
         docs[name] = json.loads((built / f"{name}.json").read_text(encoding="utf-8"))
     return docs
 

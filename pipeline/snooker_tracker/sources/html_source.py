@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from .. import parse
 from ..config import SNOOKER_RES_URL
 from ..fetch import Fetcher, FetchError
-from .base import DataSource, SourceBundle, pick_in_progress_event
+from .base import DataSource, SourceBundle, pick_draw_event, pick_in_progress_event
 
 
 def res_url(**params) -> str:
@@ -95,6 +95,32 @@ class HtmlSource(DataSource):
             except FetchError as exc:  # the event page is nice-to-have; ranking data must not fail because of it
                 self.notes.append(f"event page {current_event_id} unavailable: {exc}")
 
+        # 2b) next/active ranking event page for optional data/draws.json (What-If constraints).
+        #     Best-effort with cache fallback; failures only degrade to quota-only validation.
+        draw_event = None
+        draw_event_id = None
+        draw_error = None
+        draw_cal = pick_draw_event(cal_cur, provisional, self.today)
+        if draw_cal and draw_cal.get("id"):
+            draw_event_id = int(draw_cal["id"])
+            from ..catalog import event_slug
+            from ..draws import RANDOM_DRAW_SLUGS
+            draw_slug = event_slug(draw_cal.get("name", ""))
+            if draw_slug in RANDOM_DRAW_SLUGS:
+                draw_event_id = None  # quota-only by format; no page fetch needed
+            elif draw_event_id == current_event_id and current_event is not None:
+                draw_event = current_event
+            else:
+                try:
+                    draw_event = parse.parse_event(
+                        get(f"event_{draw_event_id}", res_url(event=draw_event_id), f"event{draw_event_id}.html",
+                            allow_cache_fallback=True)
+                    )
+                except FetchError as exc:
+                    draw_error = f"签表页面暂不可用（仅按名额上限校验）：{exc}"
+                    draw_event_id = int(draw_cal["id"])
+                    self.notes.append(f"draw event page {draw_cal['id']} ({draw_cal.get('name')}) unavailable: {exc}")
+
         # 3) invitational event pages (Masters bracket, Championship League groups, completed
         #    invitational honours) — best-effort, cache-fallback, never fatal
         invitational_events = {}
@@ -126,4 +152,7 @@ class HtmlSource(DataSource):
             notes=list(self.notes),
             prev1_end_of_season=prev1_eos,
             invitational_events=invitational_events,
+            draw_event=draw_event,
+            draw_event_id=draw_event_id,
+            draw_error=draw_error,
         )

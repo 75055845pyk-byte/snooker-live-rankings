@@ -5,13 +5,15 @@ Why: every snooker.org refresh moves page generation timestamps (and `meta.json`
 is nothing but build metadata), so a byte diff would report a "change" on every
 run.  The workflow only commits / deploys when the *business* content truly moved.
 
-Business files compared: rankings.json, one_year.json, schedule.json, history.json, invitationals.json
+Business files compared: rankings.json, one_year.json, schedule.json, history.json, invitationals.json, draws.json
   * rankings.json : ignore snapshot.generatedAtUtc / generatedAtBeijing / prevSnapshot
   * one_year.json : ignore generatedAtUtc
   * schedule.json : ignore today
   * history.json  : compare snapshots' {season, players} only (ignore per-snapshot timestamps)
   * invitationals.json : ignore builtAtUtc / pageGeneratedAt (Masters bracket, CL winners,
     honours board and Triple Crown lights DO trigger a refresh/deploy when they change)
+  * draws.json    : ignore builtAtUtc / event.pageGeneratedAt (optional next-event draw tree;
+    bracket, results or stage-map changes DO trigger a refresh/deploy)
   * meta.json     : ignored entirely
 
 Output contract (safe to append to $GITHUB_OUTPUT):
@@ -30,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json", "invitationals.json")
+BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json", "invitationals.json", "draws.json")
 
 
 def _load(path: Path):
@@ -74,6 +76,13 @@ def normalize(fname: str, doc):
             ev.pop("pageGeneratedAt", None)
         for h in (d.get("invitationals") or {}).get("honours", []):
             h.pop("pageGeneratedAt", None)
+        return d
+    if fname == "draws.json":
+        d = copy.deepcopy(doc)
+        d.pop("builtAtUtc", None)
+        ev = d.get("event")
+        if isinstance(ev, dict):
+            ev.pop("pageGeneratedAt", None)
         return d
     return doc
 
@@ -134,6 +143,9 @@ def _summarize(old_root: dict, new_root: dict, changed_files: list[str]) -> str:
 
     if "invitationals.json" in changed_files:
         parts.append("邀请赛/三大赛数据更新")
+
+    if "draws.json" in changed_files:
+        parts.append("下一站签表数据更新")
 
     if not parts and changed_files:
         parts.append("变更文件：" + "、".join(changed_files))

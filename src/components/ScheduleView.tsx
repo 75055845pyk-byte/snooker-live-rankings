@@ -1,6 +1,86 @@
-import { CalendarDays, ChevronDown, MapPin, Trophy } from 'lucide-react'
+import { CalendarDays, ChevronDown, FlaskConical, ListOrdered, MapPin, Trophy } from 'lucide-react'
 import type { ScheduleDoc, ScheduleItem } from '../types'
 import { cx, fmtMoney } from '../lib/format'
+
+function FocusStrip({
+  item,
+  live,
+  onGoRankings,
+  onSimulate,
+}: {
+  item: ScheduleItem
+  live: boolean
+  onGoRankings: () => void
+  onSimulate: () => void
+}) {
+  return (
+    <section className="card px-3.5 py-3 sm:px-4" data-testid="schedule-focus" aria-label="当前或下一站焦点">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {live ? (
+              <span className="pill border border-danger/30 bg-danger/10 text-danger">
+                <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
+                进行中
+              </span>
+            ) : (
+              <span className="pill border border-accent/35 bg-accent/10 text-accent">
+                <i className="live-dot is-next !h-1.5 !w-1.5" aria-hidden="true" />
+                下一站
+              </span>
+            )}
+            <span className="pill border border-line bg-panel2 text-muted">排名赛</span>
+            {item.prizeWinner ? (
+              <span className="num ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-gold">
+                <Trophy className="h-3 w-3" />
+                冠军 {fmtMoney(item.prizeWinner)}
+              </span>
+            ) : null}
+          </div>
+          <h1 className="mt-1.5 truncate text-[18px] font-bold leading-tight tracking-[-0.015em] text-ink sm:text-[21px]">
+            {item.nameZh}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-muted">
+            <span className="num inline-flex items-center gap-1 font-semibold text-ink2">
+              <CalendarDays className="h-3 w-3 shrink-0" />
+              {item.datesLabel}
+            </span>
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{(item.venue ? `${item.venue} · ` : '')}{item.city}</span>
+            </span>
+            {item.deducts && (
+              <span className="hidden text-warn sm:inline">本站结算 · 扣 {item.deducts.labelZh}</span>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="mt-2.5 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onGoRankings}
+          data-testid="schedule-go-rankings"
+          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-line px-3.5 text-[12.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink sm:flex-none"
+        >
+          <ListOrdered className="h-3.5 w-3.5" />
+          看榜单
+        </button>
+        <button
+          type="button"
+          onClick={onSimulate}
+          data-testid="schedule-simulate"
+          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-brand/35 bg-brand/10 px-3.5 text-[12.5px] font-semibold text-brandtext transition hover:bg-brand/15 sm:flex-none"
+        >
+          <FlaskConical className="h-3.5 w-3.5" />
+          推演本站
+        </button>
+        <span className="ml-auto hidden text-[10.5px] text-muted sm:inline">
+          {live ? '实时临时排名已按本站结算口径计入' : '首屏先看赛程；完整签表推演可点「推演本站」'}
+        </span>
+      </div>
+    </section>
+  )
+}
 
 function monthLabel(iso: string): string {
   const [y, m] = iso.split('-')
@@ -80,7 +160,15 @@ function AgendaRow({ item, showDeducts }: { item: ScheduleItem; showDeducts?: bo
   )
 }
 
-export function ScheduleView({ schedule }: { schedule: ScheduleDoc }) {
+export function ScheduleView({
+  schedule,
+  onGoRankings,
+  onSimulate,
+}: {
+  schedule: ScheduleDoc
+  onGoRankings: () => void
+  onSimulate: () => void
+}) {
   const groups: { month: string; items: ScheduleItem[] }[] = []
   for (const item of schedule.remaining) {
     const key = monthLabel(item.start)
@@ -89,9 +177,17 @@ export function ScheduleView({ schedule }: { schedule: ScheduleDoc }) {
     else groups.push({ month: key, items: [item] })
   }
   const finished = schedule.finished ?? []
+  const liveRanking = schedule.current.find((it) => it.type === 'ranking')
+  const nextRanking =
+    schedule.remaining.find((it) => it.type === 'ranking' && it.isNext) ||
+    schedule.remaining.find((it) => it.type === 'ranking')
+  const focus = liveRanking || nextRanking
 
   return (
     <div className="space-y-5" data-testid="schedule-view">
+      {focus && (
+        <FocusStrip item={focus} live={!!liveRanking} onGoRankings={onGoRankings} onSimulate={onSimulate} />
+      )}
       {schedule.current.length > 0 && (
         <section>
           <div className="mb-1.5 flex items-center gap-2 px-1">

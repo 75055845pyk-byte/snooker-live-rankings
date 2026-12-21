@@ -504,6 +504,7 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
     scores = []
     delim = ""
     scheduled = None
+    walkover = False
     for td in tds:
         cls = _classes(td)
         if "h2h" in cls or "number" in cls:
@@ -514,6 +515,10 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
             scores.append(clean_text(td.get_text(" ", strip=True)))
         elif "score-delim" in cls:
             delim = clean_text(td.get_text(" ", strip=True))
+        elif "score" in cls:
+            txt = clean_text(td.get_text(" ", strip=True)).lower()
+            if txt in ("w/o", "w.o.", "wo", "walkover"):
+                walkover = True
         if scheduled is None:
             sp = td.find("span", attrs={"data-localtime-format": True})
             if sp is not None:
@@ -532,7 +537,11 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
     p1, p2 = side1["player"], side2["player"]
     s1 = int(scores[0]) if len(scores) > 0 and scores[0].isdigit() else None
     s2 = int(scores[1]) if len(scores) > 1 and scores[1].isdigit() else None
-    if unfinished_row and delim != "v":
+    if walkover:
+        # winner is not encoded in the row (bracket resolver derives it from the next round's prefill)
+        status = "walkover"
+        winner = None
+    elif unfinished_row and delim != "v":
         # match under way (partial score, e.g. final session break): not decided yet
         status = "live"
         winner = None
@@ -555,7 +564,7 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
         "placeholderText1": side1.get("placeholderText"),
         "placeholderText2": side2.get("placeholderText"),
         "score1": s1, "score2": s2, "status": status, "winnerPid": winner,
-        "scheduledUtc": scheduled, "delim": delim, "inProgress": unfinished_row,
+        "scheduledUtc": scheduled, "delim": delim, "inProgress": unfinished_row, "walkover": walkover,
     }
 
 

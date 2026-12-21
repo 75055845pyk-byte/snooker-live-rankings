@@ -634,6 +634,105 @@ export interface InvitationalsDoc {
   }
 }
 
+export interface DrawPlayerRef {
+  id: number
+  nameEn: string
+  nameZh: string | null
+  flag: string
+  seed: number | null
+  inRankings?: boolean
+}
+
+export interface DrawMatch {
+  slot: string
+  index: number
+  round: string
+  roundOrder: number
+  roundNameZh: string
+  half: 'upper' | 'lower' | null
+  /** [feeder for player1 side, feeder for player2 side] */
+  feeds: [string | null, string | null]
+  player1: DrawPlayerRef | null
+  player2: DrawPlayerRef | null
+  player1Label: string | null
+  player2Label: string | null
+  placeholderText1?: string | null
+  placeholderText2?: string | null
+  tbd: boolean
+  status: 'pending' | 'live' | 'completed' | 'walkover' | 'unknown'
+  winnerId: number | null
+  walkover: boolean
+  score1: number | null
+  score2: number | null
+  scheduledUtc: string | null
+  scheduledBeijing: string | null
+}
+
+export interface DrawRound {
+  name: string
+  nameZh: string
+  order: number
+  bestOf: number | null
+  last: number | null
+  winnerPrize: number | null
+  runnerUpPrize: number | null
+  loserPrizes: number[]
+  winnerStageKeys: string[]
+  loserStageKeys: string[]
+  matches: DrawMatch[]
+}
+
+export interface DrawPlayerSummary {
+  id: number
+  nameEn: string
+  nameZh: string | null
+  flag: string
+  seed: number | null
+  inRankings: boolean
+  entrySlot: string
+  entryRoundOrder: number
+  entryRoundName: string
+  entryRoundNameZh: string
+  status: 'active' | 'eliminated' | 'champion'
+  exitRoundOrder: number | null
+  exitRoundName: string | null
+  exitRoundNameZh: string | null
+  completedWins: number
+}
+
+export interface DrawsDoc {
+  schemaVersion: number
+  season: SeasonRef
+  builtAtUtc: string
+  attribution: string
+  event: {
+    id: number | null
+    slug: string | null
+    code?: string | null
+    nameEn: string
+    nameZh: string
+    shortZh: string
+    start: string
+    end: string
+    datesLabel: string
+    venue: string
+    city: string
+    countryZh: string
+    sourceUrl: string | null
+    pageGeneratedAt: string | null
+  }
+  mode: 'bracket' | 'quota'
+  randomDraw: boolean
+  parsed: boolean
+  errorZh: string | null
+  noteZh?: string | null
+  fieldSize: number
+  roundCount: number
+  rounds: DrawRound[]
+  players: DrawPlayerSummary[]
+  stageMap: Record<string, { roundOrder: number; outcome: 'win' | 'lose' }>
+}
+
 export interface AppData {
   rankings: RankingsDoc
   oneYear: OneYearDoc
@@ -641,6 +740,7 @@ export interface AppData {
   meta: MetaDoc
   history: HistoryDoc
   invitationals: InvitationalsDoc
+  draws: DrawsDoc | null
 }
 
 export type RankMode = 'official' | 'temporary'

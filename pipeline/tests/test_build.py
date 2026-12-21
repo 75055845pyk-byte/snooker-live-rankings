@@ -15,6 +15,7 @@ PAIRS = [
     ("schedule.json", "schedule.schema.json"),
     ("meta.json", "meta.schema.json"),
     ("invitationals.json", "invitationals.schema.json"),
+    ("draws.json", "draws.schema.json"),
 ]
 
 

@@ -8,6 +8,8 @@ export interface Assumption {
   /** total points the player is assumed to earn from this event */
   points: number
   stageLabel?: string
+  /** prize-table stage key (champion / runnerUp / sf / qf / l16 …) used by draw feasibility checks */
+  stageKey?: string
   source: 'auto' | 'manual'
 }
 
@@ -354,6 +356,7 @@ export function matchWinnerAssumption(
     playerId: winner.id,
     points: m.winnerPrize,
     stageLabel: `${m.roundZh}夺冠`,
+    stageKey: 'champion',
     source: 'auto',
   }
 }

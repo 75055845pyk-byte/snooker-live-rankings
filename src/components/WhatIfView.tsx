@@ -1,9 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { FlaskConical, Plus, Search, Trophy, X } from 'lucide-react'
-import type { Player, RankingsDoc, RankMode } from '../types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, FlaskConical, Plus, Search, ShieldAlert, ShieldCheck, Trophy, Wand2, X } from 'lucide-react'
+import type { DrawsDoc, Player, RankingsDoc, RankMode } from '../types'
 import { cx, fmtBeijingShort, fmtMoney, fmtSignedMoney, playerName } from '../lib/format'
 import { matchesQuery } from '../lib/search'
 import { applyAssumptions, matchWinnerAssumption, type Assumption, type SimResult } from '../lib/simulate'
+import {
+  constraintInfo,
+  evaluateStageOptions,
+  shortPlayerLabel,
+  stageShortLabel,
+  validateAssumptions,
+  type AssumptionCheck,
+  type ConflictItem,
+  type FixSuggestion,
+  type PrizeStageLite,
+} from '../lib/drawConstraints'
 import { showToast } from '../lib/toast'
 import { Flag, RankDelta } from './ui'
 
@@ -11,8 +22,9 @@ interface EventOption {
   key: string
   scope: 'current' | 'remaining'
   slug: string
+  nameZh: string
   label: string
-  stages: { key: string; labelZh: string; points: number; prizeOnly?: boolean }[]
+  stages: PrizeStageLite[]
 }
 
 function PlayerPicker({
@@ -98,13 +110,16 @@ function ImpactTable({
   rows,
   mode,
   onOpenPlayer,
+  conflictPlayerIds,
 }: {
   rows: { p: Player; sim: SimResult }[]
   mode: RankMode
   onOpenPlayer: (id: number) => void
+  conflictPlayerIds: number[]
 }) {
   if (rows.length === 0) return null
   const off = mode === 'official'
+  const isConflict = (id: number) => conflictPlayerIds.includes(id)
   return (
     <>
       <div className="sheet hidden md:block">
@@ -123,12 +138,22 @@ function ImpactTable({
               {rows.map(({ p, sim }) => {
                 const baseTotal = off ? (p.officialTotal ?? p.liveTotal) : p.liveTotal
                 const baseRank = off ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank
+                const conflict = isConflict(p.id)
                 return (
-                  <tr key={p.id} className="row-hover" onClick={() => onOpenPlayer(p.id)}>
+                  <tr
+                    key={p.id}
+                    className={cx('row-hover', conflict && 'whatif-conflict-row')}
+                    data-testid={`impact-row-${p.id}`}
+                    data-conflict={conflict ? 'true' : undefined}
+                    onClick={() => onOpenPlayer(p.id)}
+                  >
                     <td>
                       <div className="flex items-center gap-2">
                         <Flag code={p.flag} />
                         <span className="font-semibold text-ink">{playerName(p)}</span>
+                        {conflict && (
+                          <span className="pill border border-danger/45 bg-danger/10 !text-[9px] font-bold text-danger">冲突</span>
+                        )}
                       </div>
                     </td>
                     <td className="text-right">
@@ -171,34 +196,50 @@ function ImpactTable({
       </div>
 
       <ul className="space-y-1.5 md:hidden">
-        {rows.map(({ p, sim }) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => onOpenPlayer(p.id)} className="w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-left">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2">
-                  <Flag code={p.flag} />
-                  <span className="truncate text-[13px] font-semibold text-ink">{playerName(p)}</span>
-                </span>
-                <span className="flex items-center gap-1 text-[11.5px] text-ink2">
-                  {off ? '正式' : '预览'} <span className="num font-bold text-ink">#{sim.liveRank}</span>
-                  <RankDelta delta={sim.liveRankDelta} />
-                </span>
-              </div>
-              <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
-                <div>
-                  <span className="text-muted">{off ? '正式积分' : '预览积分'} </span>
-                  <span className="num font-bold text-ink">{fmtMoney(sim.liveTotal)}</span>
-                  {sim.liveDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.liveDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.liveDelta)}</span>}
+        {rows.map(({ p, sim }) => {
+          const off = mode === 'official'
+          const conflict = isConflict(p.id)
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => onOpenPlayer(p.id)}
+                data-testid={`impact-card-${p.id}`}
+                data-conflict={conflict ? 'true' : undefined}
+                className={cx(
+                  'w-full rounded-xl border px-3 py-2.5 text-left',
+                  conflict ? 'border-danger/45 bg-danger/[0.05]' : 'border-line bg-panel',
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Flag code={p.flag} />
+                    <span className="truncate text-[13px] font-semibold text-ink">{playerName(p)}</span>
+                    {conflict && (
+                      <span className="pill border border-danger/45 bg-danger/10 !text-[9px] font-bold text-danger">冲突</span>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-1 text-[11.5px] text-ink2">
+                    {off ? '正式' : '预览'} <span className="num font-bold text-ink">#{sim.liveRank}</span>
+                    <RankDelta delta={sim.liveRankDelta} />
+                  </span>
                 </div>
-                <div className="text-right">
-                  <span className="text-muted">底盘 #{sim.floorRank} </span>
-                  <span className="num font-bold text-ink">{fmtMoney(sim.floorTotal)}</span>
-                  {sim.floorDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.floorDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.floorDelta)}</span>}
+                <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <span className="text-muted">{off ? '正式积分' : '预览积分'} </span>
+                    <span className="num font-bold text-ink">{fmtMoney(sim.liveTotal)}</span>
+                    {sim.liveDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.liveDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.liveDelta)}</span>}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-muted">底盘 #{sim.floorRank} </span>
+                    <span className="num font-bold text-ink">{fmtMoney(sim.floorTotal)}</span>
+                    {sim.floorDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.floorDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.floorDelta)}</span>}
+                  </div>
                 </div>
-              </div>
-            </button>
-          </li>
-        ))}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </>
   )
@@ -206,6 +247,7 @@ function ImpactTable({
 
 export function WhatIfView({
   rankings,
+  draws,
   mode,
   assumptions,
   onAssumptionsChange,
@@ -213,6 +255,7 @@ export function WhatIfView({
   seedPlayerId,
 }: {
   rankings: RankingsDoc
+  draws: DrawsDoc | null
   mode: RankMode
   assumptions: Assumption[]
   onAssumptionsChange: (next: Assumption[]) => void
@@ -223,6 +266,13 @@ export function WhatIfView({
   const ce = rankings.currentEvent
   const off = mode === 'official'
   const playersById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
+  const nameOf = useCallback(
+    (id: number) => {
+      const p = playersById.get(id)
+      return p ? shortPlayerLabel(playerName(p)) : `#${id}`
+    },
+    [playersById],
+  )
 
   const eventOptions: EventOption[] = useMemo(() => {
     const opts: EventOption[] = []
@@ -231,6 +281,7 @@ export function WhatIfView({
         key: 'current',
         scope: 'current',
         slug: ce.slug,
+        nameZh: ce.nameZh,
         label:
           mode === 'official'
             ? `下一待扣 · ${ce.nameZh}（当前正式未结算）`
@@ -242,15 +293,26 @@ export function WhatIfView({
     }
     for (const ev of rankings.events) {
       if (ev.discontinued || (ev.status ?? 'upcoming') !== 'upcoming' || !ev.prizeTable?.length) continue
-      opts.push({ key: ev.slug, scope: 'remaining', slug: ev.slug, label: `${ev.nameZh}（${ev.datesLabel}）`, stages: ev.prizeTable })
+      opts.push({ key: ev.slug, scope: 'remaining', slug: ev.slug, nameZh: ev.nameZh, label: `${ev.nameZh}（${ev.datesLabel}）`, stages: ev.prizeTable })
     }
     return opts
   }, [ce, rankings.events, mode])
 
+  const stageSourceBySlug = useMemo(() => {
+    const m = new Map<string, PrizeStageLite[]>()
+    if (ce) m.set(ce.slug, ce.prizeTable)
+    for (const ev of rankings.events) {
+      if (ev.prizeTable?.length) m.set(ev.slug, ev.prizeTable)
+    }
+    return m
+  }, [ce, rankings.events])
+
   const [playerId, setPlayerId] = useState<number | null>(seedPlayerId ?? null)
   const [eventKey, setEventKey] = useState<string>(eventOptions[0]?.key ?? '')
   const [stageKey, setStageKey] = useState<string>('')
+  const [stageHint, setStageHint] = useState<{ pid: number; key: string; reason: string } | null>(null)
   const selectedEvent = eventOptions.find((o) => o.key === eventKey) ?? eventOptions[0]
+  const selectedSlug = selectedEvent?.slug ?? ''
   const selectedStage = selectedEvent?.stages.find((s) => s.key === stageKey) ?? selectedEvent?.stages[0]
 
   useEffect(() => {
@@ -264,11 +326,100 @@ export function WhatIfView({
       setStageKey(selectedEvent.stages[0]?.key ?? '')
     }
   }, [selectedEvent, stageKey])
+  useEffect(() => {
+    setStageHint(null)
+  }, [playerId, eventKey])
 
   const sim = useMemo(
     () => applyAssumptions(players, rankings.events, ce, assumptions, mode),
     [players, rankings.events, ce, assumptions, mode],
   )
+
+  // ---- feasibility checks (bracket tree when available, otherwise quota-only) ----
+  const selInfo = useMemo(() => constraintInfo(draws, selectedSlug), [draws, selectedSlug])
+
+  const validation = useMemo(() => {
+    const conflictList: ConflictItem[] = []
+    const byAssumption: Record<string, AssumptionCheck> = {}
+    const fixes: FixSuggestion[] = []
+    const conflictPlayerSet = new Set<number>()
+    const slugs = new Set<string>()
+    if (selectedSlug) slugs.add(selectedSlug)
+    for (const a of assumptions) if (a.eventSlug) slugs.add(a.eventSlug)
+    const multi = slugs.size > 1
+    for (const slug of slugs) {
+      const res = validateAssumptions({
+        draws,
+        eventSlug: slug,
+        assumptions,
+        stages: stageSourceBySlug.get(slug) ?? [],
+        nameOf,
+      })
+      const evName = slug === ce?.slug ? (ce?.nameZh ?? slug) : (rankings.events.find((e) => e.slug === slug)?.nameZh ?? slug)
+      for (const c of res.conflicts) {
+        conflictList.push({
+          ...c,
+          id: `${slug}:${c.id}`,
+          message: multi ? `${evName}：${c.message}` : c.message,
+        })
+        c.playerIds.forEach((pid) => conflictPlayerSet.add(pid))
+      }
+      for (const [aid, chk] of Object.entries(res.byAssumption)) {
+        const cur = byAssumption[aid] ?? { feasible: true, conflictIds: [], fixes: [] }
+        cur.feasible = cur.feasible && chk.feasible
+        cur.conflictIds.push(...chk.conflictIds.map((x) => `${slug}:${x}`))
+        cur.fixes.push(...chk.fixes)
+        byAssumption[aid] = cur
+      }
+      fixes.push(...res.fixes)
+    }
+    return {
+      feasible: conflictList.length === 0,
+      conflicts: conflictList,
+      byAssumption,
+      conflictPlayerIds: [...conflictPlayerSet],
+      fixes,
+    }
+  }, [assumptions, ce, draws, rankings.events, selectedSlug, stageSourceBySlug, nameOf])
+
+  const candidate = useMemo(
+    () =>
+      evaluateStageOptions({
+        draws,
+        eventSlug: selectedSlug,
+        assumptions,
+        playerId,
+        stages: selectedEvent?.stages ?? [],
+        nameOf,
+      }),
+    [draws, selectedSlug, assumptions, playerId, selectedEvent, nameOf],
+  )
+  const candidateByKey = useMemo(
+    () => Object.fromEntries(candidate.options.map((o) => [o.key, o])) as Record<string, (typeof candidate.options)[number]>,
+    [candidate],
+  )
+  const activeOpt = candidateByKey[stageKey] ?? candidate.options[0]
+  const hasInfeasible = candidate.options.some((o) => !o.feasible)
+  const shownStageReason =
+    playerId == null
+      ? null
+      : stageHint && stageHint.pid === playerId
+        ? stageHint.reason
+        : activeOpt && !activeOpt.feasible
+          ? activeOpt.reason
+          : null
+  const stageHintText =
+    playerId == null
+      ? ''
+      : shownStageReason
+        ? shownStageReason
+        : activeOpt?.feasible
+          ? hasInfeasible
+            ? `所选「${stageShortLabel(activeOpt.key, activeOpt.labelZh)}」可行 · 灰色档位与现有假设冲突，点击可看原因`
+            : `所选「${stageShortLabel(activeOpt.key, activeOpt.labelZh)}」可行`
+          : hasInfeasible
+            ? '灰色档位与现有假设冲突，点击查看原因'
+            : ''
 
   const [showAll, setShowAll] = useState(false)
   const impactRows = useMemo(() => {
@@ -284,6 +435,8 @@ export function WhatIfView({
       showToast('请先选择球员、赛事与预计成绩。', 'warn')
       return
     }
+    const chosen = candidateByKey[selectedStage.key]
+    const willConflict = !!chosen && !chosen.feasible
     const a: Assumption = {
       id: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
       scope: selectedEvent.scope,
@@ -291,6 +444,7 @@ export function WhatIfView({
       playerId,
       points: selectedStage.points,
       stageLabel: selectedStage.labelZh,
+      stageKey: selectedStage.key,
       source: 'manual',
     }
     onAssumptionsChange([
@@ -298,8 +452,41 @@ export function WhatIfView({
       a,
     ])
     const pl = playersById.get(playerId)
-    showToast(`已添加假设：${pl ? playerName(pl) : playerId} · ${selectedEvent.slug === ce?.slug ? ce?.nameZh : selectedEvent.label} · ${selectedStage.labelZh}（+${fmtMoney(selectedStage.points)}）`, 'ok')
+    showToast(
+      `已添加假设：${pl ? playerName(pl) : playerId} · ${selectedEvent.nameZh} · ${selectedStage.labelZh}（+${fmtMoney(selectedStage.points)}）${willConflict ? ' · 与现有假设冲突' : ''}`,
+      willConflict ? 'warn' : 'ok',
+    )
   }
+
+  const applyFix = (fix: FixSuggestion) => {
+    if (fix.action === 'clear') {
+      onAssumptionsChange(assumptions.filter((a) => a.id !== fix.assumptionId))
+      showToast(`已清除冲突项：${fix.playerName}`, 'ok')
+      return
+    }
+    if (!fix.stageKey) return
+    const target = assumptions.find((a) => a.id === fix.assumptionId)
+    if (!target) return
+    onAssumptionsChange(
+      assumptions.map((a) =>
+        a.id === fix.assumptionId
+          ? {
+              ...a,
+              stageKey: fix.stageKey,
+              stageLabel: fix.stageLabel ?? a.stageLabel,
+              points: fix.points ?? a.points,
+              source: a.source === 'auto' ? 'manual' : a.source,
+            }
+          : a,
+      ),
+    )
+    showToast(`已调整 ${fix.playerName}：${fix.label}`, 'ok')
+  }
+
+  const drawUpdatedLabel =
+    selInfo.mode === 'bracket' && draws?.event.pageGeneratedAt
+      ? new Date(draws.event.pageGeneratedAt).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' })
+      : null
 
   return (
     <div className="space-y-4">
@@ -312,6 +499,37 @@ export function WhatIfView({
             ? `下一站 ${ce?.nameZh ?? ''} 尚未结算：假设该站成绩时，正式积分 − 该站两年前同站待扣 + 预计所得；底盘 + 预计所得 − 该站已计保底。`
             : `已按下一站 ${ce?.nameZh ?? ''} 预结算：假设该站成绩只补「预计所得 − 已计入」差额。`}
         </span>
+      </div>
+
+      {/* 约束状态：固定签表实时校验 / 名额上限兜底 */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px]" data-testid="constraint-status" data-mode={selInfo.mode}>
+        {selInfo.mode === 'bracket' ? (
+          <span className="pill border border-accent/35 bg-accent/10 font-semibold text-accent" data-testid="constraint-mode-pill">
+            <ShieldCheck className="h-3 w-3" />
+            {selInfo.statusText}
+          </span>
+        ) : (
+          <span className="pill border border-warn/40 bg-warn/10 font-semibold text-warn" data-testid="constraint-mode-pill">
+            <ShieldAlert className="h-3 w-3" />
+            {selInfo.statusText}
+          </span>
+        )}
+        {selInfo.hintText && (
+          <span className="font-medium text-warn" data-testid="constraint-hint">
+            {selInfo.hintText}
+          </span>
+        )}
+        {selInfo.mode === 'bracket' && selectedEvent && (
+          <span className="text-[11px] text-muted">
+            {selectedEvent.nameZh} · {draws?.roundCount} 轮 {selInfo.matchCount} 场
+            {drawUpdatedLabel ? ` · 签表更新 ${drawUpdatedLabel}` : ''}
+          </span>
+        )}
+        {!validation.feasible && (
+          <span className="pill border border-danger/45 bg-danger/10 font-semibold text-danger" data-testid="constraint-infeasible">
+            当前组合不可行
+          </span>
+        )}
       </div>
 
       {ce && ce.pendingMatches.length > 0 && (
@@ -400,18 +618,6 @@ export function WhatIfView({
                 <option key={o.key} value={o.key}>{o.label}</option>
               ))}
             </select>
-            <select
-              value={stageKey}
-              onChange={(e) => setStageKey(e.target.value)}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-[13px] font-semibold text-ink outline-none focus:border-brand/60"
-              aria-label="选择预计成绩"
-            >
-              {(selectedEvent?.stages ?? []).map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.labelZh} · +{fmtMoney(s.points)}
-                </option>
-              ))}
-            </select>
             <button
               type="button"
               onClick={addManual}
@@ -420,6 +626,76 @@ export function WhatIfView({
               <Plus className="h-4 w-4" />
               添加假设
             </button>
+          </div>
+
+          {/* 预计成绩：冲突档位淡灰显示 + 1 行白话原因 */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-ink2">预计成绩</span>
+              <span className="num text-[10.5px] text-muted">
+                {activeOpt ? `${stageShortLabel(activeOpt.key, activeOpt.labelZh)} · +${fmtMoney(activeOpt.points)}` : '选择档位'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" data-testid="stage-options">
+              {candidate.options.map((opt) => {
+                const selected = activeOpt?.key === opt.key
+                const chipLabel =
+                  opt.key === 'l64_seed'
+                    ? '64 强（0*）'
+                    : opt.key === 'l96' || opt.key === 'l128'
+                      ? stageShortLabel(opt.key)
+                      : opt.labelZh
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    data-testid={`stage-option-${opt.key}`}
+                    data-feasible={opt.feasible ? 'true' : 'false'}
+                    data-reason={opt.reason ?? ''}
+                    aria-pressed={selected}
+                    data-dimmed={!opt.feasible ? 'true' : 'false'}
+                    aria-label={`${chipLabel} +${fmtMoney(opt.points)}${opt.feasible ? '' : `，冲突：${opt.reason}`}`}
+                    title={opt.feasible ? `${opt.labelZh} +${fmtMoney(opt.points)}` : opt.reason ?? undefined}
+                    onClick={() => {
+                      setStageKey(opt.key)
+                      if (!opt.feasible) setStageHint({ pid: playerId ?? -1, key: opt.key, reason: opt.reason || '与现有假设冲突' })
+                      else setStageHint(null)
+                    }}
+                    onMouseEnter={() => {
+                      if (!opt.feasible) setStageHint({ pid: playerId ?? -1, key: opt.key, reason: opt.reason || '与现有假设冲突' })
+                    }}
+                    onFocus={() => {
+                      if (!opt.feasible) setStageHint({ pid: playerId ?? -1, key: opt.key, reason: opt.reason || '与现有假设冲突' })
+                    }}
+                    className={cx(
+                      'flex min-w-0 items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11.5px] leading-tight transition',
+                      !opt.feasible
+                        ? selected
+                          ? 'border-danger/45 bg-danger/[0.06] text-muted opacity-70'
+                          : 'border-line bg-panel/60 text-muted opacity-45 hover:opacity-65'
+                        : selected
+                          ? 'border-brand bg-brand/10 font-semibold text-ink'
+                          : 'border-line bg-panel text-ink2 hover:border-line2',
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate" title={opt.labelZh}>
+                        {chipLabel}
+                      </span>
+                      {!opt.feasible && <span className="mt-0.5 block text-[9.5px] font-semibold text-warn">冲突</span>}
+                    </span>
+                    <span className="num shrink-0 text-[11px] font-semibold text-muted">+{fmtMoney(opt.points)}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p
+              className={cx('min-h-[17px] text-[11px] leading-snug', shownStageReason ? 'font-medium text-warn' : 'text-muted')}
+              data-testid="stage-conflict-reason"
+              data-conflict={shownStageReason ? 'true' : 'false'}
+            >
+              {stageHintText}
+            </p>
           </div>
         </div>
 
@@ -430,17 +706,41 @@ export function WhatIfView({
               const s = sim.get(a.playerId)
               const ev = a.scope === 'current' ? ce : rankings.events.find((e) => e.slug === a.eventSlug)
               const isAuto = a.source === 'auto'
+              const chk = validation.byAssumption[a.id]
+              const chipConflict = !!chk && !chk.feasible
+              const conflictMsg = chipConflict ? validation.conflicts.find((c) => c.assumptionIds.includes(a.id))?.message : null
               return (
-                <span key={a.id} className={cx('inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px]', isAuto ? 'border-brand/40 bg-brand/8' : 'border-gold/40 bg-gold/8')}>
+                <span
+                  key={a.id}
+                  data-testid="assumption-chip"
+                  data-conflict={chipConflict ? 'true' : 'false'}
+                  data-player-id={a.playerId}
+                  className={cx(
+                    'inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px]',
+                    chipConflict
+                      ? 'border-danger/50 bg-danger/10'
+                      : isAuto
+                        ? 'border-brand/40 bg-brand/8'
+                        : 'border-gold/40 bg-gold/8',
+                  )}
+                >
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-ink">
-                      {pl ? playerName(pl) : a.playerId} · {ev ? ev.nameZh : a.eventSlug} · {a.stageLabel ?? '自定义'}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-semibold text-ink">
+                        {pl ? playerName(pl) : a.playerId} · {ev ? ev.nameZh : a.eventSlug} · {a.stageLabel ?? '自定义'}
+                      </span>
+                      {chipConflict && (
+                        <span className="pill shrink-0 border border-danger/45 bg-danger/10 !text-[9px] font-bold text-danger" title={conflictMsg ?? undefined}>
+                          冲突
+                        </span>
+                      )}
                     </span>
                     {s && (
                       <span className="block text-[10.5px] text-muted">
                         实时 {fmtSignedMoney(s.liveDelta)} · 底盘 {fmtSignedMoney(s.floorDelta)}
                       </span>
                     )}
+                    {conflictMsg && <span className="block text-[10px] leading-snug text-danger">{conflictMsg}</span>}
                   </span>
                   <button
                     type="button"
@@ -457,15 +757,66 @@ export function WhatIfView({
         )}
       </section>
 
-      <section className="space-y-2 border-t border-line pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
+      {/* 未解决冲突：明确标出不可行 + 一键调整建议 */}
+      {!validation.feasible && (
+        <section
+          className="rounded-xl border border-danger/45 bg-danger/[0.06] px-3 py-2.5 text-[12px]"
+          data-testid="conflict-banner"
+          role="alert"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-danger" />
+            <span className="font-bold text-danger">当前组合不可行</span>
+            <span className="pill border border-danger/35 bg-danger/10 text-danger">{validation.conflicts.length} 项冲突</span>
+            <span className="text-[11px] text-muted">以下推演结果基于无法同时成立的假设，仅供参考</span>
+          </div>
+          <ul className="mt-1.5 space-y-1 text-ink2">
+            {validation.conflicts.map((c) => (
+              <li key={c.id} className="flex gap-1.5">
+                <span className="text-danger">•</span>
+                <span>{c.message}</span>
+              </li>
+            ))}
+          </ul>
+          {validation.fixes.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-muted">一键调整：</span>
+              {validation.fixes.map((f, i) => (
+                <button
+                  key={`${f.assumptionId}-${f.action}-${i}`}
+                  type="button"
+                  onClick={() => applyFix(f)}
+                  data-testid={`fix-${f.action}-${f.playerId}`}
+                  className={cx(
+                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
+                    f.action === 'lower'
+                      ? 'border-brand/40 bg-brand/10 text-brandtext hover:bg-brand/15'
+                      : 'border-line bg-panel text-ink2 hover:border-line2 hover:text-ink',
+                  )}
+                >
+                  {f.action === 'lower' ? <Wand2 className="h-3 w-3" /> : <X className="h-3 w-3" />}
+                  {f.action === 'lower' ? `${f.playerName} · ${f.label}` : `${f.label}（${f.playerName}）`}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="space-y-2 border-t border-line pt-3" data-testid="whatif-result-section" data-feasible={validation.feasible ? 'true' : 'false'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
             <h3 className="text-[13px] font-bold text-ink">推演结果</h3>
             <span className="text-[11px] text-muted">
               {assumptions.length > 0
                 ? `${assumptions.length} 条假设 · 受影响 ${impactRows.filter((r) => r.sim.liveDelta !== 0 || r.sim.floorDelta !== 0 || r.sim.liveRankDelta !== 0 || r.sim.floorRankDelta !== 0).length} 人`
                 : `当前基线（${off ? '正式' : '预览'}）`}
             </span>
+            {!validation.feasible && (
+              <span className="pill border border-danger/45 bg-danger/10 font-semibold text-danger" data-testid="result-infeasible">
+                当前组合不可行 · 结果仅参考
+              </span>
+            )}
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-muted">
             <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="h-3.5 w-3.5 accent-[var(--c-accent)]" />
@@ -477,7 +828,7 @@ export function WhatIfView({
             选择决赛胜者或添加一条假设后，这里会列出受影响的球员及其总分 / 位次变化。
           </div>
         ) : (
-          <ImpactTable rows={impactRows} mode={mode} onOpenPlayer={onOpenPlayer} />
+          <ImpactTable rows={impactRows} mode={mode} onOpenPlayer={onOpenPlayer} conflictPlayerIds={validation.conflictPlayerIds} />
         )}
       </section>
 
@@ -486,7 +837,8 @@ export function WhatIfView({
         <div className="mt-1.5 space-y-1">
           <p>① 当前站两种基准最终结果一致：预览只补「预计所得 − 已计入」；正式 = 正式积分 − 该站两年前同站待扣 + 预计所得，底盘 + 预计所得 − 该站已计保底。</p>
           <p>② 后续站：预览积分 = 新得 − 两年前同站待扣；底盘 = 新得 − 已提前锁定保底。停办站只按节点扣分，不在可选赛事中。</p>
-          <p>③ 同一球员同一站以最后一条为准；清空假设即可恢复当前快照。</p>
+          <p>③ 可行性校验：下一站签表可用时按固定淘汰树实时校验（同半区最多 1 人进决赛、相遇必分胜负、已完赛/已淘汰锁定）；签表未出或随机重抽赛制仅校验各档名额上限。</p>
+          <p>④ 同一球员同一站以最后一条为准；清空假设即可恢复当前快照。</p>
         </div>
       </details>
     </div>
@@ -496,6 +848,7 @@ export function WhatIfView({
 /** 推演抽屉：桌面右侧滑出，手机底部上滑；包含标题、清空与关闭。 */
 export function WhatIfDrawer({
   rankings,
+  draws,
   mode,
   assumptions,
   onAssumptionsChange,
@@ -504,6 +857,7 @@ export function WhatIfDrawer({
   seedPlayerId,
 }: {
   rankings: RankingsDoc
+  draws: DrawsDoc | null
   mode: RankMode
   assumptions: Assumption[]
   onAssumptionsChange: (next: Assumption[]) => void
@@ -561,6 +915,7 @@ export function WhatIfDrawer({
         <div className="scroll-thin flex-1 overflow-y-auto px-4 py-4">
           <WhatIfView
             rankings={rankings}
+            draws={draws}
             mode={mode}
             assumptions={assumptions}
             onAssumptionsChange={onAssumptionsChange}
