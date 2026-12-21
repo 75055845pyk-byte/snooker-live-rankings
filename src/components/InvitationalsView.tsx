@@ -1,6 +1,8 @@
+import { Fragment, type ReactNode } from 'react'
 import { Award, CalendarDays, ExternalLink, Sparkles, Trophy } from 'lucide-react'
 import type {
   BracketMatch,
+  BracketRound,
   ChampionshipLeagueStage,
   InvitationalHonour,
   InvitationalsDoc,
@@ -127,68 +129,194 @@ function TripleCard({ ev, onOpenPlayer }: { ev: TripleCrownEvent; onOpenPlayer?:
   )
 }
 
-function BracketMatchCard({ m, onOpenPlayer }: { m: BracketMatch; onOpenPlayer?: (id: number) => void }) {
-  const p1Win = m.status === 'completed' && m.winnerId != null && m.player1?.id === m.winnerId
-  const p2Win = m.status === 'completed' && m.winnerId != null && m.player2?.id === m.winnerId
-  const hasScore = m.score1 != null && m.score2 != null
-  const timeText = m.scheduledBeijing ? `北京时间 ${fmtBeijingShort(m.scheduledBeijing)}` : null
+const BRACKET_CARD_W = 204
+const BRACKET_LINE_STYLE = { backgroundColor: 'var(--c-line2)' }
+
+function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: BracketRound; onOpenPlayer?: (id: number) => void }) {
+  const tbd = !!m.tbd || (!m.player1 && !m.player2)
+  const p1Win = !tbd && m.status === 'completed' && m.winnerId != null && m.player1?.id === m.winnerId
+  const p2Win = !tbd && m.status === 'completed' && m.winnerId != null && m.player2?.id === m.winnerId
+  const hasScore = !tbd && m.score1 != null && m.score2 != null
+  const live = !tbd && (m.status === 'live' || !!m.inProgress)
+  const timeText = m.scheduledBeijing ? `北京时间 ${fmtBeijingShort(m.scheduledBeijing)}` : '时间待定'
+  const formatLabel = round.bestOf ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜` : ''
   return (
     <div
       className={cx(
-        'rounded-xl border bg-panel px-2.5 py-2',
-        m.status === 'live' || m.inProgress ? 'border-brand/60 shadow-[0_0_0_1px_color-mix(in_srgb,var(--c-brand)_25%,transparent)]' : 'border-line',
+        'shrink-0 rounded-xl border bg-panel px-2.5 py-2',
+        live ? 'border-brand/60 shadow-[0_0_0_1px_color-mix(in_srgb,var(--c-brand)_25%,transparent)]' : tbd ? 'border-line/90' : 'border-line',
       )}
+      style={{ width: BRACKET_CARD_W }}
+      data-testid={m.slot ? `bracket-match-${m.slot}` : undefined}
+      data-slot={m.slot || undefined}
+      data-tbd={tbd ? 'true' : 'false'}
       data-match-status={m.status}
     >
+      <div className="mb-1 flex items-center justify-between gap-2 text-[10.5px] font-bold leading-none text-ink2">
+        <span className="num truncate">{m.slot || m.roundZh}</span>
+        {live ? (
+          <span className="anim-pulse shrink-0 text-brandtext">进行中</span>
+        ) : m.status === 'completed' && !tbd ? (
+          <span className="shrink-0 text-accent">已完赛</span>
+        ) : tbd ? (
+          <span className="shrink-0 text-gold">待定</span>
+        ) : (
+          <span className="shrink-0 text-muted">未开赛</span>
+        )}
+      </div>
       {(['player1', 'player2'] as const).map((side) => {
-        const p = m[side]
+        const p = tbd ? null : m[side]
+        const label = side === 'player1' ? m.player1Label : m.player2Label
         const win = side === 'player1' ? p1Win : p2Win
         const score = side === 'player1' ? m.score1 : m.score2
         return (
-          <div key={side} className="flex items-center justify-between gap-2 py-0.5">
+          <div
+            key={side}
+            className="flex items-center justify-between gap-2 py-[3px]"
+            data-player-row={side}
+            data-confirmed={p ? 'true' : 'false'}
+          >
             <span className="flex min-w-0 items-center gap-1.5">
-              {p?.seed != null && <span className="num w-5 shrink-0 text-right text-[10px] font-semibold text-muted">#{p.seed}</span>}
-              {p && <Flag code={p.flag || ''} size="sm" />}
               {p ? (
-                p.id != null && onOpenPlayer ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (p.id != null) onOpenPlayer(p.id)
-                    }}
-                    className={cx(
-                      'truncate text-left text-[12.5px]',
-                      win ? 'font-extrabold text-accent' : 'font-semibold text-ink',
-                      'underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext',
-                    )}
-                    title={`查看 ${refName(p)} 排名详情`}
-                  >
-                    {refName(p)}
-                  </button>
-                ) : (
-                  <span className={cx('truncate text-[12.5px]', win ? 'font-extrabold text-accent' : 'font-semibold text-ink')}>{refName(p)}</span>
-                )
+                <>
+                  {p.seed != null && <span className="num w-5 shrink-0 text-right text-[10.5px] font-semibold text-muted">#{p.seed}</span>}
+                  <Flag code={p.flag || ''} size="sm" />
+                  {p.id != null && onOpenPlayer ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (p.id != null) onOpenPlayer(p.id)
+                      }}
+                      className={cx(
+                        'truncate text-left text-[12.5px] underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext',
+                        win ? 'font-extrabold text-accent' : 'font-bold text-ink',
+                      )}
+                      title={`查看 ${refName(p)} 排名详情`}
+                    >
+                      {refName(p)}
+                    </button>
+                  ) : (
+                    <span className={cx('truncate text-[12.5px]', win ? 'font-extrabold text-accent' : 'font-bold text-ink')}>{refName(p)}</span>
+                  )}
+                </>
               ) : (
-                <span className="text-[12px] text-muted">待定</span>
+                <>
+                  <span
+                    className="inline-block h-3 w-3.5 shrink-0 rounded-[2px] border border-dashed border-line2 bg-panel2/50"
+                    aria-hidden="true"
+                    data-testid="tbd-marker"
+                  />
+                  <span className="truncate text-[12px] font-medium italic text-ink2" title={label || '待定'}>
+                    {label || '待定'}
+                  </span>
+                </>
               )}
               {win && <Trophy className="h-3 w-3 shrink-0 text-gold" aria-label="胜者" />}
             </span>
-            <span className={cx('num shrink-0 text-[13px]', win ? 'font-extrabold text-accent' : 'font-bold text-ink2')}>
-              {hasScore ? score : ''}
-            </span>
+            {hasScore && (
+              <span className={cx('num shrink-0 text-[13px]', win ? 'font-extrabold text-accent' : 'font-bold text-ink2')}>{score}</span>
+            )}
           </div>
         )
       })}
-      <div className="mt-1 flex items-center justify-between gap-2 border-t border-line/70 pt-1 text-[10.5px] text-muted">
-        <span className="num">{timeText ?? '时间待定'}</span>
-        {(m.status === 'live' || m.inProgress) ? (
-          <span className="anim-pulse font-bold text-brandtext">进行中</span>
-        ) : m.status === 'completed' ? (
-          <span className="font-semibold text-accent">已完赛</span>
-        ) : (
-          <span>{m.roundZh}</span>
-        )}
+      <div className="mt-1.5 space-y-1 border-t border-line/80 pt-1.5 leading-none">
+        <div className="num whitespace-nowrap text-[11.5px] font-semibold text-ink2">{timeText}</div>
+        <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-ink2">
+          <span className="truncate">{round.nameZh || m.roundZh}</span>
+          <span className="num whitespace-nowrap text-ink2">{formatLabel}</span>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/** One binary bracket junction: two feeders on the left, one receiver centered on the right,
+ *  joined by subtle thin lines (stub → vertical → stub → receiver). */
+function BracketPair({ top, bottom, node }: { top: ReactNode; bottom: ReactNode; node: ReactNode }) {
+  return (
+    <div className="flex items-stretch" data-bracket-pair="">
+      <div className="flex flex-col">
+        <div className="relative flex items-center py-1 pr-3">
+          {top}
+          <span className="pointer-events-none absolute right-0 top-1/2 h-px w-3" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+          <span className="pointer-events-none absolute bottom-0 right-0 top-1/2 w-px" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+        </div>
+        <div className="relative flex items-center py-1 pr-3">
+          {bottom}
+          <span className="pointer-events-none absolute right-0 top-1/2 h-px w-3" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+          <span className="pointer-events-none absolute right-0 top-0 h-1/2 w-px" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+        </div>
+      </div>
+      <div className="relative w-4 shrink-0 self-stretch" aria-hidden="true" data-testid="bracket-join">
+        <span className="pointer-events-none absolute left-0 right-0 top-1/2 h-px" style={BRACKET_LINE_STYLE} />
+      </div>
+      <div className="flex items-center">{node}</div>
+    </div>
+  )
+}
+
+function HalfBlock({ half, children }: { half: 'upper' | 'lower'; children: ReactNode }) {
+  return (
+    <div
+      data-testid={`bracket-half-${half}`}
+      data-half={half}
+      className="flex flex-col"
+    >
+      <div className="mb-1.5 flex items-center gap-2 pl-0.5 pr-7">
+        <span className="pill shrink-0 border border-line bg-panel2 text-[10px] font-bold text-ink2">
+          {half === 'upper' ? '上半区' : '下半区'}
+        </span>
+        <span className="h-px flex-1" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function BracketTree({ rounds, onOpenPlayer }: { rounds: BracketRound[]; onOpenPlayer?: (id: number) => void }) {
+  const cardAt = (ri: number, mi: number) => {
+    const round = rounds[ri]
+    const m = round?.matches?.[mi]
+    if (!round || !m) return null
+    return <BracketMatchCard key={m.slot || `${round.name}-${mi}`} m={m} round={round} onOpenPlayer={onOpenPlayer} />
+  }
+  const branch = (ri: number, mi: number): ReactNode => {
+    const node = cardAt(ri, mi)
+    if (ri === 0) return node
+    return (
+      <BracketPair
+        key={`branch-${ri}-${mi}`}
+        top={branch(ri - 1, mi * 2)}
+        bottom={branch(ri - 1, mi * 2 + 1)}
+        node={node}
+      />
+    )
+  }
+  const n = rounds.length
+  let fits = n >= 2 && rounds[n - 1].matches.length === 1
+  for (let i = 0; i < n - 1; i++) {
+    if (rounds[i].matches.length !== rounds[i + 1].matches.length * 2) fits = false
+  }
+  if (fits && n >= 2 && rounds[n - 2].matches.length === 2) {
+    return (
+      <BracketPair
+        top={<HalfBlock half="upper">{branch(n - 2, 0)}</HalfBlock>}
+        bottom={<HalfBlock half="lower">{branch(n - 2, 1)}</HalfBlock>}
+        node={cardAt(n - 1, 0)}
+      />
+    )
+  }
+  if (fits) return branch(n - 1, 0)
+  // fallback for non-binary / partial draws: independent columns
+  return (
+    <div className="flex items-start gap-2.5">
+      {rounds.map((round) => (
+        <div key={round.name} className="flex shrink-0 flex-col gap-2" style={{ width: BRACKET_CARD_W }}>
+          {round.matches.map((m, i) => (
+            <BracketMatchCard key={m.slot || `${round.name}-${i}`} m={m} round={round} onOpenPlayer={onOpenPlayer} />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }
@@ -428,36 +556,32 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
               <div className="mt-1.5"><SourceLink href={masters?.sourceUrl || inv.masters?.sourceUrl} /></div>
             </div>
           ) : (
-            <div className="scroll-thin -mx-3 overflow-x-auto px-3 pb-1.5" data-testid="masters-bracket">
-              <div className="flex min-w-max items-stretch gap-2.5">
-                {rounds.map((round) => (
-                  <div key={round.name} className="flex w-[206px] shrink-0 flex-col gap-2 sm:w-[216px]" data-testid={`bracket-round-${round.name}`}>
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-panel2 px-2.5 py-1.5">
-                      <span className="font-display text-[12.5px] font-extrabold text-ink">{round.nameZh || round.name}</span>
-                      <span className="num text-[10px] font-semibold text-muted">
-                        {round.matches.length > 0 ? `${round.matches.length} 场 · ` : ''}
-                        {round.bestOf ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜` : ''}
-                      </span>
-                    </div>
-                    {round.matches.length === 0 ? (
-                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-line px-2.5 py-5 text-center text-[11.5px] leading-relaxed text-muted">
-                        {round.name === 'Final'
-                          ? '决赛：待半决赛胜者产生'
-                          : round.name === 'Semifinals'
-                            ? '半决赛：待 1/4 决赛胜者产生'
-                            : '待前一轮胜者产生'}
+            <div className="scroll-thin -mx-3 overflow-x-auto px-3 pb-2" data-testid="masters-bracket">
+              <div className="min-w-max pb-1">
+                <div className="mb-2 flex items-center" data-testid="bracket-round-head">
+                  {rounds.map((round, i) => (
+                    <Fragment key={round.name}>
+                      {i > 0 && <span className="w-7 shrink-0" aria-hidden="true" />}
+                      <div
+                        className="flex shrink-0 items-center justify-between gap-2 rounded-lg bg-panel2 px-2.5 py-1.5"
+                        style={{ width: BRACKET_CARD_W }}
+                      >
+                        <span className="font-display text-[12.5px] font-extrabold text-ink">{round.nameZh || round.name}</span>
+                        <span className="num whitespace-nowrap text-[10.5px] font-semibold text-ink2">
+                          {round.bestOf ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜` : `${round.matches.length} 场`}
+                        </span>
                       </div>
-                    ) : (
-                      round.matches.map((m, i) => <BracketMatchCard key={`${m.round}-${i}`} m={m} onOpenPlayer={onOpenPlayer} />)
-                    )}
-                  </div>
-                ))}
+                    </Fragment>
+                  ))}
+                </div>
+                <BracketTree rounds={rounds} onOpenPlayer={onOpenPlayer} />
               </div>
             </div>
           )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-muted">
             <span>
-              签表与场次时间来自 snooker.org 赛事页（页面生成 {masters?.pageGeneratedAt || '—'}），时间已换算为北京时间；外卡/退赛以官网为准。
+              签表与场次时间来自 snooker.org 赛事页（页面生成 {masters?.pageGeneratedAt || '—'}），时间已换算为北京时间；
+              未开赛轮次只在上一轮完赛后才显示具体选手与国旗，其余显示「胜者」待定标签；QF 槽位时间与对应 R1 场次按源站签表顺序绑定；外卡/退赛以官网为准。
             </span>
             <SourceLink href={masters?.sourceUrl || inv.masters?.sourceUrl} />
           </div>

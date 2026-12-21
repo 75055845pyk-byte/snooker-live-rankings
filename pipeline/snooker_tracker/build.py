@@ -919,7 +919,12 @@ def build_current_event(
         rounds = ev_page.get("main", [])
         # main table rounds are ordered Final -> earlier; pick the deepest pending round(s)
         for rnd in rounds:
-            pend = [m for m in rnd["matches"] if m["status"] in ("pending", "live")]
+            pend = [
+                m for m in rnd["matches"]
+                if m["status"] in ("pending", "live")
+                and m.get("player1") and m.get("player2")
+                and not m.get("placeholder1") and not m.get("placeholder2")
+            ]
             if pend:
                 round_name = rnd["name"]
                 round_best_of = rnd.get("bestOf")

@@ -479,10 +479,18 @@ export interface TriplePlayerRef {
 }
 
 export interface BracketMatch {
+  slot?: string
+  half?: 'upper' | 'lower' | null
+  feeds?: string[]
   round: string
   roundZh: string
   player1: (TriplePlayerRef & { seed?: number | null; inRankings?: boolean }) | null
   player2: (TriplePlayerRef & { seed?: number | null; inRankings?: boolean }) | null
+  /** pending side labels used when feeders are not finished (e.g. "威尔逊 / 奥沙利文 胜者" or "R1-1 胜者") */
+  player1Label?: string | null
+  player2Label?: string | null
+  /** true = at least one side is not decided yet (never treat placeholder seeds as confirmed) */
+  tbd?: boolean
   score1: number | null
   score2: number | null
   status: 'completed' | 'pending' | 'live' | 'unknown'

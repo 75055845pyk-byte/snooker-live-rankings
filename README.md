@@ -40,7 +40,7 @@
 | **实时排名**（默认主表） | 当前口径对应的排名（官方 / 临时）、中文名 + 英文副标 + 国旗、积分、净变动（官方榜变动 / 本站净变动）、未来合计待扣（正式口径含下一站两年前同站待扣）、扣完后保底基准、扣完后模拟位次及升降；点击表头按「积分 / 待扣最多 / 扣完后基准 / 模拟升幅 / 姓名」排序；桌面端冻结左侧两列并可横向滚动，手机端自动切换为卡片列表；`当前正式` 下额外标注「下一站已计」保底徽标与 `开打后→£…` 提示 |
 | **待扣矩阵** | **历史积分列驱动 + 左连接赛历**：`下站临时` 按日期横向列出 T35 活跃列之后的后续待扣站（当前 6 站）；`当前正式` 把下一站重新纳入矩阵作为首列「下一待扣」（当前 7 站 = 德国赛 + 6 站），显示真实 `activeDefending` 待扣与 `activeLocked`（临时口径已计入、正式口径未计入）的「已含 N」保底徽标，节点推进到「德国后」即与 T35 临时总分逐人一致；未匹配历史列区分 `停办 · 纯扣无补`、`更名续办（深圳公开赛）`、`待确认到期` 与 `~预估到期`；「下一赛季初」矩阵保留上一历史赛季（2025/26）全部仍有非零待扣分的排名赛列（当前 18 站，含停办的沙特大师赛、更名续办的西安大奖赛→深圳公开赛），按 `cutoffDate` 排序；热力色块突出高额扣分；`0*` 可悬停/点击看说明；**时间节点选择器**即时重算节点总分与模拟位次，终点恒为 template=42 底盘（£0 校验） |
 | **情景模拟** | 顶部明确标注**基准口径**（`当前正式 T31` 或 `下站临时 T35`）；`当前正式` 下假设下一站成绩：正式积分 = 正式 − 两年前同站待扣 + 预计所得、底盘 = 底盘 + 预计所得 − 该站已计保底，最终总分与临时口径一致；`下站临时` 下：① 自动识别进行中赛事的待赛对阵，一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项；默认选中活跃列/下一待扣站），实时查看总分、名次、赛季末底盘联动；**停办 / 未匹配历史列不出现在可选赛事中** |
-| **三大赛 / 邀请赛**（独立专区，与排名/扣分完全隔离） | **不计入世界排名积分 · 不参与扣分**。① 2026/27 三大赛进度卡：英锦赛（已完赛：贾德·特鲁姆普 10–6 吴宜泽）、大师赛 2027（1/10–17，Alexandra Palace，总奖金 £1,015,000 / 冠军 £350,000，首轮至半决赛 11 局 6 胜、决赛 19 局 10 胜）、世锦赛 2027（4/17–5/3，克鲁斯堡，卫冕冠军吴宜泽）；② **2027 大师赛 16 强签表**（由 snooker.org 赛事页实时解析：首轮 8 场 / 1/4 决赛 4 场 / 半决赛与决赛占位，含种子、国旗、北京时间、比分/胜者与进行中状态，赛后自动更新，横向滑动）；③ **大满贯亮灯表**（2027 大师赛 16 强，英锦 / 大师 / 世锦三盏灯，`满贯` 与 `差 1 冠听牌`：赵心童缺大师赛、凯伦·威尔逊缺英锦赛、马克·艾伦缺世锦赛）+ 历史大满贯得主榜（奥沙利文 23 / 亨德利 18 / 戴维斯 15 …）；④ 冠军联赛（邀请赛版）2026-12-21 ~ 2027-01-23 第 1–7 组 + 冠军组进度（无签表时降级为赛程 + 外链）；⑤ 本赛季已完赛邀请赛荣誉（上海大师赛 特鲁姆普 11–6 凯伦·威尔逊 £210,000；冠中冠 凯伦·威尔逊 10–8 克里斯·韦克林 £150,000） |
+| **三大赛 / 邀请赛**（独立专区，与排名/扣分完全隔离） | **不计入世界排名积分 · 不参与扣分**。① 2026/27 三大赛进度卡：英锦赛（已完赛：贾德·特鲁姆普 10–6 吴宜泽）、大师赛 2027（1/10–17，Alexandra Palace，总奖金 £1,015,000 / 冠军 £350,000，首轮至半决赛 11 局 6 胜、决赛 19 局 10 胜）、世锦赛 2027（4/17–5/3，克鲁斯堡，卫冕冠军吴宜泽）；② **2027 大师赛 16 强签表**（由 snooker.org 赛事页实时解析并做**胜者传递校验**：首轮 8 场真实签位；1/4 决赛、半决赛（2 张）、决赛（1 张）在前置比赛未完赛时一律显示 `tbd: true` + 待定标签「威尔逊 / 奥沙利文 胜者」/「QF1 胜者」，**绝不把源站预填的种子占位名当成已晋级选手**；仅当前置比赛完赛且胜者确定后才显示具体姓名/国旗/比分。淘汰树按 Grid/Flex 递归对齐并带细线连线、上半区/下半区轻量分隔；每张卡片底部显示提亮的北京时间、轮次与局数赛制，手机端卡片内横向滑动）；③ **大满贯亮灯表**（2027 大师赛 16 强，英锦 / 大师 / 世锦三盏灯，`满贯` 与 `差 1 冠听牌`：赵心童缺大师赛、凯伦·威尔逊缺英锦赛、马克·艾伦缺世锦赛）+ 历史大满贯得主榜（奥沙利文 23 / 亨德利 18 / 戴维斯 15 …）；④ 冠军联赛（邀请赛版）2026-12-21 ~ 2027-01-23 第 1–7 组 + 冠军组进度（无签表时降级为赛程 + 外链）；⑤ 本赛季已完赛邀请赛荣誉（上海大师赛 特鲁姆普 11–6 凯伦·威尔逊 £210,000；冠中冠 凯伦·威尔逊 10–8 克里斯·韦克林 £150,000） |
 | **单赛季榜** | 解析 template=43，展示世界大奖赛（前 32）、球员锦标赛（前 16）、巡回锦标赛（前 12）的资格安全线与边缘差额（线内末位 vs 线外首位） |
 | **赛程** | 与「三大赛 / 邀请赛」共用二级分段入口（手机底栏保持 5 个按钮，赛程高亮）；本赛季剩余 + 下一赛季初赛程；排名赛与邀请赛（冠军联赛邀请赛版、大师赛等）严格区分，邀请赛明确打标「邀请赛 · 不计/不扣积分」，绝不混入待扣合计 |
 | **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、T35 活跃站（进行中 / 下一站）已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、后续站已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化）；`当前正式` 口径下顶部附官方排名/总分 + 到临时口径的桥接公式说明 |
@@ -179,12 +179,13 @@ officialTotal − activeDefending + activeLocked == liveTotal        （official
   - 当前大满贯榜：奥沙利文 23（8/8/7）、亨德利 18（5/6/7）、史蒂夫·戴维斯 15（6/3/6）、塞尔比 10、希金斯 9、马克·威廉姆斯 7、特鲁姆普 6、罗伯逊 6、亚历克斯·希金斯 4、墨菲 4、特里·格里菲斯 3。
 - **动态解析（`snooker_tracker/invitationals.py`）**：
   - 抓取当前日历中 `Type = Invitational` 且带 id 的赛事页（`html_source.py`，`allow_cache_fallback=True`；当前 11 页，失败只记 note，不阻断构建）；
-  - 大师赛：`parse_event` 解析出场次 → 按 `Final / Semifinals / Quarterfinals / Round 1` 排序，选手经 `PlayerIndex.from_rankings` 补全中文名与国旗，`fieldIds` 取首轮 16 人；决赛结束后自动更新冠军/亚军/比分并把奖杯年追加进对应球员亮灯；
+  - 大师赛：`parse_event` 解析出场次（同一 `td.player` 里的 `A / B` 占位对被识别为占位而非两名选手，`To be decided` 行保留为结构化空场次；`pending_matches` 只保留双方均为真实选手的场次，不影响排名赛 What-If）→ `_build_bracket_rounds` 按 `Round 1 → Quarterfinals → Semifinals → Final` 逐轮做**胜者传递校验**：后续轮次每一侧只在**前置比赛已完赛（completed/finished）且胜者确定**，或源站给出单个非占位确认选手时才落位真实球员；否则 `player=null`、`tbd: true`、`player1Label/player2Label` 写「X / Y 胜者」（ feeders 双方已知）或「R1-1 胜者 / QF1 胜者 / SF1 胜者」（ feeders 未知），`slot`（R1-1…QF1…SF1…F1）、`feeds`、`half`（upper/lower）与 `scheduledUtc/scheduledBeijing` 一并输出；源站若缺少某轮次则合成对应数量的 TBD 槽位；选手经 `PlayerIndex.from_rankings` 补全中文名与国旗，`fieldIds` 取首轮 16 人；决赛结束后自动更新冠军/亚军/比分并把奖杯年追加进对应球员亮灯；
+  - **2027 大师赛 QF 槽位时间核实**：缓存源页（event=2560）中 4 行 1/4 决赛各自带 `scheduled` 时间且行顺序对应 R1 配对——QF1(R1-1/R1-2) 2027-01-16 03:00、QF2(R1-3/R1-4) 2027-01-15 21:00、QF3(R1-5/R1-6) 2027-01-14 21:00、QF4(R1-7/R1-8) 2027-01-15 03:00（北京时间），半决赛 SF1/SF2 为 01-17 03:00 / 01-16 21:00、决赛 01-17 21:00；各场时间均晚于其前置场次，已随 `slot/feeds` 绑定并写入快照测试；源站若未给具体时间则显示「时间待定」；
   - 大满贯亮灯：以 2027 大师赛 16 强为名单，逐人统计英锦/大师/世锦冠军年份，计算 `counts / total / missing / status`（`grand_slam` 满贯、`one_away` 差 1 冠听牌如赵心童缺大师赛、凯伦·威尔逊缺英锦赛、马克·艾伦缺世锦赛、`two_away`、`none`）；`grandSlam` 为历史大满贯得主榜；
   - 邀请赛荣誉：日历中非冠军联赛、非大师赛的邀请赛（上海大师赛、冠中冠）解析决赛（冠军/亚军/比分/奖金/赛事页生成时间）；冠军联赛（邀请赛版）按阶段输出第 1–7 组 + 冠军组（`datesLabel / status / winner / sourceUrl`），页面暂无签表时降级为赛程 + 外链；
   - **失败隔离**：`build.py` 用 `try/except` 包裹 `build_invitationals`，任何异常都写入 `fallback_invitationals`（合法空文档 + `errorZh`），排名构建、£0 对账、schema 校验与部署照常进行（`test_invitationals.py` 用 monkeypatch 验证）。
 - **Schema 与 CI**：`schemas/invitationals.schema.json`；`config.DATA_FILES` 与 `scripts/ci/diff_data.py` 的 `BUSINESS_FILES` 均纳入 `invitationals.json`（忽略 `builtAtUtc` / `pageGeneratedAt`；大师赛签表、荣誉、亮灯变化会触发提交与部署，摘要显示「邀请赛/三大赛数据更新」）；`update-data.yml` 提交清单包含 `data/invitationals.json`。
-- **前端**：`InvitationalsView.tsx` 独立专区（顶部 disclaimer「不计入世界排名积分 · 不参与扣分」）；桌面端导航新增第 6 项「三大赛 / 邀请赛」，手机端底栏仍为 5 个按钮（每个 ≥44px），通过「赛程日历｜三大赛 / 邀请赛」分段控件进入，底栏保持「赛程」高亮；大师赛签表卡片内横向滑动（页面无横向溢出），点击签表/亮灯表中的球员可打开排名详情抽屉。
+- **前端**：`InvitationalsView.tsx` 独立专区（顶部 disclaimer「不计入世界排名积分 · 不参与扣分」）；桌面端导航新增第 6 项「三大赛 / 邀请赛」，手机端底栏仍为 5 个按钮（每个 ≥44px），通过「赛程日历｜三大赛 / 邀请赛」分段控件进入，底栏保持「赛程」高亮；大师赛签表改为**递归淘汰树**（`BracketTree`/`BracketPair`/`HalfBlock`：QF 垂直居中对齐左侧两场 R1、SF 对齐两张 QF、决赛对齐两张 SF，细线连线 + 上半区/下半区标签；2 张半决赛卡 + 1 张决赛卡均为与首轮同构的待定卡片而非高空框；卡片底部北京时间 11.5px、轮次与局数文字提亮加粗，深浅主题均清晰），手机端卡片内横向滑动（页面无横向溢出），点击签表/亮灯表中的球员可打开排名详情抽屉。
 
 ---
 
@@ -217,12 +218,12 @@ officialTotal − activeDefending + activeLocked == liveTotal        （official
 │   ├── overrides.json        # 遗留特例覆盖（carryoverDeductions，每条带 season 作用域，加载时强校验）
 │   ├── event_prizes.json     # 各站各轮奖金/积分表（手动模拟用，按 2025/26 同站整理）
 │   ├── triple_crown.json     # 三大赛静态荣誉配置（英锦/大师/世锦历届冠军、2027 大师赛奖金与赛制、备注来源）
-│   └── tests/                # 99 项 pytest（合成脱敏夹具 + 真实快照不变量 + 双口径/邀请赛 + CI 脚本/工作流结构校验）
+│   └── tests/                # 101 项 pytest（合成脱敏夹具 + 真实快照不变量 + 双口径/邀请赛 + CI 脚本/工作流结构校验）
 ├── src/                      # Vite + React 19 + TypeScript + Tailwind CSS v4 前端
 │   ├── components/           # Header/StatusStrip、RankModeBar、六个视图（含 InvitationalsView）、PlayerDrawer、ReconcileModal…
 │   └── lib/                  # 格式化、搜索、双口径模拟引擎（official/temporary）、localStorage、国旗按需加载
 ├── scripts/
-│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（94 项数据驱动检查，桌面 + 移动端）
+│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（97 项数据驱动检查，桌面 + 移动端）
 │   ├── generate_icons.py     # 由矢量几何生成 PNG 图标、PWA 图标与多尺寸 ICO（Pillow）
 │   ├── ci/diff_data.py       # 业务 JSON 去重比较（忽略时间戳 / meta.json，输出 changed + summary）
 │   ├── ci/notify.py          # 可选 webhook 通知（Bark / 飞书 / Slack / 钉钉 / 企业微信自动适配 + 通用 JSON）
@@ -246,7 +247,7 @@ npm run dev            # http://127.0.0.1:5173
 # 2) 数据管线（另开终端）
 cd pipeline
 uv sync                # 安装 beautifulsoup4 / lxml / pypinyin / pytest / jsonschema
-uv run pytest          # 99 项测试
+uv run pytest          # 101 项测试
 ```
 
 > 仓库已提交一份 `data/*.json` 快照，直接 `npm run dev` 就能看到完整站点；只有想刷新数据时才需要跑管线。
@@ -282,7 +283,7 @@ uv run python -m snooker_tracker.build --offline --fixtures ../tmp/fixtures
 ```bash
 npm run build                       # tsc --noEmit + vite build → dist/（含 dist/data/*.json）
 npm run preview                     # http://127.0.0.1:4173
-npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 94 项数据驱动冒烟检查
+npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 97 项数据驱动冒烟检查
 # 可选：BASE_URL=http://127.0.0.1:5173/ npm run smoke（对 dev server）
 #       CHROME_CHANNEL=msedge npm run smoke
 ```
@@ -465,20 +466,20 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 
 ## 10. 测试与验收
 
-- **pytest（99 项）**：`pipeline/tests/`
+- **pytest（101 项）**：`pipeline/tests/`
   - `test_parsers`：`0*` / `0` / 空白 / 冠军 / unfinished / 折叠列解析；T35、T42、T43、T31、日历、赛事页；**进行中比赛（`<tr class="…unfinished…">` + 部分比分）识别为 `live` 并保留在待赛/情景模拟中**；UTF-8 容错解码。
   - `test_reconcile`：£0 恒等式；两年前待扣映射；积分重置识别；特例覆盖；`0*` 不扣分；£1 偏差也报警；差异选手/站点/金额；集合不一致；`official_window_identity`。
   - `test_rollover`：**SO → GM 滚切 + 停办 / 更名列回归 + 双口径**（动态识别 T35 活跃列；活跃站保底已并入实时分；两年前历史列驱动：停办的高奖金沙特大师赛保留在剩余矩阵并参与 £0 对账与节点扣分；下赛季历史列左连接：`停办 · 纯扣无补`（SAM）/ `更名续办（深圳公开赛）`（XGP，含 `successor` 与更名后档期）/ `待确认到期`（含未登记的 Malta Open 绝不自动判停办）/ 已公布匹配；**2027/28 公布深圳公开赛时 XGP 历史分自动并入继任列**；`t42_s2025` 缺失时优雅降级不阻断；Fetcher 缓存回退；重置 + `0*` + 遗留特例；What-If 忽略停办站；覆盖率告警写 `meta.json` 并阻断；对账失败留证；catalog 更名/停办登记表；**official 模式活跃站假设/官方基线/停办忽略**）。
   - `test_simulate`：无假设时精确复现排名；进行中决赛只加 £55,000 差额；锁定保底不重复累加；剩余赛事实时/底盘公式；同球员同站后一条覆盖前一条；**official 模式：基线 `officialTotal / officialRank`，活跃站按 `activeDefending / activeLocked` 假设，最终总分与临时一致**。
   - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json`/`failure.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取/非法 overrides 不覆盖数据并写 `failure.json`；历史快照去重；官方字段（`officialUpdatedAt / officialNote / officialTotal / officialChange / activeDefending / activeLocked`）。
-  - `test_invitationals`：`triple_crown.json` 静态配置核对（UK 1977–2026、Masters/World 1975–2026 决赛记录、别名归一）；合成夹具构建（无邀请赛页优雅降级、合成赛事页解析与球员中文名补全）；**`build_invitationals` 抛异常时构建 rc=0、`errorZh` 写入降级文档、排名产物原样且 schema 校验通过（解析失败不阻断排名刷新/部署）**。
+  - `test_invitationals`：`triple_crown.json` 静态配置核对（UK 1977–2026、Masters/World 1975–2026 决赛记录、别名归一）；合成夹具构建（无邀请赛页优雅降级、合成赛事页解析与球员中文名补全）；**`test_masters_unstarted_placeholders_never_advance_seeds`**（首轮全未开赛 + HTML 1/4 决赛含 `A / B` 种子占位名 + SF/Final `To be decided` → QF 全部 `tbd: true`、`player1/player2=null`、待定标签「… 胜者」、无提前晋级，SF 2 张 / Final 1 张结构化卡片与时间绑定）；**`test_masters_bracket_propagates_only_finished_feeders`**（只有完赛前置场的胜者才晋级：前两场 R1 完赛后仅 QF1 落位真实胜者，其余 QF/SF/Final 仍为待定）；**`build_invitationals` 抛异常时构建 rc=0、`errorZh` 写入降级文档、排名产物原样且 schema 校验通过（解析失败不阻断排名刷新/部署）**。
   - `test_api_adapter`：未配置 / 401 / 403 / 可达但映射待验证 / 端点头与回退 HTML。
-  - `test_outputs`：仓库 `data/*.json` 对 5 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、`currentEvent.inProgress`、`historicalCoverage`、事件/下一赛季 `status/discontinued/renamed/estimated/cutoffDate` 不变量、单赛季边缘差额、赛程隔离与 `isNext`/`finished`、meta 一致性）；**`test_official_window_identity_and_dual_mode_values`** 复核真实快照：128/128 恒等、凯伦·威尔逊 846,350/746,350/activeDefending 100,000、丁俊晖 321,600/327,000/activeLocked 5,400、吴宜泽 1,395,900/1,382,700/13,200、重置球员 activeDefending=0、official 模式 What-If 与临时最终总分一致；**`test_next_season_discontinued_and_renamed_columns`** 复核真实快照（2025 沙特大师赛停办、2025 西安大奖赛更名续办、其余待确认、已公布 3 站正常匹配）；**`test_invitationals_snapshot`** 复核真实 `invitationals.json`（disclaimer、英锦赛 特鲁姆普 10–6 吴宜泽、大师赛奖金/赛制/16 强签表/首轮 凯伦 vs 奥沙利文、世锦赛 2027 日期与卫冕冠军、亮灯表 16 人含奥沙利文 23、凯伦缺英锦/赵心童缺大师/艾伦缺世锦、历史大满贯榜、上海/冠中冠荣誉、冠军联赛 8 阶段）。
+  - `test_outputs`：仓库 `data/*.json` 对 5 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、`currentEvent.inProgress`、`historicalCoverage`、事件/下一赛季 `status/discontinued/renamed/estimated/cutoffDate` 不变量、单赛季边缘差额、赛程隔离与 `isNext`/`finished`、meta 一致性）；**`test_official_window_identity_and_dual_mode_values`** 复核真实快照：128/128 恒等、凯伦·威尔逊 846,350/746,350/activeDefending 100,000、丁俊晖 321,600/327,000/activeLocked 5,400、吴宜泽 1,395,900/1,382,700/13,200、重置球员 activeDefending=0、official 模式 What-If 与临时最终总分一致；**`test_next_season_discontinued_and_renamed_columns`** 复核真实快照（2025 沙特大师赛停办、2025 西安大奖赛更名续办、其余待确认、已公布 3 站正常匹配）；**`test_invitationals_snapshot`** 复核真实 `invitationals.json`（disclaimer、英锦赛 特鲁姆普 10–6 吴宜泽、大师赛奖金/赛制、首轮 8 场真实签位，**未开赛 QF 4 场全部 `tbd: true` 且标签为「威尔逊 / 奥沙利文 胜者」等、SF 2 张（QF1 胜者 / QF2 胜者）与 Final 1 张（SF1 胜者 / SF2 胜者）结构化待定卡片**，QF/SF/Final 槽位 feeds 与北京时间逐一绑定，世锦赛 2027 日期与卫冕冠军、亮灯表 16 人含奥沙利文 23、凯伦缺英锦/赵心童缺大师/艾伦缺世锦、历史大满贯榜、上海/冠中冠荣誉、冠军联赛 8 阶段）。
   - `test_ci_scripts`：`diff_data.py`（含 `invitationals.json` 时间戳忽略与业务变更摘要）、`notify.py` 与两个 workflow 的 YAML 结构断言（cron、布尔入参、`repository_dispatch`、最小权限、并发分组、ref 回退、`actions/cache` 缓存步骤、失败留证上传步骤、链式部署、无硬编码密钥/本机路径）。
   - `test_names`：拼音/首字母、英文回退与防错位、映射表格式。
-- **浏览器冒烟（94 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：
-  - 桌面（1440×900）：默认自动口径（当前正式）与 `?` 提示；当前正式主表（吴宜泽 £1,395,900、凯伦 £846,350 未扣 £100,000、丁俊晖 £321,600 未加 £5,400）；手动切 `下站临时` 数值刷新、`localStorage` 跨刷新持久化、`跟随当前窗口` 恢复自动；当前正式矩阵首列=德国大师赛 `下一待扣`（7 站、`已含 N`、节点「德国后」汇合临时总分）、节点赛季末 £0、下一赛季 停办/更名角标；What-If 官方基准横幅 + `下一待扣 · 正式口径未结算` + 丁俊晖官方口径夺冠 £421,600/£312,600，切回临时后既有 £94,600 / locked / 默认手动模拟断言；单赛季三条线；赛程邀请赛打标/下一站/已完赛 + 分段控件进入 `#invitational`；邀请赛专区 disclaimer、三大赛卡、大师赛 4 轮签表（R1 8 场/QF 4 场/占位）、无页面溢出、大满贯 16 人亮灯（奥沙利文 满贯 23、凯伦/赵心童/艾伦 差 1 冠听牌）、历史榜、冠军联赛 8 阶段、上海/冠中冠荣誉；对账弹窗、PWA manifest、iOS metas 与 `.safe-top` 双主题 `#d30038`、页脚、无横向溢出。
-  - 手机（390×844，iPhone 视口）：卡片默认当前正式 vs 切临时/跟随自动；紧凑顶栏 + 固定底部 5 Tab（≥44px、safe-area、主内容留白）；刷新 `?t=` + toast；5 个底栏视图可达；通过「赛程」分段进入「三大赛 / 邀请赛」（底栏仍 5 键且赛程高亮、标题更新、大师赛签表卡内横滑且页面无溢出、亮灯 16 人）；输入框 16px；抽屉；矩阵冻结列（36+104px）与偏移/层级/不裁切/首屏 ≥2 列/`下一待扣`/当前正式首列德国赛 + 7 列/`已含`；`0 / — / 0*` 对比度；折叠说明；精简节点胶囊（8 枚含德国后）；下赛季停办/更名；What-If 基准标签与停办排除；无控制台报错。
+- **浏览器冒烟（97 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：
+  - 桌面（1440×900）：默认自动口径（当前正式）与 `?` 提示；当前正式主表（吴宜泽 £1,395,900、凯伦 £846,350 未扣 £100,000、丁俊晖 £321,600 未加 £5,400）；手动切 `下站临时` 数值刷新、`localStorage` 跨刷新持久化、`跟随当前窗口` 恢复自动；当前正式矩阵首列=德国大师赛 `下一待扣`（7 站、`已含 N`、节点「德国后」汇合临时总分）、节点赛季末 £0、下一赛季 停办/更名角标；What-If 官方基准横幅 + `下一待扣 · 正式口径未结算` + 丁俊晖官方口径夺冠 £421,600/£312,600，切回临时后既有 £94,600 / locked / 默认手动模拟断言；单赛季三条线；赛程邀请赛打标/下一站/已完赛 + 分段控件进入 `#invitational`；邀请赛专区 disclaimer、三大赛卡、**大师赛淘汰树（8 R1 + 4 QF + 2 SF + 1 Final 卡片、7 条连线、上半区/下半区标签；未开赛 QF 卡片 `tbd=true` 且无国旗/无晋级胜者图标/无已确认选手，仅显示「威尔逊 / 奥沙利文 胜者」等待定标签；SF/Final 为带北京时间与 11/19 局赛制的结构化待定卡片）**、无页面溢出、大满贯 16 人亮灯（奥沙利文 满贯 23、凯伦/赵心童/艾伦 差 1 冠听牌）、历史榜、冠军联赛 8 阶段、上海/冠中冠荣誉；对账弹窗、PWA manifest、iOS metas 与 `.safe-top` 双主题 `#d30038`、页脚、无横向溢出。
+  - 手机（390×844，iPhone 视口）：卡片默认当前正式 vs 切临时/跟随自动；紧凑顶栏 + 固定底部 5 Tab（≥44px、safe-area、主内容留白）；刷新 `?t=` + toast；5 个底栏视图可达；通过「赛程」分段进入「三大赛 / 邀请赛」（底栏仍 5 键且赛程高亮、标题更新、大师赛签表卡内横滑且页面无溢出、QF 4 张全部为无国旗的待定卡、2 SF + 1 Final、亮灯 16 人）；输入框 16px；抽屉；矩阵冻结列（36+104px）与偏移/层级/不裁切/首屏 ≥2 列/`下一待扣`/当前正式首列德国赛 + 7 列/`已含`；`0 / — / 0*` 对比度；折叠说明；精简节点胶囊（8 枚含德国后）；下赛季停办/更名；What-If 基准标签与停办排除；无控制台报错。
 - **Schema**：`schemas/rankings.schema.json`、`one_year.schema.json`、`schedule.schema.json`、`meta.schema.json`、`invitationals.schema.json`（Draft 2020-12）。
 
 ---

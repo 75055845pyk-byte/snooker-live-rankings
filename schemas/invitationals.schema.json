@@ -32,7 +32,44 @@
               "nameZh": { "type": "string" },
               "nameEn": { "type": "string" },
               "status": { "enum": ["upcoming", "in_progress", "completed"] },
-              "rounds": { "type": "array" }
+              "rounds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["name", "matches"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "nameZh": { "type": "string" },
+                    "bestOf": { "type": ["integer", "null"] },
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["slot", "round", "roundZh", "tbd", "status"],
+                        "properties": {
+                          "slot": { "type": "string" },
+                          "half": { "enum": ["upper", "lower", null] },
+                          "feeds": { "type": "array", "items": { "type": "string" } },
+                          "round": { "type": "string" },
+                          "roundZh": { "type": "string" },
+                          "player1": { "type": ["object", "null"] },
+                          "player2": { "type": ["object", "null"] },
+                          "player1Label": { "type": ["string", "null"] },
+                          "player2Label": { "type": ["string", "null"] },
+                          "tbd": { "type": "boolean" },
+                          "score1": { "type": ["integer", "null"] },
+                          "score2": { "type": ["integer", "null"] },
+                          "status": { "enum": ["completed", "pending", "live", "unknown"] },
+                          "inProgress": { "type": "boolean" },
+                          "winnerId": { "type": ["integer", "null"] },
+                          "scheduledUtc": { "type": ["string", "null"] },
+                          "scheduledBeijing": { "type": ["string", "null"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },

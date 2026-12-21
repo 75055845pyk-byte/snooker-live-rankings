@@ -77,60 +77,223 @@ class PlayerIndex:
         }
 
 
-def _round_by_name(doc: dict[str, Any] | None, name: str) -> dict[str, Any] | None:
-    for rnd in (doc or {}).get("main", []):
-        if rnd.get("name") == name:
-            return rnd
-    return None
+def _slot_id(round_name: str, index: int) -> str:
+    if round_name == "Quarterfinals":
+        return f"QF{index + 1}"
+    if round_name == "Semifinals":
+        return f"SF{index + 1}"
+    if round_name == "Final":
+        return "F1"
+    m = re.match(r"Round (\d+)", round_name or "")
+    if m:
+        return f"R{m.group(1)}-{index + 1}"
+    return f"M{index + 1}"
 
 
-def _match_dict(m: dict[str, Any], rnd_name: str, idx: PlayerIndex) -> dict[str, Any]:
-    def side(pl: dict[str, Any] | None) -> dict[str, Any] | None:
-        if not pl:
-            return None
-        info = idx.lookup(pl.get("pid"), pl.get("name"), pl.get("countryClass"))
-        return {
-            "id": info["id"], "nameEn": info["nameEn"], "nameZh": info["nameZh"],
-            "flag": info["flag"], "seed": pl.get("seed"), "inRankings": info["inRankings"],
-        }
+def _short_zh_name(p: dict[str, Any] | None) -> str:
+    if not p:
+        return ""
+    name = p.get("nameZh") or p.get("nameEn") or ""
+    if "·" in name:
+        return name.split("·")[-1]
+    return name
 
+
+def _side_player(raw_pl: dict[str, Any] | None, idx: PlayerIndex) -> dict[str, Any] | None:
+    if not isinstance(raw_pl, dict):
+        return None
+    info = idx.lookup(raw_pl.get("pid"), raw_pl.get("name"), raw_pl.get("countryClass"))
     return {
-        "round": rnd_name,
-        "roundZh": round_zh_local(rnd_name),
-        "player1": side(m.get("player1")),
-        "player2": side(m.get("player2")),
-        "score1": m.get("score1"),
-        "score2": m.get("score2"),
-        "status": m.get("status", "pending"),
-        "inProgress": bool(m.get("inProgress")),
-        "winnerId": m.get("winnerPid"),
-        "scheduledUtc": m.get("scheduledUtc"),
-        "scheduledBeijing": beijing_hm(m["scheduledUtc"]) if m.get("scheduledUtc") else None,
+        "id": info["id"], "nameEn": info["nameEn"], "nameZh": info["nameZh"],
+        "flag": info["flag"], "seed": raw_pl.get("seed"), "inRankings": info["inRankings"],
     }
 
 
-def _final_result(doc: dict[str, Any] | None, idx: PlayerIndex) -> dict[str, Any] | None:
-    rnd = _round_by_name(doc, "Final")
-    if not rnd or not rnd.get("matches"):
+def _match_finished(m: dict[str, Any] | None) -> bool:
+    return bool(m) and m.get("status") in ("completed", "finished")
+
+
+def _winner_side(m: dict[str, Any]) -> int | None:
+    if not _match_finished(m):
         return None
-    m = _match_dict(rnd["matches"][0], "Final", idx)
+    wid = m.get("winnerId")
+    if wid is None:
+        return None
+    p1, p2 = m.get("player1"), m.get("player2")
+    if p1 and p1.get("id") == wid:
+        return 1
+    if p2 and p2.get("id") == wid:
+        return 2
+    return None
+
+
+def _feeder_label(feeder: dict[str, Any] | None) -> str:
+    if not feeder:
+        return "待定"
+    p1, p2 = feeder.get("player1"), feeder.get("player2")
+    if p1 and p2:
+        return f"{_short_zh_name(p1)} / {_short_zh_name(p2)} 胜者"
+    return f"{feeder.get('slot') or '待定'} 胜者"
+
+
+def _empty_raw_match() -> dict[str, Any]:
+    return {
+        "player1": None, "player2": None,
+        "placeholder1": True, "placeholder2": True,
+        "score1": None, "score2": None, "status": "pending",
+        "winnerPid": None, "scheduledUtc": None, "inProgress": False,
+    }
+
+
+def _build_bracket_rounds(doc: dict[str, Any] | None, idx: PlayerIndex) -> list[dict[str, Any]]:
+    """Build a propagation-validated single-elimination bracket from a parsed event page.
+
+    snooker.org prefills future-round cells with seed placeholders
+    (``K Wilson / R O'Sullivan``) before the feeder matches are played.  A later-round
+    side is only confirmed when its feeder match is finished (status completed/finished)
+    with a known winner, or when the source explicitly lists a single real player (not a
+    placeholder pair).  Otherwise the side is ``None`` + ``*Label`` (``X / Y 胜者`` or
+    ``R1-1 胜者``) and the match is flagged ``tbd: true``.
+    """
+    if not doc:
+        return []
+    raw_rounds: list[dict[str, Any]] = []
+    for rnd in doc.get("main", []):
+        raw_rounds.append({
+            "name": rnd.get("name") or "",
+            "bestOf": rnd.get("bestOf"),
+            "winnerPrize": rnd.get("winnerPrize"),
+            "runnerUpPrize": rnd.get("runnerUpPrize"),
+            "raw_matches": [m for m in (rnd.get("matches") or []) if isinstance(m, dict)],
+        })
+    raw_rounds.sort(key=lambda r: ROUND_ORDER.get(r["name"], 9))
+    by_name = {r["name"]: r for r in raw_rounds}
+    # Masters-style 16-player chain: if a later round section is missing/empty, synthesise
+    # the right number of TBD slots so the UI always has 4 QF / 2 SF / 1 Final cards.
+    if "Round 1" in by_name and len(by_name["Round 1"]["raw_matches"]) == 8:
+        chain = ["Round 1", "Quarterfinals", "Semifinals", "Final"]
+        for prev_name, cur_name in zip(chain, chain[1:]):
+            prev = by_name.get(prev_name)
+            if not prev or not prev["raw_matches"]:
+                continue
+            cur = by_name.get(cur_name)
+            if cur is None:
+                cur = {"name": cur_name, "bestOf": None, "winnerPrize": None, "runnerUpPrize": None, "raw_matches": []}
+                raw_rounds.append(cur)
+                by_name[cur_name] = cur
+            if not cur["raw_matches"]:
+                count = max(1, (len(prev["raw_matches"]) + 1) // 2)
+                cur["raw_matches"] = [_empty_raw_match() for _ in range(count)]
+        raw_rounds.sort(key=lambda r: ROUND_ORDER.get(r["name"], 9))
+
+    resolved_rounds: list[dict[str, Any]] = []
+    for rnd in raw_rounds:
+        name = rnd["name"]
+        raw_matches = rnd["raw_matches"]
+        prev = resolved_rounds[-1] if resolved_rounds and ROUND_ORDER.get(resolved_rounds[-1]["name"], 9) < ROUND_ORDER.get(name, 9) else None
+        prev_matches = prev["matches"] if prev else []
+        paired = bool(prev_matches) and len(prev_matches) > 0 and len(prev_matches) == 2 * len(raw_matches)
+        matches_out: list[dict[str, Any]] = []
+        for i, raw in enumerate(raw_matches):
+            slot = _slot_id(name, i)
+            half = None if name == "Final" else ("upper" if i < (len(raw_matches) + 1) // 2 else "lower")
+            feeders = [prev_matches[2 * i], prev_matches[2 * i + 1]] if paired else [None, None]
+            feeds_slots = [f["slot"] for f in feeders if f and f.get("slot")]
+            resolved_sides: list[dict[str, Any] | None] = []
+            labels: list[str | None] = []
+            for side_idx in (1, 2):
+                raw_pl = raw.get(f"player{side_idx}")
+                raw_placeholder = bool(raw.get(f"placeholder{side_idx}")) or not isinstance(raw_pl, dict)
+                feeder = feeders[side_idx - 1]
+                side_player = None
+                if feeder is not None:
+                    w_side = _winner_side(feeder)
+                    if w_side is not None:
+                        side_player = feeder["player1"] if w_side == 1 else feeder["player2"]
+                if side_player is None and isinstance(raw_pl, dict) and not raw_placeholder:
+                    # source explicitly lists a single real player (not a placeholder pair)
+                    side_player = _side_player(raw_pl, idx)
+                label = None
+                if side_player is None:
+                    label = _feeder_label(feeder) if feeder is not None else "待定"
+                resolved_sides.append(side_player)
+                labels.append(label)
+            p1, p2 = resolved_sides
+            tbd = p1 is None or p2 is None
+            s1 = raw.get("score1")
+            s2 = raw.get("score2")
+            raw_status = raw.get("status") or "pending"
+            winner_id = None
+            in_progress = bool(raw.get("inProgress"))
+            if tbd:
+                status = raw_status if raw_status in ("live", "in_progress") else "pending"
+                s1 = None
+                s2 = None
+                in_progress = status == "live"
+            else:
+                status = raw_status
+                if _match_finished({"status": status}) and p1 and p2:
+                    raw_w = raw.get("winnerPid")
+                    if raw_w is not None and (p1.get("id") == raw_w or p2.get("id") == raw_w):
+                        winner_id = raw_w
+                    elif s1 is not None and s2 is not None and s1 != s2:
+                        winner_id = p1.get("id") if s1 > s2 else p2.get("id")
+            matches_out.append({
+                "slot": slot,
+                "half": half,
+                "feeds": feeds_slots,
+                "round": name,
+                "roundZh": round_zh_local(name),
+                "player1": p1,
+                "player2": p2,
+                "player1Label": labels[0],
+                "player2Label": labels[1],
+                "tbd": tbd,
+                "score1": s1,
+                "score2": s2,
+                "status": status,
+                "inProgress": in_progress,
+                "winnerId": winner_id,
+                "scheduledUtc": raw.get("scheduledUtc"),
+                "scheduledBeijing": beijing_hm(raw["scheduledUtc"]) if raw.get("scheduledUtc") else None,
+            })
+        resolved_rounds.append({
+            "name": name,
+            "nameZh": round_zh_local(name),
+            "bestOf": rnd.get("bestOf"),
+            "matches": matches_out,
+            "_winnerPrize": rnd.get("winnerPrize"),
+            "_runnerUpPrize": rnd.get("runnerUpPrize"),
+        })
+    return resolved_rounds
+
+
+def _final_result_from_rounds(rounds: list[dict[str, Any]], doc: dict[str, Any] | None) -> dict[str, Any] | None:
+    final_round = next((r for r in rounds if r["name"] == "Final"), None)
+    if not final_round or not final_round["matches"]:
+        return None
+    m = final_round["matches"][0]
     out: dict[str, Any] = {
         "status": m["status"],
         "winner": None,
         "runnerUp": None,
         "score": None,
-        "winnerPrize": rnd.get("winnerPrize"),
-        "runnerUpPrize": rnd.get("runnerUpPrize"),
+        "winnerPrize": final_round.get("_winnerPrize"),
+        "runnerUpPrize": final_round.get("_runnerUpPrize"),
     }
     if m["score1"] is not None and m["score2"] is not None:
         out["score"] = f"{m['score1']}-{m['score2']}"
-    if m["status"] == "completed" and m["winnerId"] is not None:
+    if _match_finished(m) and m["winnerId"] is not None:
         p1, p2 = m["player1"], m["player2"]
         if p1 and p2:
-            win, lose = (p1, p2) if p1["id"] == m["winnerId"] else (p2, p1)
+            win, lose = (p1, p2) if p1.get("id") == m["winnerId"] else (p2, p1)
             out["winner"] = {"id": win["id"], "nameEn": win["nameEn"], "nameZh": win["nameZh"], "flag": win["flag"]}
             out["runnerUp"] = {"id": lose["id"], "nameEn": lose["nameEn"], "nameZh": lose["nameZh"], "flag": lose["flag"]}
     return out
+
+
+def _final_result(doc: dict[str, Any] | None, idx: PlayerIndex) -> dict[str, Any] | None:
+    return _final_result_from_rounds(_build_bracket_rounds(doc, idx), doc)
 
 
 def _event_status(ev: dict[str, Any], final: dict[str, Any] | None, today: str) -> str:
@@ -191,15 +354,11 @@ def _build_masters(event_cfg: dict[str, Any], ev_cal: dict[str, Any] | None, doc
     }
     if not doc:
         return out
-    rounds = []
-    for rnd in doc.get("main", []):
-        matches = [_match_dict(m, rnd["name"], idx) for m in rnd.get("matches", [])]
-        if matches or rnd.get("name") in ("Final", "Semifinals", "Quarterfinals"):
-            rounds.append({
-                "name": rnd["name"], "nameZh": round_zh_local(rnd["name"]),
-                "bestOf": rnd.get("bestOf"), "matches": matches,
-            })
-    rounds.sort(key=lambda r: ROUND_ORDER.get(r["name"], 9))
+    rounds_full = _build_bracket_rounds(doc, idx)
+    rounds = [
+        {"name": r["name"], "nameZh": r["nameZh"], "bestOf": r["bestOf"], "matches": r["matches"]}
+        for r in rounds_full
+    ]
     out["rounds"] = rounds
     r1 = next((r for r in rounds if r["name"] == "Round 1"), None)
     field_ids: list[int] = []
@@ -209,10 +368,10 @@ def _build_masters(event_cfg: dict[str, Any], ev_cal: dict[str, Any] | None, doc
                 if side and side.get("id") is not None and side["id"] not in field_ids:
                     field_ids.append(side["id"])
     out["fieldIds"] = field_ids
-    final = _final_result(doc, idx)
+    final = _final_result_from_rounds(rounds_full, doc)
     if final:
         out["winnerPrize"] = final.get("winnerPrize")
-        if final.get("status") == "completed" and final.get("winner"):
+        if final.get("status") in ("completed", "finished") and final.get("winner"):
             out["status"] = "completed"
             out["winner"] = final["winner"]
             out["runnerUp"] = final["runnerUp"]

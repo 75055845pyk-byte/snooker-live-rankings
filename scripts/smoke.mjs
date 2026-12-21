@@ -469,11 +469,16 @@ try {
     const byT = (t) => document.querySelector(`[data-testid="${t}"]`)
     const cards = ['uk', 'masters', 'world'].map((k) => byT(`triple-card-${k}`)?.innerText || '')
     const bracket = byT('masters-bracket')
-    const rounds = bracket
-      ? [...bracket.querySelectorAll('[data-testid^="bracket-round-"]')].map((r) => ({
-          id: r.dataset.testid,
-          matches: r.querySelectorAll('[data-match-status]').length,
-          text: r.innerText,
+    const bracketCards = bracket
+      ? [...bracket.querySelectorAll('[data-slot]')].map((el) => ({
+          slot: el.dataset.slot,
+          tbd: el.dataset.tbd,
+          status: el.dataset.matchStatus,
+          text: el.innerText,
+          flags: el.querySelectorAll('[style*="background-image"]').length,
+          confirmedRows: el.querySelectorAll('[data-player-row][data-confirmed="true"]').length,
+          tbdRows: el.querySelectorAll('[data-player-row][data-confirmed="false"]').length,
+          winnerIcons: el.querySelectorAll('[aria-label="胜者"]').length,
         }))
       : []
     const gs = [...document.querySelectorAll('[data-testid^="gs-player-"]')].map((el) => ({ id: el.dataset.testid, status: el.dataset.status, text: el.innerText }))
@@ -481,9 +486,15 @@ try {
       disclaimer: byT('inv-disclaimer')?.innerText || '',
       errorCount: document.querySelectorAll('[data-testid="inv-error"]').length,
       cards,
+      bracketCards,
       bracketScrollW: bracket?.scrollWidth || 0,
       bracketClientW: bracket?.clientWidth || 0,
-      rounds,
+      joinCount: document.querySelectorAll('[data-testid="bracket-join"]').length,
+      roundHead: byT('bracket-round-head')?.innerText || '',
+      halves: {
+        upper: byT('bracket-half-upper')?.innerText || '',
+        lower: byT('bracket-half-lower')?.innerText || '',
+      },
       gs,
       gsHist: byT('grand-slam-history')?.innerText || '',
       cl: byT('cl-stages')?.innerText || '',
@@ -509,18 +520,43 @@ try {
     JSON.stringify(invInfo.cards.map((c) => norm(c).slice(0, 70))),
   )
   const masterFieldCount = mastersEv?.fieldIds?.length ?? 16
+  const r1Cards = invInfo.bracketCards.filter((c) => c.slot.startsWith('R1-'))
+  const qfCards = invInfo.bracketCards.filter((c) => c.slot.startsWith('QF'))
+  const sfCards = invInfo.bracketCards.filter((c) => c.slot.startsWith('SF'))
+  const fCards = invInfo.bracketCards.filter((c) => c.slot === 'F1')
   check(
-    `Masters bracket: 4 rounds, Round 1 has ${masterFieldCount / 2} matches (${mastersEv?.rounds?.[0]?.matches?.length}), QF 4, SF/Final placeholders`,
-    invInfo.rounds.length === 4 &&
-      invInfo.rounds[0].matches === (mastersEv?.rounds?.[0]?.matches?.length ?? 8) &&
-      invInfo.rounds[1].matches === (mastersEv?.rounds?.[1]?.matches?.length ?? 4) &&
-      invInfo.rounds[2].matches === (mastersEv?.rounds?.[2]?.matches?.length ?? 0) &&
-      invInfo.rounds[3].matches === 0 &&
-      invInfo.rounds[0].text.includes('凯伦·威尔逊') && invInfo.rounds[0].text.includes('罗尼·奥沙利文'),
-    JSON.stringify(invInfo.rounds.map((r) => [r.id, r.matches])),
+    `Masters bracket tree: 8 R1 + 4 QF + 2 SF + 1 Final cards, R1 has ${masterFieldCount} seeded players, 7 connectors`,
+    invInfo.bracketCards.length === 15 && r1Cards.length === 8 && qfCards.length === 4 && sfCards.length === 2 && fCards.length === 1 &&
+      invInfo.joinCount === 7 && invInfo.roundHead.includes('16 强') && invInfo.roundHead.includes('决赛') &&
+      r1Cards.every((c) => c.tbd === 'false' && c.confirmedRows === 2 && c.flags >= 2 && c.status === 'pending' && c.text.includes('未开赛')) &&
+      r1Cards[0].text.includes('凯伦·威尔逊') && r1Cards[0].text.includes('罗尼·奥沙利文'),
+    JSON.stringify({ total: invInfo.bracketCards.length, r1: r1Cards.length, qf: qfCards.length, sf: sfCards.length, f: fCards.length, joins: invInfo.joinCount }),
   )
-  // desktop fits all 4 bracket columns (vertical flow, no page overflow); mobile exercises the internal scroll
-  check('Masters bracket fits or scrolls inside its card (no page overflow on desktop)', invInfo.rounds.length === 4 && !invInfo.overflow, JSON.stringify({ sw: invInfo.bracketScrollW, cw: invInfo.bracketClientW, overflow: invInfo.overflow }))
+  check(
+    'unstarted Masters QF cards show TBD labels only — no flags, no promoted seeds or winner state',
+    qfCards.every((c) => c.tbd === 'true' && c.status === 'pending' && c.flags === 0 && c.winnerIcons === 0 && c.confirmedRows === 0 && c.tbdRows === 2 &&
+      c.text.includes('胜者') && c.text.includes('待定') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
+      qfCards[0].text.includes('威尔逊 / 奥沙利文 胜者') && qfCards[0].text.includes('墨菲 / 艾伦 胜者') &&
+      qfCards[1].text.includes('罗伯逊 / 韦克林 胜者') && qfCards[2].text.includes('赵心童 / 肖国栋 胜者') && qfCards[3].text.includes('吴宜泽 / 卡特 胜者'),
+    JSON.stringify(qfCards.map((c) => [c.slot, c.tbd, c.flags, c.winnerIcons, c.confirmedRows, c.tbdRows, norm(c.text).slice(0, 90)])),
+  )
+  check(
+    'Masters SF (2 cards) & Final (1 card) are structured TBD cards with Beijing time and 11/19-frame formats',
+    sfCards.every((c) => c.tbd === 'true' && c.flags === 0 && c.tbdRows === 2 && c.text.includes('待定') && c.text.includes('胜者') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
+      sfCards[0].text.includes('QF1 胜者') && sfCards[0].text.includes('QF2 胜者') && sfCards[1].text.includes('QF3 胜者') && sfCards[1].text.includes('QF4 胜者') &&
+      fCards[0].tbd === 'true' && fCards[0].flags === 0 && fCards[0].tbdRows === 2 && fCards[0].text.includes('SF1 胜者') && fCards[0].text.includes('SF2 胜者') &&
+      fCards[0].text.includes('19 局 10 胜') && fCards[0].text.includes('北京时间'),
+    JSON.stringify([...sfCards, ...fCards].map((c) => [c.slot, c.tbd, c.flags, norm(c.text).slice(0, 80)])),
+  )
+  check(
+    'Masters bracket renders 上半区 / 下半区 separators (upper has Wilson/O\'Sullivan half, lower has Wu Yize half)',
+    invInfo.halves.upper.includes('上半区') && invInfo.halves.lower.includes('下半区') &&
+      invInfo.halves.upper.includes('凯伦·威尔逊') && invInfo.halves.upper.includes('赵心童') === false &&
+      invInfo.halves.lower.includes('吴宜泽') && invInfo.halves.lower.includes('常冰玉'),
+    JSON.stringify({ u: norm(invInfo.halves.upper).slice(0, 70), l: norm(invInfo.halves.lower).slice(0, 70) }),
+  )
+  // desktop fits all 4 bracket columns (tree layout, no page overflow); mobile exercises the internal scroll
+  check('Masters bracket fits or scrolls inside its card (no page overflow on desktop)', invInfo.bracketCards.length === 15 && !invInfo.overflow, JSON.stringify({ sw: invInfo.bracketScrollW, cw: invInfo.bracketClientW, overflow: invInfo.overflow }))
   const gsById = new Map(invInfo.gs.map((g) => [g.id, g]))
   const gsRonnie = gsById.get('gs-player-5')
   const gsKyren = gsById.get('gs-player-39')
@@ -714,7 +750,10 @@ try {
       bracketClientW: bracket?.clientWidth || 0,
       disclaimer: byT('inv-disclaimer')?.innerText || '',
       gsCount: document.querySelectorAll('[data-testid^="gs-player-"]').length,
-      bracketR1: (byT('bracket-round-Round 1')?.innerText || '').slice(0, 120),
+      bracketR1: (byT('bracket-match-R1-1')?.innerText || '').slice(0, 140),
+      qfTbdClean: [...document.querySelectorAll('[data-slot^="QF"]')].filter((el) => el.dataset.tbd === 'true' && el.querySelectorAll('[style*="background-image"]').length === 0 && el.innerText.includes('胜者')).length,
+      sfCount: document.querySelectorAll('[data-slot^="SF"]').length,
+      finalCount: document.querySelectorAll('[data-slot="F1"]').length,
     }
   })
   check(
@@ -724,9 +763,10 @@ try {
     JSON.stringify({ title: mInv.title, active: mInv.activeBottom, count: mInv.bottomCount, gs: mInv.gsCount }),
   )
   check(
-    'mobile invitational has no page overflow; Masters bracket scrolls inside its card',
-    !mInv.overflow && mInv.bracketScrollW > mInv.bracketClientW && mInv.bracketR1.includes('凯伦·威尔逊'),
-    JSON.stringify({ overflow: mInv.overflow, sw: mInv.bracketScrollW, cw: mInv.bracketClientW }),
+    'mobile invitational has no page overflow; Masters bracket scrolls inside its card (QF all TBD, 2 SF + 1 Final)',
+    !mInv.overflow && mInv.bracketScrollW > mInv.bracketClientW && mInv.bracketR1.includes('凯伦·威尔逊') &&
+      mInv.qfTbdClean === 4 && mInv.sfCount === 2 && mInv.finalCount === 1,
+    JSON.stringify({ overflow: mInv.overflow, sw: mInv.bracketScrollW, cw: mInv.bracketClientW, qf: mInv.qfTbdClean, sf: mInv.sfCount, f: mInv.finalCount }),
   )
 
   // mobile inputs use >= 16px to avoid iOS focus zoom

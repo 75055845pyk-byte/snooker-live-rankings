@@ -428,13 +428,42 @@ def test_invitationals_snapshot(docs):
     assert m["prizePool"] == 1015000 and m["prizeWinner"] == 350000
     assert "11 局 6 胜" in m["formatZh"] and "19 局 10 胜" in m["formatZh"]
     rounds = {r["name"]: r for r in m["rounds"]}
+    assert [r["name"] for r in m["rounds"]] == ["Round 1", "Quarterfinals", "Semifinals", "Final"]
     assert len(rounds["Round 1"]["matches"]) == 8 and rounds["Round 1"]["bestOf"] == 11
-    assert len(rounds["Quarterfinals"]["matches"]) == 4
-    assert rounds["Final"]["bestOf"] == 19
+    assert len(rounds["Quarterfinals"]["matches"]) == 4 and rounds["Quarterfinals"]["bestOf"] == 11
+    assert len(rounds["Semifinals"]["matches"]) == 2 and rounds["Semifinals"]["bestOf"] == 11
+    assert len(rounds["Final"]["matches"]) == 1 and rounds["Final"]["bestOf"] == 19
     assert len(m["fieldIds"]) == 16
     first = rounds["Round 1"]["matches"][0]
     assert first["player1"]["nameEn"] == "Kyren Wilson" and first["player1"]["nameZh"] == "凯伦·威尔逊"
     assert first["player2"]["nameEn"] == "Ronnie O'Sullivan" and first["scheduledBeijing"]
+    assert first["tbd"] is False and first["status"] == "pending"
+    # 未开赛的 1/4 决赛：源站预填的种子占位名（A / B）不得被当成已晋级选手
+    qf = rounds["Quarterfinals"]["matches"]
+    assert [x["slot"] for x in qf] == ["QF1", "QF2", "QF3", "QF4"]
+    for x in qf:
+        assert x["tbd"] is True and x["status"] == "pending"
+        assert x["player1"] is None and x["player2"] is None
+        assert x["winnerId"] is None and x["score1"] is None and x["score2"] is None
+        assert x["player1Label"].endswith("胜者") and x["player2Label"].endswith("胜者")
+    assert [(x["player1Label"], x["player2Label"], x["feeds"], x["half"], x["scheduledBeijing"]) for x in qf] == [
+        ("威尔逊 / 奥沙利文 胜者", "墨菲 / 艾伦 胜者", ["R1-1", "R1-2"], "upper", "2027-01-16 03:00"),
+        ("罗伯逊 / 韦克林 胜者", "特鲁姆普 / 威廉姆斯 胜者", ["R1-3", "R1-4"], "upper", "2027-01-15 21:00"),
+        ("赵心童 / 肖国栋 胜者", "塞尔比 / 霍金斯 胜者", ["R1-5", "R1-6"], "lower", "2027-01-14 21:00"),
+        ("希金斯 / 常冰玉 胜者", "吴宜泽 / 卡特 胜者", ["R1-7", "R1-8"], "lower", "2027-01-15 03:00"),
+    ]
+    # 半决赛 2 场 + 决赛 1 场均为结构化待定卡片（来源 To be decided，槽位与时间已绑定）
+    sf = rounds["Semifinals"]["matches"]
+    assert [(x["slot"], x["player1Label"], x["player2Label"], x["feeds"], x["half"], x["scheduledBeijing"]) for x in sf] == [
+        ("SF1", "QF1 胜者", "QF2 胜者", ["QF1", "QF2"], "upper", "2027-01-17 03:00"),
+        ("SF2", "QF3 胜者", "QF4 胜者", ["QF3", "QF4"], "lower", "2027-01-16 21:00"),
+    ]
+    assert all(x["tbd"] is True and x["player1"] is None and x["player2"] is None for x in sf)
+    fin = rounds["Final"]["matches"][0]
+    assert fin["slot"] == "F1" and fin["tbd"] is True and fin["player1"] is None and fin["player2"] is None
+    assert fin["player1Label"] == "SF1 胜者" and fin["player2Label"] == "SF2 胜者"
+    assert fin["feeds"] == ["SF1", "SF2"] and fin["scheduledBeijing"] == "2027-01-17 21:00"
+    assert m["winner"] is None
     assert ev["world"]["start"] == "2027-04-17" and ev["world"]["end"] == "2027-05-03"
     # 大满贯亮灯表：16 人；奥沙利文 23 满贯；凯伦缺英锦、赵心童缺大师均「差 1 冠听牌」
     players = {p["nameEn"]: p for p in tc["players"]}

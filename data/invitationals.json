@@ -4,7 +4,7 @@
   "code": 2026,
   "label": "2026/27"
  },
- "builtAtUtc": "2026-12-21T04:20:02Z",
+ "builtAtUtc": "2026-12-21T05:02:41Z",
  "attribution": "Data source: snooker.org",
  "disclaimerZh": "邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。",
  "errorZh": null,
@@ -68,6 +68,9 @@
       "bestOf": 11,
       "matches": [
        {
+        "slot": "R1-1",
+        "half": "upper",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -86,6 +89,9 @@
          "seed": 11,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -95,6 +101,9 @@
         "scheduledBeijing": "2027-01-14 03:00"
        },
        {
+        "slot": "R1-2",
+        "half": "upper",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -113,6 +122,9 @@
          "seed": 12,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -122,6 +134,9 @@
         "scheduledBeijing": "2027-01-13 21:00"
        },
        {
+        "slot": "R1-3",
+        "half": "upper",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -140,6 +155,9 @@
          "seed": 13,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -149,6 +167,9 @@
         "scheduledBeijing": "2027-01-13 03:00"
        },
        {
+        "slot": "R1-4",
+        "half": "upper",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -167,6 +188,9 @@
          "seed": 9,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -176,6 +200,9 @@
         "scheduledBeijing": "2027-01-11 21:00"
        },
        {
+        "slot": "R1-5",
+        "half": "lower",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -194,6 +221,9 @@
          "seed": 14,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -203,6 +233,9 @@
         "scheduledBeijing": "2027-01-12 03:00"
        },
        {
+        "slot": "R1-6",
+        "half": "lower",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -221,6 +254,9 @@
          "seed": 10,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -230,6 +266,9 @@
         "scheduledBeijing": "2027-01-12 21:00"
        },
        {
+        "slot": "R1-7",
+        "half": "lower",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -248,6 +287,9 @@
          "seed": 15,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -257,6 +299,9 @@
         "scheduledBeijing": "2027-01-11 03:00"
        },
        {
+        "slot": "R1-8",
+        "half": "lower",
+        "feeds": [],
         "round": "Round 1",
         "roundZh": "16 强（首轮）",
         "player1": {
@@ -275,6 +320,9 @@
          "seed": 16,
          "inRankings": true
         },
+        "player1Label": null,
+        "player2Label": null,
+        "tbd": false,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -291,24 +339,19 @@
       "bestOf": 11,
       "matches": [
        {
+        "slot": "QF1",
+        "half": "upper",
+        "feeds": [
+         "R1-1",
+         "R1-2"
+        ],
         "round": "Quarterfinals",
         "roundZh": "1/4 决赛",
-        "player1": {
-         "id": 39,
-         "nameEn": "Kyren Wilson",
-         "nameZh": "凯伦·威尔逊",
-         "flag": "gb-eng",
-         "seed": null,
-         "inRankings": true
-        },
-        "player2": {
-         "id": 97,
-         "nameEn": "Shaun Murphy",
-         "nameZh": "肖恩·墨菲",
-         "flag": "gb-eng",
-         "seed": null,
-         "inRankings": true
-        },
+        "player1": null,
+        "player2": null,
+        "player1Label": "威尔逊 / 奥沙利文 胜者",
+        "player2Label": "墨菲 / 艾伦 胜者",
+        "tbd": true,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -318,24 +361,19 @@
         "scheduledBeijing": "2027-01-16 03:00"
        },
        {
+        "slot": "QF2",
+        "half": "upper",
+        "feeds": [
+         "R1-3",
+         "R1-4"
+        ],
         "round": "Quarterfinals",
         "roundZh": "1/4 决赛",
-        "player1": {
-         "id": 154,
-         "nameEn": "Neil Robertson",
-         "nameZh": "尼尔·罗伯逊",
-         "flag": "au",
-         "seed": null,
-         "inRankings": true
-        },
-        "player2": {
-         "id": 12,
-         "nameEn": "Judd Trump",
-         "nameZh": "贾德·特鲁姆普",
-         "flag": "gb-eng",
-         "seed": null,
-         "inRankings": true
-        },
+        "player1": null,
+        "player2": null,
+        "player1Label": "罗伯逊 / 韦克林 胜者",
+        "player2Label": "特鲁姆普 / 威廉姆斯 胜者",
+        "tbd": true,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -345,24 +383,19 @@
         "scheduledBeijing": "2027-01-15 21:00"
        },
        {
+        "slot": "QF3",
+        "half": "lower",
+        "feeds": [
+         "R1-5",
+         "R1-6"
+        ],
         "round": "Quarterfinals",
         "roundZh": "1/4 决赛",
-        "player1": {
-         "id": 946,
-         "nameEn": "Zhao Xintong",
-         "nameZh": "赵心童",
-         "flag": "cn",
-         "seed": null,
-         "inRankings": true
-        },
-        "player2": {
-         "id": 17,
-         "nameEn": "Mark Selby",
-         "nameZh": "马克·塞尔比",
-         "flag": "gb-eng",
-         "seed": null,
-         "inRankings": true
-        },
+        "player1": null,
+        "player2": null,
+        "player1Label": "赵心童 / 肖国栋 胜者",
+        "player2Label": "塞尔比 / 霍金斯 胜者",
+        "tbd": true,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -372,24 +405,19 @@
         "scheduledBeijing": "2027-01-14 21:00"
        },
        {
+        "slot": "QF4",
+        "half": "lower",
+        "feeds": [
+         "R1-7",
+         "R1-8"
+        ],
         "round": "Quarterfinals",
         "roundZh": "1/4 决赛",
-        "player1": {
-         "id": 237,
-         "nameEn": "John Higgins",
-         "nameZh": "约翰·希金斯",
-         "flag": "gb-sct",
-         "seed": null,
-         "inRankings": true
-        },
-        "player2": {
-         "id": 2469,
-         "nameEn": "Wu Yize",
-         "nameZh": "吴宜泽",
-         "flag": "cn",
-         "seed": null,
-         "inRankings": true
-        },
+        "player1": null,
+        "player2": null,
+        "player1Label": "希金斯 / 常冰玉 胜者",
+        "player2Label": "吴宜泽 / 卡特 胜者",
+        "tbd": true,
         "score1": null,
         "score2": null,
         "status": "pending",
@@ -404,13 +432,81 @@
       "name": "Semifinals",
       "nameZh": "半决赛",
       "bestOf": 11,
-      "matches": []
+      "matches": [
+       {
+        "slot": "SF1",
+        "half": "upper",
+        "feeds": [
+         "QF1",
+         "QF2"
+        ],
+        "round": "Semifinals",
+        "roundZh": "半决赛",
+        "player1": null,
+        "player2": null,
+        "player1Label": "QF1 胜者",
+        "player2Label": "QF2 胜者",
+        "tbd": true,
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-16T19:00:00Z",
+        "scheduledBeijing": "2027-01-17 03:00"
+       },
+       {
+        "slot": "SF2",
+        "half": "lower",
+        "feeds": [
+         "QF3",
+         "QF4"
+        ],
+        "round": "Semifinals",
+        "roundZh": "半决赛",
+        "player1": null,
+        "player2": null,
+        "player1Label": "QF3 胜者",
+        "player2Label": "QF4 胜者",
+        "tbd": true,
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-16T13:00:00Z",
+        "scheduledBeijing": "2027-01-16 21:00"
+       }
+      ]
      },
      {
       "name": "Final",
       "nameZh": "决赛",
       "bestOf": 19,
-      "matches": []
+      "matches": [
+       {
+        "slot": "F1",
+        "half": null,
+        "feeds": [
+         "SF1",
+         "SF2"
+        ],
+        "round": "Final",
+        "roundZh": "决赛",
+        "player1": null,
+        "player2": null,
+        "player1Label": "SF1 胜者",
+        "player2Label": "SF2 胜者",
+        "tbd": true,
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-17T13:00:00Z",
+        "scheduledBeijing": "2027-01-17 21:00"
+       }
+      ]
      }
     ],
     "fieldIds": [
@@ -1086,7 +1182,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2794",
      "stageZh": "第 1 组",
      "status": "in_progress",
-     "parsed": false,
+     "parsed": true,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1233,7 +1329,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2793",
      "stageZh": "冠军组",
      "status": "upcoming",
-     "parsed": false,
+     "parsed": true,
      "winner": null,
      "runnerUp": null,
      "score": null,

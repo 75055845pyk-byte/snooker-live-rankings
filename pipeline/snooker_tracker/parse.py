@@ -444,13 +444,63 @@ def _parse_roundinfo(th) -> dict[str, Any]:
     return out
 
 
+def _parse_player_cell(td) -> dict[str, Any]:
+    """Parse one ``td.player`` cell.
+
+    snooker.org prefills future-round cells with a slash-separated placeholder pair
+    (e.g. ``K Wilson / R O'Sullivan`` for "winner of R1-1 vs winner of R1-2") or
+    ``To be decided``.  Those are NOT two confirmed players: return
+    ``player=None, placeholder=True`` and keep the raw pair in
+    ``placeholderPlayers`` so callers can build a TBD label instead of advancing
+    seeds into later rounds.
+    """
+    anchors = td.find_all("a", href=re.compile(r"player=(\d+)"))
+    text = clean_text(td.get_text(" ", strip=True))
+    seed_el = td.find("span", class_="seeding")
+    seed = None
+    if seed_el is not None:
+        sm = re.search(r"(\d+)", seed_el.get_text(strip=True))
+        seed = int(sm.group(1)) if sm else None
+    if len(anchors) == 1 and "/" not in text:
+        a = anchors[0]
+        m = re.search(r"player=(\d+)", a["href"])
+        return {
+            "player": {
+                "pid": int(m.group(1)),
+                "name": clean_text(a.get_text(" ", strip=True)),
+                "seed": seed,
+                "countryClass": (_classes(a) or [None])[0],
+            },
+            "placeholder": False,
+            "placeholderPlayers": None,
+            "placeholderText": None,
+        }
+    placeholder_players = None
+    if len(anchors) >= 2:
+        placeholder_players = []
+        for a in anchors:
+            m = re.search(r"player=(\d+)", a["href"])
+            placeholder_players.append({
+                "pid": int(m.group(1)),
+                "name": clean_text(a.get_text(" ", strip=True)),
+                "fullName": a.get("title") or None,
+                "countryClass": (_classes(a) or [None])[0],
+            })
+    return {
+        "player": None,
+        "placeholder": True,
+        "placeholderPlayers": placeholder_players,
+        "placeholderText": text or None,
+    }
+
+
 def _parse_event_match(tr) -> dict[str, Any] | None:
     tds = tr.find_all("td", recursive=False)
     if not tds:
         return None
     tr_cls = _classes(tr)
     unfinished_row = "unfinished" in tr_cls  # snooker.org marks in-progress matches on the <tr>
-    players = []
+    player_cells = []
     scores = []
     delim = ""
     scheduled = None
@@ -459,20 +509,7 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
         if "h2h" in cls or "number" in cls:
             continue
         if "player" in cls:
-            a = td.find("a", href=re.compile(r"player=(\d+)"))
-            if a is not None:
-                m = re.search(r"player=(\d+)", a["href"])
-                seed_el = td.find("span", class_="seeding")
-                seed = None
-                if seed_el is not None:
-                    sm = re.search(r"(\d+)", seed_el.get_text(strip=True))
-                    seed = int(sm.group(1)) if sm else None
-                players.append({
-                    "pid": int(m.group(1)),
-                    "name": clean_text(a.get_text(" ", strip=True)),
-                    "seed": seed,
-                    "countryClass": (_classes(a) or [None])[0],
-                })
+            player_cells.append(td)
         elif "first-score" in cls or "last-score" in cls:
             scores.append(clean_text(td.get_text(" ", strip=True)))
         elif "score-delim" in cls:
@@ -484,8 +521,15 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
                 mm = re.match(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})Z", raw)
                 if mm:
                     scheduled = f"{mm.group(1)}T{mm.group(2)}Z"
-    if len(players) != 2:
+    if not player_cells:
         return None
+    side1 = _parse_player_cell(player_cells[0]) if len(player_cells) > 0 else {
+        "player": None, "placeholder": True, "placeholderPlayers": None, "placeholderText": None,
+    }
+    side2 = _parse_player_cell(player_cells[1]) if len(player_cells) > 1 else {
+        "player": None, "placeholder": True, "placeholderPlayers": None, "placeholderText": None,
+    }
+    p1, p2 = side1["player"], side2["player"]
     s1 = int(scores[0]) if len(scores) > 0 and scores[0].isdigit() else None
     s2 = int(scores[1]) if len(scores) > 1 and scores[1].isdigit() else None
     if unfinished_row and delim != "v":
@@ -494,7 +538,9 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
         winner = None
     elif s1 is not None and s2 is not None and delim != "v":
         status = "completed"
-        winner = players[0]["pid"] if s1 > s2 else players[1]["pid"] if s2 > s1 else None
+        winner = None
+        if p1 is not None and p2 is not None and s1 != s2:
+            winner = p1["pid"] if s1 > s2 else p2["pid"]
     elif delim == "v":
         status = "pending"
         winner = None
@@ -502,7 +548,12 @@ def _parse_event_match(tr) -> dict[str, Any] | None:
         status = "unknown"
         winner = None
     return {
-        "player1": players[0], "player2": players[1],
+        "player1": p1, "player2": p2,
+        "placeholder1": bool(side1["placeholder"]), "placeholder2": bool(side2["placeholder"]),
+        "placeholderPlayers1": side1.get("placeholderPlayers"),
+        "placeholderPlayers2": side2.get("placeholderPlayers"),
+        "placeholderText1": side1.get("placeholderText"),
+        "placeholderText2": side2.get("placeholderText"),
         "score1": s1, "score2": s2, "status": status, "winnerPid": winner,
         "scheduledUtc": scheduled, "delim": delim, "inProgress": unfinished_row,
     }
@@ -541,11 +592,19 @@ def parse_event(html: str | bytes) -> dict[str, Any]:
 
 
 def pending_matches(event_doc: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return undecided main-draw matches (scheduled 'pending' or under way 'live') with both players known."""
+    """Return undecided main-draw matches (scheduled 'pending' or under way 'live') with both players known.
+
+    Future-round placeholder rows (``K Wilson / R O'Sullivan`` or ``To be decided``)
+    have ``player1``/``player2`` = None and are excluded until both feeders finish.
+    """
     out = []
     for rnd in event_doc.get("main", []):
         for m in rnd["matches"]:
-            if m["status"] in ("pending", "live"):
+            if (
+                m["status"] in ("pending", "live")
+                and m.get("player1") and m.get("player2")
+                and not m.get("placeholder1") and not m.get("placeholder2")
+            ):
                 out.append({**m, "round": rnd["name"], "bestOf": rnd.get("bestOf"),
                             "winnerPrize": rnd.get("winnerPrize"), "runnerUpPrize": rnd.get("runnerUpPrize")})
     return out

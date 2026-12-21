@@ -703,6 +703,102 @@ def event_html(event_id: int = EV_SO, generated: str = GEN, live_scores: tuple[i
     return body
 
 
+def masters_bracket_html(r1_finished: int = 0, generated: str = GEN) -> str:
+    """Synthetic Masters-style 16-player draw with snooker.org's placeholder HTML.
+
+    - Round 1 lists 16 real seeds (pending unless ``r1_finished`` marks the first N as
+      completed 6-3, winner = player1).
+    - Quarterfinals are prefilled by the source as ``A / B`` placeholder pairs (the two
+      potential Round 1 opponents); Semifinals/Final are ``To be decided``.
+    Used to prove the parser/resolver never advances an undecided seed into a later round.
+    """
+    names = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+             "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen"]
+    players = [(201 + i, f"Seed {names[i]}") for i in range(16)]
+
+    def a(pid: int, name: str) -> str:
+        return f'<a href="/res/index.asp?player={pid}" class="eng" title="{name}">{name}</a>'
+
+    def sched(ts: str) -> str:
+        return f'<td class="scheduled editcell" rowspan="1" title=""><span class="scheduled" data-localtime-format="ddd dd MMM HH:mm">{ts}</span></td>'
+
+    def row_round1(i: int) -> str:
+        p1, p2 = players[2 * i], players[2 * i + 1]
+        done = i < r1_finished
+        if done:
+            score = '<td class="score first-score" colspan="1">6</td><td class="score-delim">-</td><td class="last-score">3</td>'
+            tr_cls = "gradeA even oneonone round7"
+        else:
+            score = '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            tr_cls = "gradeA even oneonone round7" + (" firstinround" if i == 0 else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number" title="Match No. {i + 1} in this round">{i + 1}</td>
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player">{a(*p1)} <span class="seeding" title="Event seeding: {2 * i + 1}">[{2 * i + 1}]</span></td>
+{score}
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player">{a(*p2)} <span class="seeding" title="Event seeding: {2 * i + 2}">[{2 * i + 2}]</span></td>
+<td class="player h2h" rowspan="1">&nbsp;</td>
+{sched(f"2027-01-1{0 + i % 4} 13:00:00Z")}</tr>'''
+
+    def row_placeholder(rcode: str, left: tuple[tuple[int, str], tuple[int, str]], right: tuple[tuple[int, str], tuple[int, str]],
+                        ts: str, first: bool) -> str:
+        tr_cls = f'gradeA even oneonone {rcode}' + (" firstinround" if first else "")
+        p1a, p1b = left
+        p2a, p2b = right
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number" title="Match No. in this round"></td>
+<td class="nationality"></td>
+<td class="player ">{a(*p1a)} / {a(*p1b)}</td>
+<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>
+<td class="nationality"></td>
+<td class="player ">{a(*p2a)} / {a(*p2b)}</td>
+<td class="player h2h" rowspan="1">&nbsp;</td>
+{sched(ts)}</tr>'''
+
+    def row_tbd(rcode: str, ts: str, first: bool) -> str:
+        tr_cls = f'gradeA even oneonone {rcode}' + (" firstinround" if first else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number" title="Match No. in this round"></td>
+<td class="nationality"></td>
+<td class="player "><em>To be decided</em></td>
+<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>
+<td class="nationality"></td>
+<td class="player "><em>To be decided</em></td>
+<td class="player h2h" rowspan="1">&nbsp;</td>
+{sched(ts)}</tr>'''
+
+    qf_times = ["2027-01-15 19:00:00Z", "2027-01-15 13:00:00Z", "2027-01-14 13:00:00Z", "2027-01-14 19:00:00Z"]
+    qf_rows = []
+    for i in range(4):
+        r1a, r1b = 2 * i, 2 * i + 1
+        qf_rows.append(row_placeholder("round13", (players[2 * r1a], players[2 * r1a + 1]),
+                                       (players[2 * r1b], players[2 * r1b + 1]), qf_times[i], first=(i == 0)))
+    sf_rows = [row_tbd("round14", "2027-01-16 19:00:00Z", first=True), row_tbd("round14", "2027-01-16 13:00:00Z", first=False)]
+    final_row = row_tbd("round15", "2027-01-17 13:00:00Z", first=True)
+    r1_rows = "\n".join(row_round1(i) for i in range(8))
+    body = f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Masters 2027 - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain"><span class="name">Masters</span> [ - ] [ + ]</h1>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="event">
+<thead><tr><th colspan="11"><a name="r15"></a><span class="round">Final</span><div class="roundinfo">(<span title="Best of  frames">Best of 19</span>)</div></th></tr></thead>
+{final_row}
+<thead><tr><th colspan="11"><a name="r14"></a><span class="round">Semifinals</span><div class="roundinfo">(<span title="Best of  frames">Best of 11</span>)</div></th></tr></thead>
+{sf_rows[0]}
+{sf_rows[1]}
+<thead><tr><th colspan="11"><a name="r13"></a><span class="round">Quarterfinals</span><div class="roundinfo">(<span title="Best of  frames">Best of 11</span>)</div></th></tr></thead>
+{qf_rows[0]}
+{qf_rows[1]}
+{qf_rows[2]}
+{qf_rows[3]}
+<thead><tr><th colspan="11"><a name="r7"></a><span class="round">Round 1</span><div class="roundinfo">(Last 16; <span title="Best of  frames">Best of 11</span>)</div></th></tr></thead>
+{r1_rows}
+</table></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+    return body
+
+
 def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     """Write the complete synthetic fixture set using the offline naming convention."""
     dest.mkdir(parents=True, exist_ok=True)
