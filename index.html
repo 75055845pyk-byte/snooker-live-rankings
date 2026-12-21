@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0d0c" />
+    <meta name="application-name" content="斯诺克排名" />
+    <meta
+      name="description"
+      content="斯诺克实时临时排名、未来逐站待扣积分、赛季末底盘模拟、情景模拟与单赛季榜。数据来源：snooker.org（非商业个人项目）。"
+    />
+    <!-- PWA：manifest 与所有图标均用相对路径，兼容 GitHub Pages 子路径（base: './'） -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <title>斯诺克实时排名 · 待扣积分追踪</title>
+    <script>
+      // apply saved theme before first paint to avoid a flash
+      try {
+        var t = localStorage.getItem('snooker-tracker:theme')
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

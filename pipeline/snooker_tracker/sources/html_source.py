@@ -1,0 +1,97 @@
+"""Primary data source: public snooker.org HTML pages (low-frequency, cached)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from .. import parse
+from ..config import SNOOKER_RES_URL
+from ..fetch import Fetcher, FetchError
+from .base import DataSource, SourceBundle, pick_in_progress_event
+
+
+def res_url(**params) -> str:
+    query = "&".join(f"{k}={v}" for k, v in params.items())
+    return f"{SNOOKER_RES_URL}?{query}"
+
+
+class HtmlSource(DataSource):
+    """Fetches template=35/42/43/31/2 pages plus the in-progress event page."""
+
+    name = "html"
+
+    def __init__(self, today: str | None = None, notes: list[str] | None = None):
+        self.today = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        self.notes = notes or []
+
+    def collect(self, fetcher: Fetcher) -> SourceBundle:
+        docs: list[dict] = []
+        offline = fetcher.offline_dir is not None
+
+        def get(key: str, url: str, offline_name: str | None = None):
+            if offline and offline_name:
+                fetcher.offline_names[key] = offline_name
+            doc = fetcher.get(key, url)
+            docs.append(doc.meta())
+            return doc.read_html()
+
+        # 1) current season is discovered from the provisional page itself
+        html = get("provisional", res_url(template=35), "template35.html")
+        provisional = parse.parse_provisional(html)
+        season = provisional.get("season")
+        if not season:
+            raise FetchError("Could not determine current season from template=35 page")
+
+        official = parse.parse_official(get("official", res_url(template=31, season=season), f"t31_s{season}.html"))
+        end_of_season = parse.parse_rank_list(
+            get("end_of_season", res_url(template=42, season=season), "template42.html"),
+            "provisionalmoneyseedings",
+        )
+        one_year = parse.parse_rank_list(
+            get("one_year", res_url(template=43, season=season), "template43.html"),
+            "provisionalmoneyrankings",
+        )
+        prev2 = parse.parse_rank_list(
+            get("prev2_end_of_season", res_url(template=42, season=season - 2), f"t42_s{season - 2}.html"),
+            "provisionalmoneyseedings",
+        )
+        prev1 = parse.parse_rank_list(
+            get("prev1_one_year", res_url(template=43, season=season - 1), f"t43_s{season - 1}.html"),
+            "provisionalmoneyrankings",
+        )
+        cal_cur = parse.parse_calendar(
+            get("calendar_current", res_url(template=2, season=season), f"calendar_s{season}.html")
+        )
+        cal_next = parse.parse_calendar(
+            get("calendar_next", res_url(template=2, season=season + 1), f"calendar_s{season + 1}.html")
+        )
+
+        # 2) in-progress ranking event (for the What-If view)
+        current_event = None
+        current_event_id = None
+        cur = pick_in_progress_event(cal_cur, self.today)
+        if cur and cur.get("id"):
+            current_event_id = int(cur["id"])
+            try:
+                current_event = parse.parse_event(
+                    get(f"event_{current_event_id}", res_url(event=current_event_id), f"event{current_event_id}.html")
+                )
+            except FetchError as exc:  # the event page is nice-to-have; ranking data must not fail because of it
+                self.notes.append(f"event page {current_event_id} unavailable: {exc}")
+
+        return SourceBundle(
+            mode="html",
+            season=int(season),
+            provisional=provisional,
+            end_of_season=end_of_season,
+            one_year=one_year,
+            prev2_end_of_season=prev2,
+            prev1_one_year=prev1,
+            official=official,
+            calendar_current=cal_cur,
+            calendar_next=cal_next,
+            current_event=current_event,
+            current_event_id=current_event_id,
+            docs=docs,
+            notes=list(self.notes),
+        )

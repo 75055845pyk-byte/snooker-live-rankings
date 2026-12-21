@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "description": "各排名赛各轮次的排名积分（= 奖金）表，用于「情景模拟」手动选择预计成绩。来源：snooker.org 2025/26 同站赛事页各轮 roundinfo（2027 年新版赛事页在开赛前无签表，因此按上届口径整理）；如官方调整奖金结构，请同步更新本文件。",
+    "updated": "2026-12-20",
+    "note": "points 为该轮落败/夺冠对应的排名积分；prizeOnly=true 表示「种子/高排位选手首轮出局只拿奖金不计排名积分（0*）」选项。"
+  },
+  "events": {
+    "scottish-open": {
+      "sourceSeason": "2026/27",
+      "sourceEventId": 2756,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 100000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 45000 },
+        { "key": "sf", "labelZh": "四强", "points": 21000 },
+        { "key": "qf", "labelZh": "八强", "points": 13200 },
+        { "key": "l16", "labelZh": "16 强", "points": 9000 },
+        { "key": "l32", "labelZh": "32 强", "points": 5400 },
+        { "key": "l64", "labelZh": "64 强", "points": 3600 },
+        { "key": "l64_seed", "labelZh": "64 强（种子首轮出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l96", "labelZh": "96 强（资格赛次轮）", "points": 1000 },
+        { "key": "l128", "labelZh": "128 强（资格赛首轮）", "points": 0 }
+      ]
+    },
+    "german-masters": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2346,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 100000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 45000 },
+        { "key": "sf", "labelZh": "四强", "points": 21000 },
+        { "key": "qf", "labelZh": "八强", "points": 13200 },
+        { "key": "l16", "labelZh": "16 强", "points": 9000 },
+        { "key": "l32", "labelZh": "32 强", "points": 5400 },
+        { "key": "l64", "labelZh": "64 强", "points": 3600 },
+        { "key": "l64_seed", "labelZh": "64 强（种子首轮出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l96", "labelZh": "96 强（资格赛次轮）", "points": 1000 },
+        { "key": "l128", "labelZh": "128 强（资格赛首轮）", "points": 0 }
+      ]
+    },
+    "welsh-open": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2205,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 100000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 45000 },
+        { "key": "sf", "labelZh": "四强", "points": 21000 },
+        { "key": "qf", "labelZh": "八强", "points": 13200 },
+        { "key": "l16", "labelZh": "16 强", "points": 9000 },
+        { "key": "l32", "labelZh": "32 强", "points": 5400 },
+        { "key": "l64", "labelZh": "64 强", "points": 3600 },
+        { "key": "l64_seed", "labelZh": "64 强（种子首轮出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l96", "labelZh": "96 强（资格赛次轮）", "points": 1000 },
+        { "key": "l128", "labelZh": "128 强（资格赛首轮）", "points": 0 }
+      ]
+    },
+    "world-grand-prix": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2349,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 180000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 80000 },
+        { "key": "sf", "labelZh": "四强", "points": 35000 },
+        { "key": "qf", "labelZh": "八强", "points": 20000 },
+        { "key": "l16", "labelZh": "16 强", "points": 15000 },
+        { "key": "l32", "labelZh": "32 强（首轮）", "points": 10000 }
+      ]
+    },
+    "players-championship": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2422,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 150000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 70000 },
+        { "key": "sf", "labelZh": "四强", "points": 35000 },
+        { "key": "qf", "labelZh": "八强", "points": 20000 },
+        { "key": "l16", "labelZh": "16 强（首轮）", "points": 15000 }
+      ]
+    },
+    "world-open": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2351,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 175000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 75000 },
+        { "key": "sf", "labelZh": "四强", "points": 33000 },
+        { "key": "qf", "labelZh": "八强", "points": 22000 },
+        { "key": "l16", "labelZh": "16 强", "points": 14000 },
+        { "key": "l32", "labelZh": "32 强", "points": 9000 },
+        { "key": "l64", "labelZh": "64 强", "points": 5000 },
+        { "key": "l128", "labelZh": "128 强（资格赛出局）", "points": 0 }
+      ]
+    },
+    "tour-championship": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2311,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 150000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 60000 },
+        { "key": "sf", "labelZh": "四强", "points": 40000 },
+        { "key": "qf", "labelZh": "八强", "points": 30000 },
+        { "key": "l12", "labelZh": "12 强（首轮）", "points": 20000 }
+      ]
+    },
+    "world-championship": {
+      "sourceSeason": "2025/26",
+      "sourceEventId": 2214,
+      "stages": [
+        { "key": "champion", "labelZh": "夺冠", "points": 500000 },
+        { "key": "runnerUp", "labelZh": "亚军", "points": 200000 },
+        { "key": "sf", "labelZh": "四强", "points": 100000 },
+        { "key": "qf", "labelZh": "八强", "points": 50000 },
+        { "key": "l16", "labelZh": "16 强", "points": 30000 },
+        { "key": "l32", "labelZh": "32 强（正赛首轮）", "points": 20000 },
+        { "key": "l32_seed", "labelZh": "32 强（种子正赛首轮出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l48", "labelZh": "48 强（资格赛决胜轮）", "points": 15000 },
+        { "key": "l80", "labelZh": "80 强（资格赛第三轮）", "points": 10000 },
+        { "key": "l80_seed", "labelZh": "80 强（高排位种子出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l112", "labelZh": "112 强（资格赛第二轮）", "points": 5000 },
+        { "key": "l112_seed", "labelZh": "112 强（高排位种子出局 · 0* 不计分）", "points": 0, "prizeOnly": true },
+        { "key": "l144", "labelZh": "144 强（资格赛首轮）", "points": 0 }
+      ]
+    }
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/rankings.schema.json",
+  "title": "rankings.json",
+  "type": "object",
+  "required": ["schemaVersion", "season", "snapshot", "attribution", "events", "nextSeason", "players", "summary"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "season": {
+      "type": "object",
+      "required": ["code", "label", "labelZh"],
+      "properties": {
+        "code": { "type": "integer", "minimum": 2000 },
+        "label": { "type": "string" },
+        "labelZh": { "type": "string" }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["generatedAtUtc", "generatedAtBeijing", "officialListUpdatedAfter", "prevSnapshot"],
+      "properties": {
+        "generatedAtUtc": { "type": ["string", "null"] },
+        "generatedAtBeijing": { "type": ["string", "null"] },
+        "officialListUpdatedAfter": {
+          "type": ["object", "null"],
+          "properties": {
+            "eventId": { "type": "integer" },
+            "nameEn": { "type": "string" },
+            "nameZh": { "type": "string" }
+          }
+        },
+        "prevSnapshot": { "type": ["object", "null"] }
+      }
+    },
+    "attribution": { "type": "string" },
+    "currentEvent": {
+      "type": ["object", "null"],
+      "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "pendingMatches", "prizeTable", "stillInPlayerIds"],
+      "properties": {
+        "id": { "type": "integer" },
+        "slug": { "type": "string" },
+        "code": { "type": ["string", "null"] },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": "string" },
+        "shortZh": { "type": "string" },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "datesLabel": { "type": "string" },
+        "venue": { "type": "string" },
+        "city": { "type": "string" },
+        "country": { "type": "string" },
+        "countryZh": { "type": "string" },
+        "prizeWinner": { "type": ["integer", "null"] },
+        "statusNote": { "type": "string" },
+        "deductedFrom": { "type": ["object", "null"] },
+        "stillInPlayerIds": { "type": "array", "items": { "type": "integer" } },
+        "round": { "type": ["string", "null"] },
+        "roundZh": { "type": ["string", "null"] },
+        "bestOf": { "type": ["integer", "null"] },
+        "pendingMatches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["round", "roundZh", "player1", "player2", "winnerPrize", "loserPrize", "currentPoints", "winDelta"],
+            "properties": {
+              "round": { "type": "string" },
+              "roundZh": { "type": "string" },
+              "bestOf": { "type": ["integer", "null"] },
+              "inProgress": { "type": "boolean" },
+              "score1": { "type": ["integer", "null"] },
+              "score2": { "type": ["integer", "null"] },
+              "player1": { "$ref": "#/$defs/matchPlayer" },
+              "player2": { "$ref": "#/$defs/matchPlayer" },
+              "scheduledUtc": { "type": ["string", "null"] },
+              "scheduledBeijing": { "type": ["string", "null"] },
+              "winnerPrize": { "type": "integer", "minimum": 0 },
+              "loserPrize": { "type": "integer", "minimum": 0 },
+              "currentPoints": {
+                "type": "object",
+                "required": ["player1", "player2"],
+                "properties": { "player1": { "type": "integer" }, "player2": { "type": "integer" } }
+              },
+              "winDelta": {
+                "type": "object",
+                "required": ["player1", "player2"],
+                "properties": { "player1": { "type": "integer" }, "player2": { "type": "integer" } }
+              }
+            }
+          }
+        },
+        "prizeTable": { "type": "array", "items": { "$ref": "#/$defs/prizeStage" } }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "slug", "nameEn", "nameZh", "shortZh", "start", "end", "datesLabel", "deducts", "lockedPlayers", "lockedTotal", "prizeTable"],
+        "properties": {
+          "id": { "type": "integer" },
+          "slug": { "type": "string" },
+          "code": { "type": ["string", "null"] },
+          "nameEn": { "type": "string" },
+          "nameZh": { "type": "string" },
+          "shortZh": { "type": "string" },
+          "start": { "type": "string" },
+          "end": { "type": "string" },
+          "datesLabel": { "type": "string" },
+          "venue": { "type": "string" },
+          "city": { "type": "string" },
+          "country": { "type": "string" },
+          "countryZh": { "type": "string" },
+          "prizeWinner": { "type": ["integer", "null"] },
+          "status": { "const": "upcoming" },
+          "deducts": { "$ref": "#/$defs/deducts" },
+          "lockedPlayers": { "type": "integer", "minimum": 0 },
+          "lockedTotal": { "type": "integer", "minimum": 0 },
+          "prizeSourceSeason": { "type": ["string", "null"] },
+          "prizeTable": { "type": "array", "items": { "$ref": "#/$defs/prizeStage" } }
+        }
+      }
+    },
+    "nextSeason": {
+      "type": "object",
+      "required": ["season", "note", "events"],
+      "properties": {
+        "season": {
+          "type": "object",
+          "required": ["code", "label"],
+          "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+        },
+        "note": { "type": "string" },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "deducts"],
+            "properties": {
+              "id": { "type": "integer" },
+              "slug": { "type": "string" },
+              "nameEn": { "type": "string" },
+              "nameZh": { "type": "string" },
+              "shortZh": { "type": "string" },
+              "start": { "type": "string" },
+              "end": { "type": "string" },
+              "datesLabel": { "type": "string" },
+              "venue": { "type": "string" },
+              "city": { "type": "string" },
+              "country": { "type": "string" },
+              "countryZh": { "type": "string" },
+              "prizeWinner": { "type": ["integer", "null"] },
+              "deducts": { "$ref": "#/$defs/deducts" },
+              "deductsAvailable": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "players": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id", "nameEn", "nameZh", "hasZh", "pinyin", "initials", "country", "countryZh", "flag",
+          "provisionalRank", "rankChange", "officialRank", "liveTotal", "liveChange", "currentEvent",
+          "defending", "defendingTotal", "locked", "lockedGuaranteed", "nextDefending",
+          "floorRank", "floorTotal", "baseTotal", "baseRank", "floorRankDelta", "pointsReset"
+        ],
+        "properties": {
+          "id": { "type": "integer" },
+          "nameEn": { "type": "string", "minLength": 1 },
+          "nameZh": { "type": ["string", "null"] },
+          "hasZh": { "type": "boolean" },
+          "pinyin": { "type": "string" },
+          "pinyinFull": { "type": "string" },
+          "initials": { "type": "string" },
+          "country": { "type": "string" },
+          "countryZh": { "type": "string" },
+          "flag": { "type": "string", "minLength": 2 },
+          "provisionalRank": { "type": "integer", "minimum": 1 },
+          "rankChange": { "type": "integer" },
+          "officialRank": { "type": "integer", "minimum": 1 },
+          "officialTotal": { "type": ["integer", "null"] },
+          "seeding": { "type": ["integer", "null"] },
+          "liveTotal": { "type": "integer", "minimum": 0 },
+          "liveChange": { "type": "integer" },
+          "currentEvent": {
+            "type": "object",
+            "required": ["points", "kind", "stillIn", "deductedPrev", "netChange"],
+            "properties": {
+              "points": { "type": ["integer", "null"] },
+              "kind": { "type": "string" },
+              "stillIn": { "type": "boolean" },
+              "deductedPrev": { "type": "integer", "minimum": 0 },
+              "netChange": { "type": "integer" }
+            }
+          },
+          "defending": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["points", "kind"],
+              "properties": {
+                "points": { "type": "integer", "minimum": 0 },
+                "kind": { "enum": ["points", "zero", "prize_only", "blank", "carryover", "reset"] },
+                "oldPoints": { "type": "integer" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "defendingTotal": { "type": "integer", "minimum": 0 },
+          "locked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["points", "status"],
+              "properties": {
+                "points": { "type": "integer", "minimum": 0 },
+                "status": { "enum": ["still_in", "earned", "none"] }
+              }
+            }
+          },
+          "lockedGuaranteed": { "type": "integer", "minimum": 0 },
+          "nextDefending": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["points", "kind"],
+              "properties": {
+                "points": { "type": "integer", "minimum": 0 },
+                "kind": { "enum": ["points", "zero", "prize_only", "blank"] }
+              }
+            }
+          },
+          "floorRank": { "type": "integer", "minimum": 1 },
+          "floorTotal": { "type": "integer", "minimum": 0 },
+          "baseTotal": { "type": "integer", "minimum": 0 },
+          "baseRank": { "type": "integer", "minimum": 1 },
+          "floorRankDelta": { "type": "integer" },
+          "oneYearRank": { "type": ["integer", "null"] },
+          "oneYearTotal": { "type": ["integer", "null"] },
+          "pointsReset": { "type": "boolean" },
+          "isNewcomer": { "type": "boolean" },
+          "isCareerHigh": { "type": "boolean" },
+          "tourCardSafe": { "type": "boolean" },
+          "onCutoff": { "type": "boolean" },
+          "highestCareer": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["playerCount", "remainingEventCount", "chinaCount", "unfinishedPlayerIds"],
+      "properties": {
+        "playerCount": { "type": "integer" },
+        "remainingEventCount": { "type": "integer" },
+        "chinaCount": { "type": "integer" },
+        "unfinishedPlayerIds": { "type": "array", "items": { "type": "integer" } },
+        "stillInRound": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "matchPlayer": {
+      "type": "object",
+      "required": ["id", "nameEn"],
+      "properties": {
+        "id": { "type": "integer" },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": ["string", "null"] },
+        "seed": { "type": ["integer", "null"] }
+      }
+    },
+    "prizeStage": {
+      "type": "object",
+      "required": ["key", "labelZh", "points"],
+      "properties": {
+        "key": { "type": "string" },
+        "labelZh": { "type": "string" },
+        "points": { "type": "integer", "minimum": 0 },
+        "prizeOnly": { "type": "boolean" }
+      }
+    },
+    "deducts": {
+      "type": ["object", "null"],
+      "required": ["season", "seasonLabel", "nameZh", "labelZh"],
+      "properties": {
+        "eventId": { "type": ["integer", "null"] },
+        "code": { "type": ["string", "null"] },
+        "season": { "type": "integer" },
+        "seasonLabel": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": "string" },
+        "dateLabelEn": { "type": "string" },
+        "editionYear": { "type": "integer" },
+        "labelZh": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,199 @@
+name: Refresh data & deploy
+
+# 低频刷新（每 6 小时一次）+ 三个触发钩子：
+#   schedule             定时：UTC 每 6 小时的第 23 分（北京时间 08:23 / 14:23 / 20:23 / 02:23）
+#   workflow_dispatch    手动：可选 force_deploy（默认 false）与 notify（默认 true）布尔参数
+#   repository_dispatch  外部 webhook / 脚本触发：event_type = refresh-rankings
+#
+# 流程：抓取 → £0 对账 → JSON Schema 校验（构建脚本内置）→ pytest
+#       → 业务 JSON 去重比较（忽略时间戳与 meta.json）
+#       → 仅当「有实质变化」才提交 data/*.json（force_deploy=true 时无变化也继续）
+#       → 通过 deploy.yml 的 workflow_call 链式部署 GitHub Pages
+#       （默认 GITHUB_TOKEN 的 push 不会触发下游 workflow，所以这里用 reusable workflow 直接串联）
+# 抓取失败 / 对账异常 / 测试失败：data/ 不会被覆盖、不会部署，refresh job 标红；notify job 发告警（若配置了 webhook）。
+# 可选 Secrets（零硬编码）：
+#   NOTIFY_WEBHOOK_URL         通用 webhook（Bark / 飞书 / Slack / 钉钉 / 企业微信可按域名自动适配；不配则静默跳过）
+#   SNOOKER_API_REQUESTED_BY   申请到的官方 API X-Requested-By（不配则使用公开 HTML 页面）
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: "即使业务数据没有实质变化，也重新构建并部署 Pages"
+        required: false
+        type: boolean
+        default: false
+      notify:
+        description: "允许发送 webhook 通知（需已配置 NOTIFY_WEBHOOK_URL Secret）"
+        required: false
+        type: boolean
+        default: true
+  repository_dispatch:
+    types: [refresh-rankings]
+
+# 最小权限：提交 data/（contents: write）+ 部署 Pages（pages: write / id-token: write）
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# 并发：整个 run（含提交与链式调用的 deploy 作业）持有 pages 组，刷新/提交/部署全部串行，避免并发抢写 / 重复部署；
+# 被调用的 deploy.yml 在 workflow_call 场景下会自动改用本次 run 唯一的组名，不会与这里持有的 pages 组互相等待。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      should_deploy: ${{ steps.diff.outputs.should_deploy }}
+      deploy_ref: ${{ steps.ref.outputs.deploy_ref }}
+      notify: ${{ steps.flags.outputs.notify }}
+      summary: ${{ steps.diff.outputs.summary }}
+      snapshot: ${{ steps.diff.outputs.snapshot }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve run flags (force_deploy / notify)
+        id: flags
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_FORCE: ${{ github.event.inputs.force_deploy }}
+          INPUT_NOTIFY: ${{ github.event.inputs.notify }}
+        run: |
+          FORCE="false"
+          NOTIFY="true"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$INPUT_FORCE" = "true" ] && FORCE="true"
+            [ "$INPUT_NOTIFY" = "false" ] && NOTIFY="false"
+          fi
+          echo "force_deploy=$FORCE" >> "$GITHUB_OUTPUT"
+          echo "notify=$NOTIFY" >> "$GITHUB_OUTPUT"
+          echo "event=$EVENT_NAME force_deploy=$FORCE notify=$NOTIFY"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install pipeline dependencies
+        working-directory: pipeline
+        run: uv sync --frozen
+
+      - name: Keep previous data for business-diff comparison
+        run: |
+          rm -rf tmp/prev-data
+          mkdir -p tmp/prev-data
+          cp -f data/*.json tmp/prev-data/ 2>/dev/null || true
+          ls -la tmp/prev-data
+
+      - name: Fetch snooker.org, reconcile at £0 and write data
+        working-directory: pipeline
+        env:
+          SNOOKER_API_REQUESTED_BY: ${{ secrets.SNOOKER_API_REQUESTED_BY }}
+          SNOOKER_REQUEST_INTERVAL: "2.0"
+        # 抓取/解析/完整性失败返回 2，£0 对账差异返回 3：两种失败都不会写入 data/（构建脚本先暂存后原子替换）
+        run: uv run python -m snooker_tracker.build --out ../data --failed-dir ../tmp/failed-build
+
+      - name: Keep staged output for inspection when the build fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-build
+          path: tmp/failed-build
+          if-no-files-found: ignore
+
+      - name: Run pipeline tests (rules, reconciliation, JSON schema)
+        if: success()
+        working-directory: pipeline
+        run: uv run pytest
+
+      - name: Detect substantive data changes (timestamps and meta.json ignored)
+        id: diff
+        if: success()
+        env:
+          FORCE_DEPLOY: ${{ steps.flags.outputs.force_deploy }}
+        run: |
+          python3 scripts/ci/diff_data.py --old tmp/prev-data --new data >> "$GITHUB_OUTPUT"
+          CHANGED="$(grep -E '^changed=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)"
+          SHOULD="false"
+          if [ "$CHANGED" = "true" ] || [ "$FORCE_DEPLOY" = "true" ]; then SHOULD="true"; fi
+          SNAP="$(python3 -c "import json;print(json.load(open('data/meta.json',encoding='utf-8'))['snapshot']['generatedAtUtc'] or '')")"
+          echo "should_deploy=$SHOULD" >> "$GITHUB_OUTPUT"
+          echo "snapshot=$SNAP" >> "$GITHUB_OUTPUT"
+          echo "changed=$CHANGED should_deploy=$SHOULD snapshot=$SNAP"
+
+      - name: Commit & push refreshed data (only on substantive change)
+        id: commit
+        if: success() && steps.diff.outputs.changed == 'true'
+        env:
+          SUMMARY: ${{ steps.diff.outputs.summary }}
+          SNAP: ${{ steps.diff.outputs.snapshot }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json
+          if git diff --cached --quiet; then
+            echo "Nothing staged (unexpected)."
+          else
+            git commit -m "data: refresh snapshot ${SNAP:-update}" -m "${SUMMARY:-substantive ranking data update}"
+            pushed="false"
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then pushed="true"; break; fi
+              echo "push rejected — rebasing on origin/main and retrying ($i/3)..."
+              git pull --rebase --autostash origin main || true
+              sleep 3
+            done
+            if [ "$pushed" != "true" ]; then echo "git push failed after retries" >&2; exit 1; fi
+          fi
+          echo "deploy_ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve deploy ref (no-commit / force-deploy case)
+        id: ref
+        if: success()
+        run: |
+          REF="${{ steps.commit.outputs.deploy_ref }}"
+          if [ -z "$REF" ]; then REF="$(git rev-parse HEAD)"; fi
+          echo "deploy_ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "deploy_ref=$REF"
+
+  deploy:
+    needs: [refresh]
+    if: needs.refresh.result == 'success' && needs.refresh.outputs.should_deploy == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.refresh.outputs.deploy_ref }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  notify:
+    needs: [refresh, deploy]
+    if: always() && needs.refresh.outputs.notify != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (for scripts/ci/notify.py)
+        uses: actions/checkout@v4
+
+      - name: Send webhook notification (silent when NOTIFY_WEBHOOK_URL is not set)
+        continue-on-error: true
+        env:
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          NOTIFY_STATUS: ${{ needs.refresh.result }}
+          NOTIFY_CHANGED: ${{ needs.refresh.outputs.changed }}
+          NOTIFY_DEPLOYED: ${{ needs.refresh.outputs.should_deploy }}
+          NOTIFY_DEPLOY_RESULT: ${{ needs.deploy.result }}
+          NOTIFY_SUMMARY: ${{ needs.refresh.outputs.summary }}
+          NOTIFY_SNAPSHOT: ${{ needs.refresh.outputs.snapshot }}
+          NOTIFY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTIFY_EVENT: ${{ github.event_name }}
+        run: python3 scripts/ci/notify.py

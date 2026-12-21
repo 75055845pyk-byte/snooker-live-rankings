@@ -1,0 +1,410 @@
+{
+ "schemaVersion": 1,
+ "season": {
+  "code": 2026,
+  "label": "2026/27"
+ },
+ "updatedAtUtc": "2026-12-20T15:11:13Z",
+ "updatedAtBeijing": "2026-12-20T23:11:13+08:00",
+ "snapshot": {
+  "generatedAtUtc": "2026-12-20T14:17:00Z",
+  "generatedAtBeijing": "2026-12-20T22:17:00+08:00",
+  "officialListUpdatedAfter": {
+   "eventId": 2574,
+   "nameEn": "Shoot Out",
+   "nameZh": "单局限时赛",
+   "generatedAtUtc": "2026-12-13T01:10:00Z"
+  },
+  "prevSnapshotAtUtc": {
+   "generatedAtUtc": "2026-12-20T10:17:00Z",
+   "generatedAtBeijing": "2026-12-20T18:17:00+08:00"
+  }
+ },
+ "dataSource": {
+  "mode": "html",
+  "buildMode": "live",
+  "name": "snooker.org 公开页面（template=35/42/43/31/2 + 进行中赛事页）",
+  "attribution": "Data source: snooker.org",
+  "nonCommercial": true,
+  "lowFrequency": {
+   "minIntervalSeconds": 2.0
+  },
+  "docs": [
+   {
+    "key": "provisional",
+    "url": "https://www.snooker.org/res/index.asp?template=35",
+    "fetchedAtUtc": "2026-12-20T15:11:16Z",
+    "generatedAtUtc": "2026-12-20T14:17:00Z",
+    "bytes": 166868,
+    "sha256": "f6e3b57ff82f5d7c2ca4539f2f7bbd37ef1b634db837f1cf0daddb2be42d9b66"
+   },
+   {
+    "key": "official",
+    "url": "https://www.snooker.org/res/index.asp?template=31&season=2026",
+    "fetchedAtUtc": "2026-12-20T15:11:19Z",
+    "generatedAtUtc": "2026-12-13T01:10:00Z",
+    "bytes": 162239,
+    "sha256": "675346b907cd196d7c5441fff513586a4a4ce8b08d7eb4b9f41a3b476c506029"
+   },
+   {
+    "key": "end_of_season",
+    "url": "https://www.snooker.org/res/index.asp?template=42&season=2026",
+    "fetchedAtUtc": "2026-12-20T15:11:23Z",
+    "generatedAtUtc": "2026-12-20T14:18:00Z",
+    "bytes": 212221,
+    "sha256": "bf7959935c0b14d801e6efd31546f6b36393cac3072ce65d2874f11611b5d046"
+   },
+   {
+    "key": "one_year",
+    "url": "https://www.snooker.org/res/index.asp?template=43&season=2026",
+    "fetchedAtUtc": "2026-12-20T15:11:26Z",
+    "generatedAtUtc": "2026-12-20T14:18:00Z",
+    "bytes": 290553,
+    "sha256": "5b83fa02b6c7d81479ca50bbadce4f121d893aa57748992558bfb1b312ce6517"
+   },
+   {
+    "key": "prev2_end_of_season",
+    "url": "https://www.snooker.org/res/index.asp?template=42&season=2024",
+    "fetchedAtUtc": "2026-12-20T15:11:30Z",
+    "generatedAtUtc": "2025-05-14T16:49:00Z",
+    "bytes": 198143,
+    "sha256": "28942609c1cb9502a2186bb548015a7dbd7bf67029aeca03369ebd777d7d3674"
+   },
+   {
+    "key": "prev1_one_year",
+    "url": "https://www.snooker.org/res/index.asp?template=43&season=2025",
+    "fetchedAtUtc": "2026-12-20T15:11:33Z",
+    "generatedAtUtc": "2025-12-21T21:17:00Z",
+    "bytes": 291800,
+    "sha256": "13c36fb1bfcb6feb0428ba8ab47c02b0417039f2bda2210a6ff609a66f044c19"
+   },
+   {
+    "key": "calendar_current",
+    "url": "https://www.snooker.org/res/index.asp?template=2&season=2026",
+    "fetchedAtUtc": "2026-12-20T15:11:36Z",
+    "generatedAtUtc": "2026-12-19T23:02:00Z",
+    "bytes": 76012,
+    "sha256": "d48d45a16b146f47374745389291b5e9ca649dd09a8929bb21c7493dccb8818e"
+   },
+   {
+    "key": "calendar_next",
+    "url": "https://www.snooker.org/res/index.asp?template=2&season=2027",
+    "fetchedAtUtc": "2026-12-20T15:11:39Z",
+    "generatedAtUtc": "2026-12-13T20:29:00Z",
+    "bytes": 40990,
+    "sha256": "f4c4da524489632709dbaa574d68d26dedd6ab37d979511853b6fc53e6bc1103"
+   },
+   {
+    "key": "event_2756",
+    "url": "https://www.snooker.org/res/index.asp?event=2756",
+    "fetchedAtUtc": "2026-12-20T15:11:43Z",
+    "generatedAtUtc": "2026-12-20T15:02:00Z",
+    "bytes": 241342,
+    "sha256": "372759513aff47f69a3eab3500b230ca76092bc35fab3d2d6194687cd70f15ac"
+   }
+  ],
+  "notes": [],
+  "requestedByConfigured": false
+ },
+ "apiAdapter": {
+  "configured": false,
+  "headerEnv": "SNOOKER_API_REQUESTED_BY",
+  "reachable": null,
+  "status": "not_configured",
+  "lastError": null,
+  "endpoints": [
+   "?t=5&s=<season>&tr=main",
+   "?t=6&e=<event_id>",
+   "?rt=MoneyRankings&s=<season>"
+  ]
+ },
+ "reconciliation": {
+  "ok": true,
+  "tolerance": 0,
+  "rule": "liveTotal - defendingTotal + lockedGuaranteed == floorTotal (template 42, ±£0)",
+  "groups": {
+   "top20": {
+    "checked": 20,
+    "ok": 20,
+    "mismatchCount": 0,
+    "maxAbsDiff": 0
+   },
+   "top64": {
+    "checked": 64,
+    "ok": 64,
+    "mismatchCount": 0,
+    "maxAbsDiff": 0
+   },
+   "all": {
+    "checked": 128,
+    "ok": 128,
+    "mismatchCount": 0,
+    "maxAbsDiff": 0
+   }
+  },
+  "mismatchCount": 0,
+  "mismatches": [],
+  "pointsResetPlayers": [
+   4,
+   20,
+   21,
+   25,
+   49,
+   67,
+   87,
+   106,
+   128,
+   175,
+   239,
+   593,
+   724,
+   898,
+   1045,
+   1149,
+   1465,
+   1893,
+   2438,
+   2439,
+   2616,
+   2634,
+   2640,
+   2754,
+   2778,
+   3534
+  ],
+  "overridesApplied": [
+   {
+    "playerId": 946,
+    "name": "Zhao Xintong",
+    "eventSlug": "world-championship",
+    "points": 500000,
+    "note": "赵心童 2025 世锦赛冠军奖金 £500,000：当时以业余身份夺冠，未列入 2024/25 赛季末榜（该榜无其条目），但这笔积分计入其两年滚动总分，将在 2027 世锦赛结束后扣除。"
+   }
+  ],
+  "checks": [
+   {
+    "name": "player_sets_match",
+    "ok": true,
+    "detail": "t35=128 t42=128 only35=[] only42=[]"
+   },
+   {
+    "name": "official_player_sets_match",
+    "ok": true,
+    "detail": "t31=128 only35=[] only31=[]"
+   },
+   {
+    "name": "remaining_events_mapped_to_prev_season",
+    "ok": true,
+    "detail": "missing=[]"
+   },
+   {
+    "name": "t35_sorted_by_total",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "t42_sorted_by_total",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "official_total_identity",
+    "ok": true,
+    "detail": "players=[]"
+   },
+   {
+    "name": "official_rank_identity",
+    "ok": true,
+    "detail": "players=[]"
+   },
+   {
+    "name": "live_cutoff_identity",
+    "ok": true,
+    "detail": "count=0 sample=[]"
+   }
+  ]
+ },
+ "stats": {
+  "players": 128,
+  "remainingEvents": 7,
+  "oneYearPlayers": 184,
+  "scheduleRemaining": 16,
+  "invitationalsRemaining": 9,
+  "rankingEventsRemaining": 7,
+  "chinaPlayers": 31
+ },
+ "names": {
+  "zhMapped": 127,
+  "fallbackEnglish": [
+   "Liu Yang",
+   "Joshua Thomond",
+   "Riley Powell",
+   "Chen Ruifu",
+   "Ian Martin",
+   "Dean Young",
+   "Chen Qi'en",
+   "Daniel Womersley",
+   "Farakh Ajaib",
+   "Sanderson Lam",
+   "Simon Blackwell",
+   "Ryan Thomerson",
+   "Zhang Yang",
+   "Wang Yuhang",
+   "Jamie O'Neill",
+   "Haydon Pinhey",
+   "Luke Pinches",
+   "Allan Taylor",
+   "Steven Wardropper",
+   "Jack Borwick",
+   "Patrick Whelan",
+   "Sean Maddocks",
+   "George Pragnell",
+   "Brian Ochoiski",
+   "Edward Jones",
+   "Darragh Gallagher",
+   "Kaylan Patel",
+   "Jack Bradford",
+   "Rory McLeod",
+   "Vladislav Gradinari",
+   "Alex Millington",
+   "Dermot Kelly",
+   "Shaun Liu",
+   "Aaron Busuttil",
+   "Daniel Boyes",
+   "Krzysztof Czapnik",
+   "Mark Lloyd",
+   "Paul Deaville",
+   "Ryan Davies",
+   "Sebastian Milewski",
+   "Wang Xinzhong",
+   "Dong Zihao",
+   "Li Jun",
+   "Joel Connolly",
+   "Su Jinxiong",
+   "Tang Hewen",
+   "Guan Zhen",
+   "Alfie Davies",
+   "Xu Jiarui",
+   "Nattanapong Chaikul",
+   "Zhou Yichen",
+   "Dylan Smith",
+   "Jeff Cundy"
+  ]
+ },
+ "prevColumns": {
+  "scottish-open": {
+   "slug": "scottish-open",
+   "colIndex": 1,
+   "code": "SO",
+   "nameEn": "Scottish Open",
+   "dateLabel": "9-15 Dec 2024",
+   "eventId": 1836
+  },
+  "german-masters": {
+   "slug": "german-masters",
+   "colIndex": 2,
+   "code": "GM",
+   "nameEn": "German Masters",
+   "dateLabel": "27 Jan - 2 Feb 2025",
+   "eventId": 1838
+  },
+  "welsh-open": {
+   "slug": "welsh-open",
+   "colIndex": 3,
+   "code": "WO",
+   "nameEn": "Welsh Open",
+   "dateLabel": "10-16 Feb 2025",
+   "eventId": 1992
+  },
+  "world-open": {
+   "slug": "world-open",
+   "colIndex": 4,
+   "code": "WOO",
+   "nameEn": "World Open",
+   "dateLabel": "23 Feb - 1 Mar 2025",
+   "eventId": 1842
+  },
+  "world-grand-prix": {
+   "slug": "world-grand-prix",
+   "colIndex": 5,
+   "code": "WGP",
+   "nameEn": "World Grand Prix",
+   "dateLabel": "4-9 Mar 2025",
+   "eventId": 2104
+  },
+  "players-championship": {
+   "slug": "players-championship",
+   "colIndex": 6,
+   "code": "PC",
+   "nameEn": "Players Championship",
+   "dateLabel": "17-23 Mar 2025",
+   "eventId": 1848
+  },
+  "tour-championship": {
+   "slug": "tour-championship",
+   "colIndex": 7,
+   "code": "TC",
+   "nameEn": "Tour Championship",
+   "dateLabel": "31 Mar - 6 Apr 2025",
+   "eventId": 1946
+  },
+  "world-championship": {
+   "slug": "world-championship",
+   "colIndex": 8,
+   "code": "WC",
+   "nameEn": "World Championship",
+   "dateLabel": "19 Apr - 5 May 2025",
+   "eventId": 1942
+  }
+ },
+ "currentColumns": {
+  "english-open": {
+   "slug": "english-open",
+   "code": "EO",
+   "nameEn": "English Open",
+   "eventId": 2546
+  },
+  "shenzhen-open": {
+   "slug": "shenzhen-open",
+   "code": "SZO",
+   "nameEn": "Shenzhen Open",
+   "eventId": 2761
+  },
+  "northern-ireland-open": {
+   "slug": "northern-ireland-open",
+   "code": "NIO",
+   "nameEn": "Northern Ireland Open",
+   "eventId": 2548
+  },
+  "international-championship": {
+   "slug": "international-championship",
+   "code": "IC",
+   "nameEn": "International Championship",
+   "eventId": 2762
+  },
+  "uk-championship": {
+   "slug": "uk-championship",
+   "code": "UK",
+   "nameEn": "UK Championship",
+   "eventId": 2561
+  },
+  "shoot-out": {
+   "slug": "shoot-out",
+   "code": "SHO",
+   "nameEn": "Shoot Out",
+   "eventId": 2574
+  },
+  "scottish-open": {
+   "slug": "scottish-open",
+   "code": "SO",
+   "nameEn": "Scottish Open",
+   "eventId": 2756
+  },
+  "german-masters": {
+   "slug": "german-masters",
+   "code": "GM",
+   "nameEn": "German Masters",
+   "eventId": 2763
+  }
+ }
+}

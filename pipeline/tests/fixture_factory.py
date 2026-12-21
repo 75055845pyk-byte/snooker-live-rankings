@@ -1,0 +1,389 @@
+"""Build trimmed, synthetic snooker.org-style HTML fixtures for unit tests.
+
+The synthetic data set is anonymised ("Alpha One", "Beta Two", ...) but keeps
+the exact DOM structure of the real pages.  It deliberately exercises:
+
+  * pending final with guaranteed money already counted (差额计算 / no double count)
+  * points that were reset (new tour card)                       -> Player Gamma
+  * carry-over deduction not on the season-2 list (override)     -> Player Delta
+  * seeded first-round exit with prize money only ("0*")         -> Player Epsilon
+  * locked qualification guarantee for the upcoming event        -> Player Beta
+"""
+
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+SEASON = 2026
+EV_SO = 9001      # in progress
+EV_GM = 9002      # remaining 1
+EV_WC = 9003      # remaining 2
+EV_SO_PREV = 8001
+EV_GM_PREV = 8002
+EV_WC_PREV = 8003
+EV_BO_NEXT = 9101
+EV_BO_PREV1 = 8210
+GEN = "2026-12-20 09:18:00Z"
+
+# name, pid, country, class, live, change, official_total, so26(raw, unfinished),
+# prev{slug: raw}, gm27(raw or None, unfinished), floor_total, row_class
+PLAYERS = [
+    dict(pid=101, name="Alpha One", country="England", cls="eng", live=100000, change=5000, official=95000,
+         so26=("10000", True), prev={"scottish-open": "5000", "german-masters": "15000", "world-championship": "1000"},
+         gm27=("0", True), floor=84000, row="gradeA", official_rank=1, star=True),
+    dict(pid=104, name="Delta Four", country="Wales", cls="wal", live=70000, change=21000, official=49000,
+         so26=("21000", False), prev=None, gm27=("0", False), floor=20000, row="gradeA newcomer", official_rank=2, star=False),
+    dict(pid=102, name="Beta Two", country="China", cls="cn", live=50000, change=40000, official=10000,
+         so26=("45000", True), prev={"scottish-open": "5000", "german-masters": "2500", "world-championship": "0"},
+         gm27=("5400", True), floor=52900, row="gradeA", official_rank=6, star=False),
+    dict(pid=106, name="Zeta Six", country="Australia", cls="au", live=40000, change=1000, official=39000,
+         so26=("1000", False), prev={"scottish-open": "", "german-masters": "3000", "world-championship": ""},
+         gm27=("0*", False), floor=37000, row="gradeA", official_rank=3, star=False),
+    dict(pid=103, name="Gamma Three", country="Scotland", cls="sco", live=30000, change=0, official=30000,
+         so26=("0", False), prev={"scottish-open": "", "german-masters": "4000", "world-championship": "0"},
+         gm27=("0", False), floor=30000, row="gradeA goodtimes cutoff", official_rank=4, star=False),
+    dict(pid=105, name="Epsilon Five", country="Ireland", cls="ie", live=12000, change=0, official=12000,
+         so26=("", False), prev={"scottish-open": "", "german-masters": "0*", "world-championship": ""},
+         gm27=(None, False), floor=12000, row="gradeA", official_rank=5, star=False),
+]
+
+# names used by the synthetic Chinese mapping test (see tests/test_names.py)
+PLAYERS_ZH = {101: {"zh": "阿尔法", "en": "Alpha One"}, 102: {"zh": "贝塔", "en": "Beta Two"}}
+
+
+def p_name(p):
+    return p["name"]
+
+
+def _fmt(n):
+    return f"{n:,}".replace(",", "&nbsp;")
+
+
+def _signed(n):
+    if n > 0:
+        return "+" + _fmt(n)
+    if n < 0:
+        return "-" + _fmt(-n)
+    return ""
+
+
+def table_shell(title: str, table_id: str, head: str, rows: str, generated: str = GEN) -> str:
+    return f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>{html.escape(title)}</title></head>
+<body class="main">
+<!-- synthetic fixture, DOM mirrors snooker.org -->
+<table cellpadding="0" cellspacing="0" border="0" class="display" id="{table_id}">
+  <thead id="first">
+    <tr>{head}</tr>
+  </thead>
+  <tbody>
+{rows}
+  </tbody>
+</table>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>
+"""
+
+
+def t35_html(players=None, season: int = SEASON, generated: str = GEN, tamper=None) -> str:
+    players = players or PLAYERS
+    head = (
+        '<th title="Provisional rankings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th title="Current ranking">C</th>'
+        '<th class="javascript_on">S-Sort</th><th title="Current seeding">S</th>'
+        '<th class="javascript_on">O-Sort</th><th title="Order of Merit">O</th>'
+        '<th>Name</th><th>Nationality</th>'
+        f'<th class="event unfinished" title="Scottish Open (10&#8209;16&nbsp;Dec&nbsp;{season})">SO</th>'
+        '<th class="javascript_on">Points-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        so_raw, so_unf = p["so26"]
+        so_cls = "event id%d%s " % (EV_SO, " unfinished" if so_unf else "")
+        rank_chg = p["official"] and (p["official_rank"] - pos)
+        star = (' <span title="Potential new highest career ranking. Current best is %d.">'
+                '<img src="/res/scorekeeper/gfx/star.png" alt="star" /></span>' % (pos + 3)) if p.get("star") else ""
+        live = p["live"] + (tamper[1] if tamper and tamper[0] == p["pid"] else 0)
+        rows.append(f"""<tr class="{p['row']}" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">{rank_chg}</td><td class="change">{_signed(rank_chg)}</td>
+  <td class="currentranking javascript_on">{p['official_rank']}</td><td class="currentranking">{p['official_rank']}</td>
+  <td class="seeding javascript_on">{p['official_rank']}</td><td class="seeding">{p['official_rank']}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}; Highest career ranking: 3">{p['name']}</a>{star}</td>
+  <td class="nationality">{p['country']}</td>
+  <td class="{so_cls}">{so_raw}</td>
+  <td class="sum javascript_on">{live}</td><td class="sum{' unfinished' if so_unf else ''}">{_fmt(live)}</td>
+  <td class="change javascript_on">{p['change']}</td><td class="change">{_signed(p['change'])}</td>
+</tr>""")
+    return table_shell(f"Provisional Rankings {season}/{season + 1} - snooker.org", "provisionalmoneyrankings", head, "\n".join(rows), generated)
+
+
+def t42_html(players=None, season: int = SEASON, generated: str = GEN, tamper=None) -> str:
+    players = players or sorted(PLAYERS, key=lambda p: -p["floor"])
+    head = (
+        '<th title="Provisional seedings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th title="Current seeding">C</th>'
+        '<th class="javascript_on">R-Sort</th><th title="World ranking">R</th>'
+        '<th class="javascript_on">O-Sort</th><th title="Order of Merit">O</th>'
+        '<th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Sum-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="event" title="Earlier events not displayed">...</th>'
+        f'<th class="event unfinished" title="Scottish Open (14&#8209;20&nbsp;Dec&nbsp;{season})">SO</th>'
+        f'<th class="event unfinished" title="German Masters (25&#8209;31&nbsp;Jan&nbsp;{season + 1})">GM</th>'
+        f'<th class="event" title="World Championship (17&nbsp;Apr&nbsp;-&nbsp;3&nbsp;May&nbsp;{season + 1})">WC</th>'
+        '<th class="event" title="Upcoming events not displayed">...</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        so_raw, so_unf = p["so26"]
+        gm_raw, gm_unf = p["gm27"]
+        floor = p["floor"] + (tamper[1] if tamper and tamper[0] == p["pid"] else 0)
+        so_cls = "event id%d%s " % (EV_SO, " unfinished" if so_unf else "")
+        gm_cls = "event id%d%s " % (EV_GM, " unfinished" if gm_unf else "")
+        gm_val = "" if gm_raw is None else gm_raw
+        wc_val = "0" if p["pid"] in (101, 102) else ""
+        unf = " unfinished" if so_unf or gm_unf else ""
+        rows.append(f"""<tr class="{p['row']}" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentseeding javascript_on">{p['official_rank']}</td><td class="currentseeding">{p['official_rank']}</td>
+  <td class="ranking javascript_on">{p['official_rank']}</td><td class="ranking">{p['official_rank']}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}">{p['name']}</a></td>
+  <td class="nationality">{p['country']}</td>
+  <td class="sum javascript_on">{floor}</td><td class="sum{unf}">{_fmt(floor)}</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="event id-147 ">...</td>
+  <td class="{so_cls}">{so_raw}</td>
+  <td class="{gm_cls}">{gm_val}</td>
+  <td class="event id{EV_WC} ">{wc_val}</td>
+  <td class="event id-155 ">...</td>
+</tr>""")
+    return table_shell(f"Provisional End-of-Season Rankings {season}/{season + 1} - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
+
+
+def t42_prev_html(generated: str = "2025-05-14 16:49:00Z") -> str:
+    rows_data = [
+        # pid, name, cls, country, {s slug: raw}, total
+        (101, "Alpha One", "eng", "England", {"scottish-open": "5000", "german-masters": "15000", "world-championship": "1000"}, 30000),
+        (102, "Beta Two", "cn", "China", {"scottish-open": "5000", "german-masters": "2500", "world-championship": "0"}, 20000),
+        (103, "Gamma Three", "sco", "Scotland", {"scottish-open": "", "german-masters": "4000", "world-championship": "0"}, 9000),
+        (106, "Zeta Six", "au", "Australia", {"scottish-open": "", "german-masters": "3000", "world-championship": ""}, 8000),
+        (105, "Epsilon Five", "ie", "Ireland", {"scottish-open": "", "german-masters": "0*", "world-championship": ""}, 5000),
+    ]
+    head = (
+        '<th>#</th><th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="javascript_on">C-Sort</th><th>Current seeding</th>'
+        '<th class="javascript_on">R-Sort</th><th>World ranking</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Sum-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th>&plusmn;</th>'
+        '<th class="event" title="Earlier events not displayed">...</th>'
+        '<th class="event" title="Scottish Open (9&#8209;15&nbsp;Dec&nbsp;2024)">SO</th>'
+        '<th class="event" title="German Masters (27&nbsp;Jan&nbsp;-&nbsp;2&nbsp;Feb&nbsp;2025)">GM</th>'
+        '<th class="event" title="World Championship (19&nbsp;Apr&nbsp;-&nbsp;5&nbsp;May&nbsp;2025)">WC</th>'
+    )
+    rows = []
+    for pos, (pid, name, cls, country, cells, total) in enumerate(rows_data, 1):
+        rows.append(f"""<tr class="gradeA" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentseeding javascript_on">{pos}</td><td class="currentseeding">{pos}</td>
+  <td class="ranking javascript_on">{pos}</td><td class="ranking">{pos}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={pid}" class="{cls}" title="{name}">{name}</a></td>
+  <td class="nationality">{country}</td>
+  <td class="sum javascript_on">{total}</td><td class="sum">{_fmt(total)}</td>
+  <td class="change javascript_on">{total}</td><td class="change">+{_fmt(total)}</td>
+  <td class="event id-147 ">...</td>
+  <td class="event id{EV_SO_PREV} ">{cells['scottish-open']}</td>
+  <td class="event id{EV_GM_PREV} ">{cells['german-masters']}</td>
+  <td class="event id{EV_WC_PREV} ">{cells['world-championship']}</td>
+</tr>""")
+    return table_shell("Provisional End-of-Season Rankings 2024/2025 - snooker.org", "provisionalmoneyseedings", head, "\n".join(rows), generated)
+
+
+def t31_html(season: int = SEASON, generated: str = "2026-12-13 01:10:00Z") -> str:
+    players = sorted(PLAYERS, key=lambda p: -p["official"])
+    head = (
+        '<th title="Provisional rankings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from previous ranking">&plusmn;</th>'
+        '<th class="javascript_on">R-Sort</th><th title="Current ranking">R</th>'
+        '<th class="javascript_on">S-Sort</th><th title="Current seeding">S</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Points-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from previous ranking">&plusmn;</th>'
+    )
+    rows = []
+    for pos, p in enumerate(players, 1):
+        rows.append(f"""<tr class="gradeA" valign="top">
+  <td class="position">{pos}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentranking javascript_on">{pos}</td><td class="currentranking">{pos}</td>
+  <td class="seeding javascript_on">{pos}</td><td class="seeding">{pos}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={p['pid']}" class="{p['cls']}" title="{p['name']}">{p['name']}</a></td>
+  <td class="nationality">{p['country']}</td>
+  <td class="sum javascript_on">{p['official']}</td><td class="sum">{_fmt(p['official'])}</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+</tr>""")
+    info = '<p class="info">Updated after <a href="/res/index.asp?event=9000">the Autumn Championship</a>. Top 64 keep their tour card.</p>'
+    html_doc = table_shell(f"Rankings {season}/{season + 1} - snooker.org", "currentmoneyrankings", head, "\n".join(rows), generated)
+    return html_doc.replace('<table cellpadding', info + '\n<table cellpadding', 1)
+
+
+def t43_html(n: int = 34, season: int = SEASON, generated: str = GEN, prev1: bool = False) -> str:
+    events = [
+        ("BO", "British Open (22&#8209;28&nbsp;Sep&nbsp;2025)", EV_BO_PREV1),
+        ("GM", f"German Masters (25&#8209;31&nbsp;Jan&nbsp;{season + 1})", EV_GM),
+        ("WC", f"World Championship (17&nbsp;Apr&nbsp;-&nbsp;3&nbsp;May&nbsp;{season + 1})", EV_WC),
+    ]
+    head_events = "".join(f'<th class="event" title="{t}">{c}</th>' for c, t, _ in events)
+    head = (
+        '<th title="Provisional rankings">#</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        '<th class="javascript_on">R-Sort</th><th title="Current ranking">R</th>'
+        '<th class="javascript_on">S-Sort</th><th title="Current seeding">S</th>'
+        '<th class="javascript_on">O-Sort</th><th>O</th><th>Name</th><th>Nationality</th>'
+        '<th class="javascript_on">Points-Sort</th><th>Total</th>'
+        '<th class="javascript_on">Chng-Sort</th><th title="Change from current list">&plusmn;</th>'
+        + head_events
+    )
+    rows = []
+    for i in range(1, n + 1):
+        # prev1 list (season-1) reuses the synthetic player ids so next-season previews can be checked
+        pid = (100 + i) if prev1 else (200 + i)
+        total = (n + 1 - i) * 1000
+        cls = "gradeA insidecutoff" if i <= 32 else "gradeA"
+        # put the whole total into the British Open column for simplicity
+        cells = [str(total), str(total) if i == 1 else "0", "" if i % 3 == 0 else "0"]
+        cells_html = "".join(f'<td class="event id{eid} ">{v}</td>' for (_, _, eid), v in zip(events, cells))
+        rows.append(f"""<tr class="{cls}" valign="top">
+  <td class="position">{i}.</td>
+  <td class="change javascript_on">0</td><td class="change"></td>
+  <td class="currentranking javascript_on">{i}</td><td class="currentranking">{i}</td>
+  <td class="seeding javascript_on">{i}</td><td class="seeding">{i}</td>
+  <td class="orderofmerit javascript_on">999</td><td class="orderofmerit">n/a</td>
+  <td class="player"><a href="/res/index.asp?player={pid}" class="eng" title="Player {i:02d}">Player {i:02d}</a></td>
+  <td class="nationality">England</td>
+  <td class="sum javascript_on">{total}</td><td class="sum">{_fmt(total)}</td>
+  <td class="change javascript_on">{total}</td><td class="change">+{_fmt(total)}</td>
+  {cells_html}
+</tr>""")
+    title = f"World Grand Prix Rankings {season}/{season + 1} - snooker.org"
+    return table_shell(title, "provisionalmoneyrankings", head, "\n".join(rows), generated)
+
+
+CAL_HEAD = (
+    '<th>Tour</th><th class="javascript_on">#</th><th class="javascript_on">Start</th><th class="javascript_on">End</th>'
+    '<th>Date</th><th>Name</th><th>Type</th><th>Venue</th><th>City</th><th>Country</th><th>Sponsor</th>'
+    '<th>First prize (sort)</th><th>Winner&nbsp;(&pound;)</th><th>Num</th>'
+)
+
+
+def _cal_row(idx, start, end, label, eid, name, typ, venue, city, country, prize, row_cls) -> str:
+    return f"""<tr class="{row_cls}" valign="top">
+  <td class="tourMain">Main</td><td class="javascript_on">{idx}</td>
+  <td class="date javascript_on">{start}</td><td class="date javascript_on">{end}</td>
+  <td class="date">{label}</td>
+  <td class="name"><a href="/res/index.asp?event={eid}">{name}</a></td>
+  <td>{typ}</td><td>{venue}</td><td>{city}</td><td>{country}</td><td></td>
+  <td>{prize}</td><td class="num"></td><td class="num"></td>
+</tr>"""
+
+
+def calendar_s2026_html(generated: str = "2026-12-19 23:02:00Z") -> str:
+    rows = [
+        _cal_row(1, "2026.11.01", "2026.11.07", "1-7 Nov 2026", 8901, "Autumn Championship", "Ranking", "Hall", "Leeds", "England", 100000, "gradeA former"),
+        _cal_row(2, "2026.12.10", "2026.12.16", "10-16 Dec 2026", EV_SO, "Scottish Open", "Ranking", "Meadowbank", "Edinburgh", "Scotland", 100000, "gradeA current"),
+        _cal_row(3, "2026.12.20", "2026.12.21", "20-21 Dec 2026", 9010, "Masters", "Invitational", "Alexandra Palace", "London", "England", 0, "gradeA upcoming"),
+        _cal_row(4, "2027.01.25", "2027.01.31", "25-31 Jan 2027", EV_GM, "German Masters", "Ranking", "Tempodrom", "Berlin", "Germany", 100000, "gradeA upcoming"),
+        _cal_row(5, "2027.04.05", "2027.04.14", "5-14 Apr 2027", 9011, "World Championship Qualifiers", "Qualifying", "EIS", "Sheffield", "England", 0, "gradeA upcoming"),
+        _cal_row(6, "2027.04.17", "2027.05.03", "17 Apr - 3 May 2027", EV_WC, "World Championship", "Ranking", "Crucible Theatre", "Sheffield", "England", 500000, "gradeA upcoming"),
+    ]
+    return table_shell("Calendar 2026/2027 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
+
+
+def calendar_s2027_html(generated: str = "2026-12-13 20:29:00Z") -> str:
+    rows = [
+        _cal_row(1, "2027.08.30", "2027.09.05", "30 Aug - 5 Sep 2027", EV_BO_NEXT, "British Open", "Ranking", "The Centaur", "Cheltenham", "England", 0, "gradeA"),
+    ]
+    return table_shell("Calendar 2027/2028 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
+
+
+def event_html(event_id: int = EV_SO, generated: str = GEN, live_scores: tuple[int, int] | None = None) -> str:
+    def row(p1, p2, s1="", s2="", sched=None, live=False):
+        if sched:
+            score = '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            right = f'<td class="scheduled" rowspan="2"><span class="scheduled" data-localtime-format="ddd dd MMM HH:mm">{sched}</span></td>'
+        else:
+            score = f'<td class="score first-score" colspan="1">{s1}</td><td class="score-delim">-</td><td class="last-score">{s2}</td>'
+            right = '<td class="scheduled" rowspan="2"></td>'
+        tr_cls = "gradeA even oneonone" + (" unfinished" if live else "")
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="number"></td>
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player"><a href="/res/index.asp?player={p1[0]}" class="{p1[1]}" title="{p1[2]}">{p1[2]}</a> <span class="seeding">[{p1[3]}]</span></td>
+{score}
+<td class="nationality"><img src="/res/scorekeeper/gfx/flags/16/England.png" alt="England" /></td>
+<td class="player"><a href="/res/index.asp?player={p2[0]}" class="{p2[1]}" title="{p2[2]}">{p2[2]}</a> <span class="seeding">[{p2[3]}]</span></td>
+<td class="player h2h" rowspan="2"></td>
+{right}</tr>'''
+
+    P = {
+        101: (101, "eng", "Alpha One", 1),
+        102: (102, "cn", "Beta Two", 2),
+        104: (104, "wal", "Delta Four", 3),
+        106: (106, "au", "Zeta Six", 4),
+    }
+    final = f'''<thead><tr><th colspan="11"><a name="r15"></a>
+<span class="round">Final</span><div class="roundinfo">(<span title="Best of  frames">Best of 17</span>; Winner: <span title="Winner receives &pound;100,000">&pound;100,000</span>; Runner-up:  <span title="Runner-up receives &pound;45,000">&pound;45,000</span>)</div></th></tr></thead>
+{row(P[101], P[102], str(live_scores[0]), str(live_scores[1]), live=True) if live_scores else row(P[101], P[102], sched="2026-12-16 13:00:00Z")}'''
+    semis = f'''<thead><tr><th colspan="11"><a name="r14"></a>
+<span class="round">Semifinals</span><div class="roundinfo">(Losers receive <span title="Losers receive &pound;21,000">&pound;21,000</span>)</div></th></tr></thead>
+{row(P[101], P[104], "6", "4")}
+{row(P[102], P[106], "6", "5")}'''
+    body = f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Synthetic Open 2026 - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain"><span class="name">Synthetic Open</span> [ - ] [ + ]</h1>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="event">
+{final}
+{semis}
+</table></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+    return body
+
+
+def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
+    """Write the complete synthetic fixture set using the offline naming convention."""
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "template35.html").write_text(t35_html(), encoding="utf-8")
+    (dest / "template42.html").write_text(t42_html(tamper=tamper_floor), encoding="utf-8")
+    (dest / "template43.html").write_text(t43_html(), encoding="utf-8")
+    (dest / f"t42_s{SEASON - 2}.html").write_text(t42_prev_html(), encoding="utf-8")
+    (dest / f"t43_s{SEASON - 1}.html").write_text(t43_html(n=12, season=2025, generated="2025-12-21 21:17:00Z", prev1=True), encoding="utf-8")
+    (dest / f"t31_s{SEASON}.html").write_text(t31_html(), encoding="utf-8")
+    (dest / f"calendar_s{SEASON}.html").write_text(calendar_s2026_html(), encoding="utf-8")
+    (dest / f"calendar_s{SEASON + 1}.html").write_text(calendar_s2027_html(), encoding="utf-8")
+    (dest / f"event{EV_SO}.html").write_text(event_html(), encoding="utf-8")
+    (dest / "players_zh.json").write_text(
+        '{"players": {"101": {"zh": "阿尔法", "en": "Alpha One"}, "102": {"zh": "贝塔", "en": "Beta Two"}}}',
+        encoding="utf-8",
+    )
+    (dest / "overrides.json").write_text(
+        '{ "carryoverDeductions": { "104": { "world-championship": { "season": 2026, "points": 50000, "note": "synthetic carry-over" } } } }',
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    out = Path(__file__).resolve().parent / "fixtures"
+    write_fixture_set(out)
+    print("wrote fixtures to", out)

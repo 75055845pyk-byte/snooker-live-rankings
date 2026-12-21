@@ -1,0 +1,23 @@
+[project]
+name = "snooker-tracker-pipeline"
+version = "0.1.0"
+description = "Data pipeline for Snooker Live Rankings & Points-to-Defend Tracker"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.2.0",
+    "pypinyin>=0.53.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2.0",
+    "jsonschema>=4.22.0",
+    "pillow>=13.0.0",
+    "pyyaml>=6.0.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

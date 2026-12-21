@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/schedule.schema.json",
+  "title": "schedule.json",
+  "type": "object",
+  "required": ["schemaVersion", "today", "season", "attribution", "current", "remaining", "nextSeason"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "today": { "type": "string" },
+    "season": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+    },
+    "attribution": { "type": "string" },
+    "current": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "remaining": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "nextSeason": {
+      "type": "object",
+      "required": ["season", "note", "events"],
+      "properties": {
+        "season": {
+          "type": "object",
+          "required": ["code", "label"],
+          "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+        },
+        "note": { "type": "string" },
+        "events": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+      }
+    }
+  },
+  "$defs": {
+    "deducts": {
+      "type": ["object", "null"],
+      "required": ["season", "seasonLabel", "nameZh", "labelZh"],
+      "properties": {
+        "eventId": { "type": ["integer", "null"] },
+        "season": { "type": "integer" },
+        "seasonLabel": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": "string" },
+        "labelZh": { "type": "string" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "nameEn", "nameZh", "start", "end", "datesLabel", "type", "typeLabelZh", "countsForRanking", "status", "tagZh", "noteZh"],
+      "properties": {
+        "id": { "type": "integer" },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": "string" },
+        "slug": { "type": ["string", "null"] },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "datesLabel": { "type": "string" },
+        "venue": { "type": "string" },
+        "city": { "type": "string" },
+        "country": { "type": "string" },
+        "countryZh": { "type": "string" },
+        "prizeWinner": { "type": ["integer", "null"] },
+        "type": { "enum": ["ranking", "invitational"] },
+        "typeLabelZh": { "type": "string" },
+        "countsForRanking": { "type": "boolean" },
+        "status": { "enum": ["in_progress", "upcoming"] },
+        "tagZh": { "type": "string" },
+        "noteZh": { "type": "string" },
+        "deducts": { "$ref": "#/$defs/deducts" },
+        "defendingPlayersCount": { "type": "integer" },
+        "qualifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "nameEn", "nameZh", "start", "end"],
+            "properties": {
+              "id": { "type": "integer" },
+              "nameEn": { "type": "string" },
+              "nameZh": { "type": "string" },
+              "start": { "type": "string" },
+              "end": { "type": "string" },
+              "datesLabel": { "type": "string" },
+              "venue": { "type": "string" },
+              "city": { "type": "string" },
+              "country": { "type": "string" },
+              "countryZh": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

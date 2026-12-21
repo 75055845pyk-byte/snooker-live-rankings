@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/one_year.schema.json",
+  "title": "one_year.json",
+  "type": "object",
+  "required": ["schemaVersion", "season", "titleEn", "generatedAtUtc", "events", "cutoffs", "cutLines", "players"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "season": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+    },
+    "titleEn": { "type": "string" },
+    "generatedAtUtc": { "type": ["string", "null"] },
+    "info": { "type": "string" },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["code", "nameEn", "nameZh"],
+        "properties": {
+          "eventId": { "type": ["integer", "null"] },
+          "code": { "type": "string" },
+          "slug": { "type": ["string", "null"] },
+          "nameEn": { "type": "string" },
+          "nameZh": { "type": "string" },
+          "shortZh": { "type": "string" },
+          "dateLabelEn": { "type": "string" }
+        }
+      }
+    },
+    "cutoffs": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["key", "rank", "nameZh", "nameEn", "noteZh"],
+        "properties": {
+          "key": { "enum": ["tc", "pc", "wgp"] },
+          "rank": { "type": "integer", "minimum": 1 },
+          "nameZh": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "noteZh": { "type": "string" },
+          "eventId": { "type": ["integer", "null"] },
+          "start": { "type": ["string", "null"] },
+          "end": { "type": ["string", "null"] },
+          "datesLabel": { "type": ["string", "null"] },
+          "city": { "type": ["string", "null"] },
+          "countryZh": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "cutLines": {
+      "type": "object",
+      "required": ["tc", "pc", "wgp"],
+      "properties": {
+        "tc": { "$ref": "#/$defs/cutLine" },
+        "pc": { "$ref": "#/$defs/cutLine" },
+        "wgp": { "$ref": "#/$defs/cutLine" }
+      }
+    },
+    "players": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "nameEn", "nameZh", "hasZh", "flag", "rank", "change", "total", "insideCutoff", "points"],
+        "properties": {
+          "id": { "type": "integer" },
+          "nameEn": { "type": "string" },
+          "nameZh": { "type": ["string", "null"] },
+          "hasZh": { "type": "boolean" },
+          "pinyin": { "type": "string" },
+          "initials": { "type": "string" },
+          "country": { "type": "string" },
+          "countryZh": { "type": "string" },
+          "flag": { "type": "string" },
+          "rank": { "type": "integer", "minimum": 1 },
+          "change": { "type": "integer" },
+          "total": { "type": "integer", "minimum": 0 },
+          "insideCutoff": { "type": "boolean" },
+          "newcomer": { "type": "boolean" },
+          "stillIn": { "type": "boolean" },
+          "stillInCols": { "type": "array", "items": { "type": "integer" } },
+          "championCols": { "type": "array", "items": { "type": "integer" } },
+          "points": { "type": "array", "items": { "type": ["integer", "null"] } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "brief": {
+      "type": ["object", "null"],
+      "required": ["id", "nameEn", "rank", "total"],
+      "properties": {
+        "id": { "type": "integer" },
+        "nameEn": { "type": "string" },
+        "nameZh": { "type": ["string", "null"] },
+        "rank": { "type": "integer" },
+        "total": { "type": "integer" }
+      }
+    },
+    "cutLine": {
+      "type": "object",
+      "required": ["rank", "lineTotal", "inside", "outside", "gap"],
+      "properties": {
+        "rank": { "type": "integer" },
+        "lineTotal": { "type": ["integer", "null"] },
+        "inside": { "$ref": "#/$defs/brief" },
+        "outside": { "$ref": "#/$defs/brief" },
+        "gap": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}

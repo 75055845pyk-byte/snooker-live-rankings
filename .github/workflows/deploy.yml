@@ -1,0 +1,81 @@
+name: Deploy frontend
+
+# 部署入口（可被直接触发，也可被 update-data.yml 通过 workflow_call 链式调用）：
+#   push              前端 / 数据 / 配置推送到 main 时重建并部署
+#   workflow_dispatch 手动触发
+#   workflow_call     由 update-data.yml 在提交新 data/ 后调用，并用 inputs.ref 指向刚推送的提交
+#                     （默认 GITHUB_TOKEN 的 push 不会触发下游 workflow，所以用 reusable workflow 串联；
+#                       called workflow 默认 checkout 的是触发事件的旧 SHA，因此必须显式传 ref）
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "data/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "要构建并部署的 commit SHA / ref（update-data.yml 提交新数据后传入）"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 并发组（稳妥写法，避免父子工作流同组互相排队/取消）：
+#   - 直接被 push / workflow_dispatch 触发：使用共享的 pages 组，与 update-data.yml 刷新运行串行；
+#   - 被 update-data.yml 通过 workflow_call 调用时：外层 run 本身已持有 pages 组，这里改用“本次 run 唯一”的组名，
+#     不会与调用方在同一并发组上互相等待。
+#   GitHub 文档：被调用工作流中的 github.workflow 是调用方工作流的名称；
+#   若重命名 update-data.yml 顶层的 name，请同步修改下面的字符串（pipeline/tests/test_ci_scripts.py 会校验两者一致）。
+concurrency:
+  group: ${{ github.workflow == 'Refresh data & deploy' && format('pages-called-{0}', github.run_id) || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # push / workflow_dispatch 时为 github.sha；workflow_call 时用传入的新数据提交
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

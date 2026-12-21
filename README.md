@@ -1,0 +1,488 @@
+# 斯诺克实时排名 · 待扣积分追踪
+
+**Snooker Live Rankings & Points-to-Defend Tracker** — 一个纯静态、手机与桌面端都好用的斯诺克世界排名追踪网站：实时临时排名、未来每一站排名赛要扣除的两年前积分、扣完后的赛季末底盘与模拟位次、What-If 情景模拟、单赛季榜晋级安全线，以及严格区分排名赛/邀请赛的赛程。
+
+> 数据来源：**Data source: snooker.org**（非商业个人项目，低频抓取，仅作数据整理与展示；排名以 WST 官方公布为准）
+> 源码 MIT（见 [LICENSE](LICENSE)）；`data/*.json` 排名数据版权归 snooker.org；与 WST / snooker.org 无关联，视觉仅为致敬。
+
+---
+
+## 0. 先用起来：普通球迷 / 源码与 Fork
+
+### A. 普通球迷：直接打开线上站点（无需 Fork、无需本地环境）
+
+- **线上地址（部署后）**：`https://<owner>.github.io/<repo>/` —— 打开即用，手机 / 平板 / 桌面浏览器均可。
+- **PWA 一键安装成桌面 / 手机应用**（`manifest.webmanifest` + 192/512/maskable 图标；刻意不加缓存旧数据的 Service Worker，每次打开都是最新快照）：
+  - 桌面 Chrome / Edge：地址栏右侧的「安装 斯诺克实时排名」图标（或菜单 → 投放、保存和分享 → 将页面作为应用安装），之后以无地址栏独立窗口从开始菜单 / 任务栏启动。
+  - Android Chrome：菜单 →「添加到主屏幕 / 安装应用」；iOS Safari：分享 →「添加到主屏幕」。
+- **Windows 桌面快捷方式直接指向线上（`--app=<Pages URL>`）**：本地仓库已有脚本时一行命令即可把快捷方式切换为线上独立窗口，之后完全不需要本地静态服务：
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\install-shortcut.ps1 -OnlineUrl https://<owner>.github.io/<repo>/
+  ```
+
+  或手动改快捷方式属性：目标 `"C:\Program Files\Google\Chrome\Application\chrome.exe" --app=https://<owner>.github.io/<repo>/`（Edge 同理用 `msedge.exe`）。
+
+### B. 源码下载 / Fork 注意事项
+
+- **只想看数据请不要 Fork**：Fork 默认会继承仓库的定时工作流（`update-data.yml` 每 6 小时抓取一次 snooker.org）。只是读者的话直接收藏线上站点或装 PWA 即可；若已 Fork，请到 **Actions 页点「Disable actions」** 或删掉 `.github/workflows/update-data.yml`，别无意中给 snooker.org 增加请求。
+- **想自建部署**：Fork 后在 **Settings → Pages** 选择 GitHub Actions 源（§8 有完整步骤）；Secrets（`NOTIFY_WEBHOOK_URL` / `SNOOKER_API_REQUESTED_BY`）都是**可选**的，不配置也能完整运行（公开 HTML 抓取 + 静默不通知）。
+- **合规**：保持低频（请求间隔 ≥2 秒、定时 ≥6 小时一次）、非商业、保留 `Data source: snooker.org` 署名；不要高频抓取或用于商业分发；如需官方 API 请先向 `webmaster@snooker.org` 申请 `X-Requested-By`。
+- **许可**：源码 MIT（`LICENSE`）；`data/*.json` 排名数据版权归 snooker.org，不在 MIT 授权范围内；图标为原创绘制，未使用任何官方商标文件。
+
+---
+
+## 1. 功能一览
+
+| 视图 | 内容 |
+| --- | --- |
+| **实时排名**（默认主表） | 临时排名（较官方排名升降）、中文名 + 英文副标 + 国旗、实时积分、本站净变动、未来合计待扣、扣完后保底基准、扣完后模拟位次及升降；点击表头按「实时积分 / 待扣最多 / 扣完后基准 / 模拟升幅 / 姓名」排序；桌面端冻结左侧两列并可横向滚动，手机端自动切换为卡片列表 |
+| **待扣矩阵** | 按日期横向列出本赛季剩余 7 站排名赛（以及「下一赛季初」参考视角），表头标注日期、地点、对应扣除的两年前赛事；热力色块突出高额扣分（£100k+、世锦赛 £500k 等）；`0*` 可悬停/点击看说明；**时间节点选择器**（现在 → 德国大师赛后 → … → 赛季末）即时重算节点总分与模拟位次 |
+| **情景模拟** | ① 自动识别进行中赛事的关键对阵（如苏格兰公开赛决赛 周跃龙 vs 吴宜泽），一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项），实时查看总分、名次、赛季末底盘联动 |
+| **单赛季榜** | 解析 template=43，展示世界大奖赛（前 32）、球员锦标赛（前 16）、巡回锦标赛（前 12）的资格安全线与边缘差额（线内末位 vs 线外首位） |
+| **赛程** | 本赛季剩余 + 下一赛季初赛程；排名赛与邀请赛（冠军联赛邀请赛版、大师赛等）严格区分，邀请赛明确打标「邀请赛 · 不计/不扣积分」，绝不混入待扣合计 |
+| **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、当前站已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化） |
+| **其他** | **WST 官网风格视觉**（绯红主色 + 转播级深色默认主题 / 官方米白榜单浅色主题、球架三角几何、排名徽章、原创图标与多尺寸 favicon/ICO）；中文 / 英文 / 全拼 / 拼音首字母搜索；快捷筛选 Top 20 / Top 32 / Top 64 / 全部 / 中国军团 / 我的关注；顶部状态栏显示赛季、快照时间（UTC + 北京时间）、£0 对账徽章（异常时红色告警 + 差异明细弹窗）、数据源；Windows 桌面快捷方式（独立 App 窗口） |
+
+### 对账结果（2026-12-20 快照）
+
+```
+[RECONCILE] ok=True top20=20/20 top64=64/64 all=128/128 resets=26 overrides=1
+```
+
+- Top 20：20/20 通过，最大偏差 **£0**
+- Top 64：64/64 通过，最大偏差 **£0**
+- 全部 128 人：128/128 通过，最大偏差 **£0**（含 26 名「积分重置」球员与 1 条显式特例覆盖：赵心童 2025 世锦赛 £500,000）
+
+---
+
+## 2. 数据口径（先看这里）
+
+### 2.1 三张基准表
+
+| 页面 | 用途 | 本项目字段 |
+| --- | --- | --- |
+| `template=35`（Provisional World Rankings） | **实时临时排名**。snooker.org 已按「下一站结算」口径计算：扣除两年前（season−2）同站积分，并计入本站（进行中赛事）已得/保底奖金。`±` 列为「较官方榜」的积分变动；`C` 列为官方排名（template=31） | `liveTotal`、`liveChange`、`rankChange`、`officialRank` |
+| `template=42`（Provisional End-of-Season Rankings） | **赛季末底盘（保底基准）**：扣完剩余各站两年前积分，并计入已提前锁定/已得的资格赛保底（如德国大师赛 2027 资格赛保底） | `floorTotal`、`floorRank` |
+| `template=43`（Provisional World Grand Prix Rankings） | **单赛季榜**（世界大奖赛资格榜），含提前锁定的保底；前 32 晋级世界大奖赛 | `one_year.json` |
+| `template=42&season=<season−2>` | 两年前赛季末榜：取同站赛事的积分列，作为剩余各站的**待扣积分**来源 | `defending[]` |
+| `template=43&season=<season−1>` | 上一赛季单赛季榜：用于「下一赛季初」矩阵的参考待扣 | `nextDefending[]` |
+| `template=31`（官方世界排名） | 官方榜单更新时间与官方总分，用于附加自检 | `officialTotal` |
+| `template=2`（日历）+ 进行中赛事页 | 赛程（排名赛 / 邀请赛 / 资格赛）、当前对阵与各轮奖金 | `schedule.json`、`currentEvent` |
+| `event_prizes.json`（2025/26 同站赛事页整理） | 各站各轮奖金表，用于手动情景模拟的成绩选项 | `events[].prizeTable` |
+
+### 2.2 核心恒等式（£0 容差硬校验）
+
+```
+当前实时积分 − 剩余各站待扣积分合计 + 已锁定但未计入实时表的保底分 == template=42 赛季末基准值
+liveTotal    − defendingTotal          + lockedGuaranteed                               == floorTotal
+```
+
+- **待扣积分** = 两年前（season−2）同站赛事的实际计入排名分值（不是奖金，见 `0*`）。
+- **已锁定但未计入实时表的保底分**：例如德国大师赛 2027 的资格赛已在 2026 年 11 月打完，晋级/赢过资格赛轮的选手提前锁定 £5,400 / £3,600 / £1,000 等保底——它已计入 template=42 的赛季末底盘，但 template=35 的实时总分只结算「下一站」，尚未包含它。数据里记在 `locked[]` / `lockedGuaranteed`，界面上以 🔒 或「锁定」徽标标注，并明确区分「实时总分：尚未计入 / 赛季末底盘：已计入」。
+- 关于 template=35：它相对官方榜（template=31）的积分变动恰好等于「本站已得/保底 − 两年前同站已扣」，构建时也会对全部 128 人做这条恒等式的附加自检（`live_cutoff_identity`）。
+
+### 2.3 `0*` 规则（种子/高排位选手首轮出局不计排名积分）
+
+- 德国大师赛、威尔士公开赛的 64 强轮，以及世锦赛正赛首轮（32 强）/ 资格赛对应轮次，**种子或高排位选手首轮落败只拿奖金、不计排名积分**（赛事页写作 `£3,600 / £0` 等）。
+- 这类格子解析为 `kind: "prize_only"`（`points: 0`）：界面上显示为琥珀色虚线 `0*`，与普通 `0`（参赛但 0 分）以及 `·`（未参赛 / 无积分）明确区分，悬停/点击给出解释，**后续不产生待扣**。
+- 当前 2024/25 赛季末榜列里尚未出现 `0*` 标记（该规则此后才生效）；解析器与界面已完整支持，单元测试用合成夹具覆盖。
+
+### 2.4 进行中赛事的差额计算
+
+进行中赛事（当前为苏格兰公开赛 2026 决赛，周跃龙 vs 吴宜泽）的保底奖金（决赛双方各 £45,000）**已同时计入实时总分与赛季末底盘**。情景模拟只追加差额：
+
+```
+冠军奖金 £100,000 − 已计入保底 £45,000 = +£55,000（不重复累加）
+```
+
+`currentEvent.pendingMatches[].winDelta` 给出精确差额；落败一方保持已计入的保底不变。
+
+### 2.5 剩余赛事的模拟公式
+
+对剩余赛事 E 假设得到 `newPoints`：
+
+```
+实时总分'   = 实时总分   + newPoints − defending[E]   （实时口径仍含两年前同站待扣分，本站结束后扣出）
+赛季末底盘' = 赛季末底盘 + newPoints − locked[E]      （底盘已剔除待扣，且已计入提前锁定的保底）
+```
+
+例：丁俊晖假设德国大师赛夺冠 → 实时 +£100,000（其 2025 德国大师赛待扣为 0），赛季末 +£94,600（£100,000 − 已锁定保底 £5,400），与上方速算完全一致（冒烟测试覆盖）。
+
+### 2.6 积分重置与特例覆盖
+
+- **积分重置（自动识别）**：若某球员 `floorTotal − (liveTotal − defendingTotal + lockedGuaranteed) == defendingTotal`（且 > 0），说明其两年前积分已不在当前滚动总分中（新职业资格起步 / 积分重置）。此时全部待扣按 £0 处理并标记 `pointsReset: true`，对账仍 £0 闭合。2026-12-20 快照共 26 人（如 江俊、傅家俊、吉米·怀特、米切尔·曼…）。
+- **遗留特例（显式覆盖 + 赛季作用域）**：赵心童 2025 世锦赛 £500,000——当时以业余身份夺冠，未列入 2024/25 赛季末榜，但计入其两年滚动总分，将在 2027 世锦赛结束后扣除。写在 `pipeline/overrides.json`（`carryoverDeductions.<playerId>.<event-slug>`），**每条必须带显式 `season`（赛季代码，如 `2026` = 2026/27 赛季）**，只在声明赛季内生效，避免跨赛季误用；缺 `season` 或 `points` 非正整数时构建直接报错退出（退出码 2，不写 data/）。对账时应用并记录在 `meta.json.reconciliation.overridesApplied`（含 `season`）。新赛季若有新特例，请为新赛季代码单独声明一条，旧条目自动失效。
+- **对账差异**：若某球员无法用上述规则闭合，`meta.json.reconciliation.mismatches` 记录选手、站点、精确金额与差额，前端状态徽章红色告警并可点开明细；默认**不覆盖**已发布数据（见 §5）。
+
+### 2.7 邀请赛隔离
+
+日历中 `Type = Invitational` 的赛事（冠军联赛邀请赛版各组、大师赛等）只进入 `schedule.json`，`countsForRanking: false`，界面打标「邀请赛 · 不计/不扣积分」，**绝不进入** `rankings.json` 的待扣合计 / 排名计算。
+
+---
+
+## 3. 目录结构
+
+```
+.
+├── data/                     # 前端直接消费的静态 JSON（由管线生成并提交）
+│   ├── rankings.json         # 实时排名、待扣明细、赛季末底盘、模拟位次、当前赛事/下一赛季
+│   ├── one_year.json         # 单赛季榜与三条资格线
+│   ├── schedule.json         # 剩余赛程 + 下一赛季初赛程（严格区分排名赛/邀请赛）
+│   ├── meta.json             # 更新时间、赛季、数据源模式、对账校验结果与差异列表
+│   └── history.json          # 精简历史快照（用于「较上期快照」升降）
+├── LICENSE                   # MIT（仅覆盖源码；data/*.json 版权归 snooker.org）
+├── assets/snooker-tracker.ico# Windows 多尺寸图标（16/32/48/64/128/256，桌面快捷方式用）
+├── public/                   # manifest.webmanifest（PWA）、favicon.svg/png、apple-touch-icon、pwa-192/512/maskable 图标（原创）
+├── schemas/                  # 4 个 JSON Schema（Draft 2020-12），构建与测试时校验
+├── pipeline/                 # Python 数据管线（uv 管理）
+│   ├── snooker_tracker/
+│   │   ├── build.py          # CLI 入口：抓取 → 解析 → 对账 → 校验 → 原子写入
+│   │   ├── fetch.py          # 低频抓取（≥2s 间隔）、UA、离线夹具模式、代理环境变量
+│   │   ├── parse.py          # template 35/42/43/31/2 与赛事页解析器
+│   │   ├── reconcile.py      # 待扣映射、£0 对账、积分重置识别、特例覆盖
+│   │   ├── simulate.py       # 情景模拟规则（与前端 src/lib/simulate.ts 同口径）
+│   │   ├── catalog.py        # 赛事/国家/国旗代码与中文名
+│   │   └── sources/          # 可插拔数据源：html_source.py（主）+ api_source.py（官方 API 占位）
+│   ├── players_zh.json       # 球员中文名映射表（键 = snooker.org Player ID，含英文名核对）
+│   ├── overrides.json        # 遗留特例覆盖（carryoverDeductions，每条带 season 作用域，加载时强校验）
+│   ├── event_prizes.json     # 各站各轮奖金/积分表（手动模拟用，按 2025/26 同站整理）
+│   └── tests/                # 74 项 pytest（合成脱敏夹具 + 真实快照不变量 + CI 脚本/工作流结构校验）
+├── src/                      # Vite + React 19 + TypeScript + Tailwind CSS v4 前端
+│   ├── components/           # Header/StatusStrip、五个视图、PlayerDrawer、ReconcileModal…
+│   └── lib/                  # 格式化、搜索、模拟引擎、localStorage、国旗按需加载
+├── scripts/
+│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（28 项数据驱动检查，桌面 + 移动端）
+│   ├── generate_icons.py     # 由矢量几何生成 PNG 图标、PWA 图标与多尺寸 ICO（Pillow）
+│   ├── ci/diff_data.py       # 业务 JSON 去重比较（忽略时间戳 / meta.json，输出 changed + summary）
+│   ├── ci/notify.py          # 可选 webhook 通知（Bark / 飞书 / Slack / 钉钉 / 企业微信自动适配 + 通用 JSON）
+│   └── launcher/             # Windows 启动器：start.vbs/start.ps1、stop.ps1、refresh.ps1/.vbs、trigger-refresh.ps1、serve.py、install-shortcut.ps1
+├── .github/workflows/        # update-data.yml（定时刷新 + 部署）、deploy.yml（push 部署）
+├── tmp/                      # 本地原始抓取夹具/缓存/截图（已 .gitignore，不提交）
+└── README.md
+```
+
+---
+
+## 4. 本地开发
+
+前置：Node.js ≥ 20.19（建议 22/24+）、[uv](https://docs.astral.sh/uv/)（自动管理 Python 3.12，无需系统 Python）。
+
+```bash
+# 1) 前端
+npm install
+npm run dev            # http://127.0.0.1:5173
+
+# 2) 数据管线（另开终端）
+cd pipeline
+uv sync                # 安装 beautifulsoup4 / lxml / pypinyin / pytest / jsonschema
+uv run pytest          # 74 项测试
+```
+
+> 仓库已提交一份 `data/*.json` 快照，直接 `npm run dev` 就能看到完整站点；只有想刷新数据时才需要跑管线。
+
+### 4.1 刷新数据
+
+```bash
+cd pipeline
+
+# 在线抓取（默认；2 秒间隔、礼貌 UA；写入 ../data，自动做 schema + £0 对账）
+uv run python -m snooker_tracker.build
+
+# 可选参数
+#   --out ../data            输出目录
+#   --interval 2.0           最小请求间隔（秒）
+#   --source html|auto|api   数据源（默认 html；api 见 §6）
+#   --allow-mismatch         对账存在差异时仍发布（meta.json 标记 ok=false，前端红色告警）
+#   --today YYYY-MM-DD       覆盖“今天”（测试用）
+```
+
+离线调试（不联网，解析 `tmp/fixtures/` 中保存的原始页面）：
+
+```bash
+# 首次：把需要的页面各抓一次存到 tmp/fixtures（文件名约定见 tests/fixture_factory.py 的 write_fixture_set）
+#   template35.html, template42.html, template43.html,
+#   t42_s<season-2>.html, t43_s<season-1>.html, t31_s<season>.html,
+#   calendar_s<season>.html, calendar_s<season+1>.html, event<当前赛事id>.html
+uv run python -m snooker_tracker.build --offline --fixtures ../tmp/fixtures
+```
+
+### 4.2 构建与自测
+
+```bash
+npm run build                       # tsc --noEmit + vite build → dist/（含 dist/data/*.json）
+npm run preview                     # http://127.0.0.1:4173
+npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 28 项数据驱动冒烟检查
+# 可选：BASE_URL=http://127.0.0.1:5173/ npm run smoke（对 dev server）
+#       CHROME_CHANNEL=msedge npm run smoke
+```
+
+---
+
+## 5. 数据管线细节与安全门禁
+
+### 5.1 抓取内容（每次全量刷新 9 个请求，间隔 2s）
+
+| key | URL | 说明 |
+| --- | --- | --- |
+| provisional | `…/res/index.asp?template=35` | 实时临时排名（并从中识别当前赛季代码） |
+| official | `…?template=31&season=<S>` | 官方世界排名 |
+| end_of_season | `…?template=42&season=<S>` | 赛季末底盘（template=42） |
+| one_year | `…?template=43&season=<S>` | 单赛季榜 |
+| prev2_end_of_season | `…?template=42&season=<S-2>` | 两年前赛季末榜 → 待扣来源 |
+| prev1_one_year | `…?template=43&season=<S-1>` | 上一赛季单赛季榜 → 下一赛季初参考 |
+| calendar_current / calendar_next | `…?template=2&season=<S>` / `<S+1>` | 赛程日历 |
+| event_<id> | `…/res/index.asp?event=<进行中赛事id>` | 当前赛事签表、轮次奖金、待赛对阵 |
+
+请求带自定义 User-Agent（可用 `SNOOKER_TRACKER_UA` 覆盖），失败不自动重试轰炸；原始 HTML 落盘到 `tmp/cache/`（`tmp/` 已 gitignore）。
+
+### 5.2 写入安全
+
+1. 全部产物先写入 `data.staging/` 并通过 `schemas/*.schema.json` 校验。
+2. **完整性硬门槛**（不过 → 退出码 2，`data/` 原样保留）：Provisional / 赛季末榜 ≥ 64 行（防止空数据/截断）、单赛季榜 ≥ 64 行、总分不能全为 0、球员集合一致、榜单按积分降序、官方总分/排名恒等式、当前赛季剩余赛事能映射到两年前同站。
+3. **对账 £0 门槛**：任一球员恒等式不闭合 → 打印 `[RECONCILE-MISMATCH]`（选手、待扣站点、精确金额、差额），暂存产物保留到 `tmp/failed-build/`（CI 中作为 artifact 上传），**退出码 3 且不覆盖 `data/`**。只有显式 `--allow-mismatch` 才会带着 `reconciliation.ok=false` 发布（前端红色告警）。
+4. 通过后才逐个原子替换 `data/*.json`。
+
+`meta.json` 记录：快照时间（UTC/北京）、赛季、`dataSource`（mode/buildMode/docs 的 URL、生成时间、大小、SHA-256）、`apiAdapter` 探测状态、`reconciliation`（`ok`、`rule`、`tolerance`、`groups.top20/top64/all`、`mismatches[]`、`pointsResetPlayers`、`overridesApplied`、`checks[]`）等。
+
+---
+
+## 6. 官方 API 与 `X-Requested-By`
+
+- `https://api.snooker.org/` 需要**已批准的 `X-Requested-By` 请求头**；未携带时实测返回 `HTTP 401 / 403`（2026-12-20 验证：`401.5 Unauthorized`）。
+- **上线自动抓取前，请先联系 `webmaster@snooker.org` 申请正式值**，并遵守对方的使用条款与频率要求。
+- 配置方式：环境变量 `SNOOKER_API_REQUESTED_BY=<approved value>`（本地 `.env` 不提交；GitHub Actions 用仓库 Secret）。代码与仓库中**不写入任何真实凭证**。
+- 适配器位置：`pipeline/snooker_tracker/sources/api_source.py`（`ApiSource`），实现了：
+  - `headers()` 自动附带 `X-Requested-By`；
+  - 端点封装：`?t=5&s=<season>&tr=main`、`?t=6&e=<event_id>`、`?rt=MoneyRankings&s=<season>`；
+  - `probe()`：把配置/可达性/最近错误写入 `meta.json.apiAdapter`（绝不阻塞构建）；
+  - `collect()`：在未配置、被 401/403 拒绝、或「JSON → 归一化表」映射尚未对真实获批载荷验证时，分别给出 `ApiNotConfigured` / `ApiUnavailable` / `ApiAdapterIncomplete`，构建自动回退 HTML 源（`--source api` 时记录说明）。
+- 当前生产数据（含 £0 对账）以公开 HTML 页 `template=35/42/43` 为基准实现；拿到获批 API 后，可在 `ApiSource.collect()` 中把载荷映射到相同的 `SourceBundle` 结构并切换 `--source api`。
+
+---
+
+## 7. 网络与代理（终端子进程）
+
+`fetch.py` 使用 `urllib`，会自动读取环境变量里的代理：
+
+```bash
+# 例：Clash 本地代理（按你的端口修改）；Git Bash / PowerShell / cmd 语法略有不同
+export HTTPS_PROXY=http://127.0.0.1:7890
+export HTTP_PROXY=http://127.0.0.1:7890
+# 或使用 ALL_PROXY / 开启 Clash TUN 模式
+```
+
+若代理未生效，报错会提示 `Network error … export HTTP_PROXY/HTTPS_PROXY` 而不会卡死重试。
+
+---
+
+## 8. GitHub Actions 与 GitHub Pages 部署
+
+> ⚠️ 仓库远程创建 / `git push` 属于对外可见操作：请先确定**仓库归属与可见性**并自行执行；本地初始化时不会自行推送。
+
+### 8.1 开启 GitHub Pages（一次性设置）
+
+1. 在 GitHub 新建仓库（如 `snooker-live-rankings`，可见性自选），然后本地：
+
+   ```bash
+   git init -b main
+   git add .
+   git commit -m "feat: snooker live rankings & points-to-defend tracker"
+   git remote add origin git@github.com:<owner>/<repo>.git
+   git push -u origin main
+   ```
+
+2. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**（无需选择分支，部署由工作流完成；`actions/configure-pages` 会自动创建 `github-pages` 环境）。
+3. 仓库 **Settings → Actions → General → Workflow permissions** 保持默认即可（工作流已按最小权限逐项声明：`contents: write` 仅用于提交 `data/`，`pages: write` / `id-token: write` 仅用于 Pages 部署）。
+4. 首次部署：推送到 `main` 会触发 **Deploy frontend**；之后到 **Actions → Refresh data & deploy → Run workflow** 手动跑一次即可验证抓取 + 部署链路。站点地址：`https://<owner>.github.io/<repo>/`（前端使用相对路径 `base: './'` 与 `./data/*.json`，子路径下无需改配置）。
+
+### 8.2 刷新流水线 `update-data.yml`（三个触发钩子）
+
+| 钩子 | 说明 |
+| --- | --- |
+| `schedule` | **每 6 小时一次**：`cron: "23 */6 * * *"`（UTC，北京时间 02:23 / 08:23 / 14:23 / 20:23）。6 小时的间隔是为了对 snooker.org 保持礼貌的低频访问 |
+| `workflow_dispatch` | 手动触发，两个可选布尔参数：`force_deploy`（默认 `false`，即使业务数据没有实质变化也重建并部署 Pages）、`notify`（默认 `true`，设 `false` 可跳过本次 webhook 通知） |
+| `repository_dispatch` | 外部 webhook / 脚本触发：`event_type = refresh-rankings`（见 §8.4） |
+
+- **权限与并发**：顶层声明最小权限 `contents: write`、`pages: write`、`id-token: write`；`update-data.yml` 用 `concurrency: { group: pages, cancel-in-progress: false }`，整个 run（含提交与链式调用的 deploy 作业）持有 `pages` 组 —— 刷新、提交、部署全部串行，避免并发抢写与重复部署。**父子工作流不共用同一并发组**（官方文档提醒：调用方与被调用工作流用同一 group 可能互相取消/排队；且被调用工作流里的 `github.workflow` 是调用方名称）：`deploy.yml` 的并发组写成 `group: ${{ github.workflow == 'Refresh data & deploy' && format('pages-called-{0}', github.run_id) || 'pages' }}` —— 直接 `push`/`workflow_dispatch` 触发时仍是 `pages`（与刷新串行），被 `update-data.yml` 通过 `workflow_call` 调用时自动改用本次 run 唯一的 `pages-called-<run_id>`，彻底消除父子同组互相等待/取消的风险。若重命名 `update-data.yml` 的 `name:`，请同步修改该字符串（`pipeline/tests/test_ci_scripts.py` 会校验两者一致）。
+- **步骤**：`checkout` → 解析参数 → `uv sync --frozen` → 备份旧 `data/` → **在线构建**（抓取 snooker.org → 解析 → **£0 对账** → JSON Schema 校验 → 原子替换 `data/`；失败返回 2/3）→ `uv run pytest` → **业务 JSON 去重比较**（`scripts/ci/diff_data.py`，比较 `rankings.json` / `one_year.json` / `schedule.json` / `history.json`，忽略 `snapshot.generatedAt*`、`one_year.generatedAtUtc`、`schedule.today`、`history` 各快照时间戳与整个 `meta.json`）→ **仅当有实质变化**才提交并推送 `data/`（`history.json` 在排名数字完全不变时只原地刷新尾条，不会每轮新增重复快照）→ **链式部署**。
+- **为何用 reusable workflow 串联部署**：默认 `GITHUB_TOKEN` 产生的 push **不会**触发下游 `push` 工作流，所以 `refresh` 之后直接 `deploy: uses: ./.github/workflows/deploy.yml`，并把刚推送的 commit SHA 作为 `with.ref` 传给 `deploy.yml`（called workflow 默认 checkout 的是触发事件的旧 SHA，必须显式指定新提交，否则会部署旧数据）。`deploy.yml` 同时保留 `push`（前端/配置改动）与 `workflow_dispatch` 触发，三个入口共用 `concurrency: pages`。
+- **失败语义**：抓取失败、£0 对账异常、pytest 失败都会让 `refresh` job 标红；构建脚本的「暂存目录 → 校验通过才原子替换」保证 **`data/` 绝不被覆盖**，提交/部署步骤因 `success()` 条件不会执行，线上继续保留上一次成功快照；对账失败时暂存产物 `tmp/failed-build/` 作为 artifact 上传供排查。
+- **通知**：`notify` job 在 `refresh` + `deploy` 之后运行（`if: always()`），仅在「有实质更新且已部署」或「刷新失败 / 部署失败」时发一条简短消息；无实质变化时保持静默。`NOTIFY_WEBHOOK_URL` 未配置时脚本直接静默退出；`notify=false` 时整个 job 跳过。
+
+### 8.3 可选 Secrets（零硬编码，均在 Settings → Secrets and variables → Actions）
+
+| Secret | 是否必需 | 作用 |
+| --- | --- | --- |
+| `NOTIFY_WEBHOOK_URL` | 可选 | 刷新结果通知 / 失败告警的 webhook 地址。**不配置 = 静默跳过**；任何 token / URL 都只存在于 Secret，仓库内无硬编码 |
+| `SNOOKER_API_REQUESTED_BY` | 可选 | 向 `webmaster@snooker.org` 申请到的官方 API `X-Requested-By`；保留无缝切换入口（当前生产口径仍是公开 HTML 页面） |
+
+`scripts/ci/notify.py` 会按 webhook 域名自动选择载荷，以下服务填入 URL 即可（发送失败不影响刷新结果）：
+
+| 服务 | `NOTIFY_WEBHOOK_URL` 形如 | 发送的 JSON |
+| --- | --- | --- |
+| **Bark**（iOS） | `https://api.day.app/<your-key>`（或 `https://api.day.app/<key>/...`） | `{"title": "...", "body": "...", "group": "snooker-tracker", "url": "<run url>"}` |
+| **飞书 / Lark 自定义机器人** | `https://open.feishu.cn/open-apis/bot/v2/hook/<token>` | `{"msg_type": "text", "content": {"text": "标题\n正文"}}` |
+| **Slack Incoming Webhook** | `https://hooks.slack.com/services/<T...>/<B...>/<token>` | `{"text": "*标题*\n正文"}` |
+| 钉钉 / 企业微信机器人 | `https://oapi.dingtalk.com/robot/send?access_token=<token>` / `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=<key>` | `{"msgtype": "text", "text": {"content": "标题\n正文"}}` |
+| **通用 webhook / 自建中转** | 任意 `https://...` | `{"source": "snooker-tracker", "event": "update\|failure", "title": "...", "text": "...", "url": "<run url>"}` |
+
+通知文案示例：
+
+- 有实质更新：`✅ 斯诺克数据已更新` + 快照时间 + `变更：排名 榜首 吴宜泽 £1,395,900（2 人变动，进行中 周跃龙 1-4 吴宜泽）` + 运行链接
+- 失败：`❌ 斯诺克数据刷新失败` + 「已保留上一次成功快照（data/ 未覆盖、Pages 未部署）」+ 触发事件 + 运行链接
+- 数据已提交但 Pages 部署失败：`⚠️ 斯诺克数据已更新，但 Pages 部署失败`
+
+本地自测通知（不会真的发送）：
+
+```bash
+NOTIFY_WEBHOOK_URL=https://webhook.example.invalid/hook NOTIFY_STATUS=success NOTIFY_CHANGED=true \
+NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY_RUN=1 python scripts/ci/notify.py
+```
+
+### 8.4 手动 / 外部触发刷新
+
+- **GitHub 页面**：Actions → **Refresh data & deploy** → Run workflow（可勾选 `force_deploy`、`notify`）。
+- **本机脚本**（`scripts/launcher/trigger-refresh.ps1`，不含任何 token，依赖本机已 `gh auth login` 的 GitHub CLI）：
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\trigger-refresh.ps1
+  # 可选：-ForceDeploy  -NoNotify  -Repo owner/name  -Watch（等待结束）  -Console（控制台输出，不弹窗）
+  ```
+
+- **`repository_dispatch`（curl / 任意 webhook）**：需要一个仅含 `Contents: Read and write` 权限的 fine-grained PAT（放在你自己的环境变量里，**不要写进仓库**）：
+
+  ```bash
+  curl -X POST "https://api.github.com/repos/<owner>/<repo>/dispatches" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    -d '{"event_type":"refresh-rankings"}'
+  ```
+
+  成功返回 `204 No Content`；随后 Actions 里的 `Refresh data & deploy` 会以 `repository_dispatch` 事件运行（等同定时任务，`force_deploy=false`、`notify=true`）。
+
+### 8.5 部署到线上后的桌面入口
+
+- 把桌面快捷方式切到线上独立窗口（不需要本地 `serve.py` / `start.ps1`）：
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\install-shortcut.ps1 -OnlineUrl https://<owner>.github.io/<repo>/
+  ```
+
+  该命令会把 `斯诺克实时排名.lnk` 改为 `chrome.exe --app=https://<owner>.github.io/<repo>/ --user-data-dir="%LOCALAPPDATA%\SnookerTracker\chrome-app-profile"`（Edge 自动回退）。也可以直接在 Chrome / Edge 打开线上地址后，用地址栏「将此站点安装为应用」——两者都是无地址栏独立窗口（PWA）。
+
+---
+
+## 9. 换季与日常维护
+
+- **新赛季自动适配**：赛季代码从 template=35 标题识别；`prev2 = season−2`、`prev1 = season−1`、`next = season+1` 自动计算；剩余排名赛来自日历（`start > today` 的 Ranking + 进行中的 Ranking），待扣映射按**赛事名称**匹配两年前赛季末榜列，因此跨赛季无需改代码。
+- **`pipeline/overrides.json`**：对账出现无法自动闭合的**遗留特例**（如业余身份夺冠的跨年积分）时，在 `carryoverDeductions.<playerId>.<event-slug>` 添加 `{"season": <赛季代码>, "points": <正整数>, "note": "..."}`。**`season` 是强制字段**：构建加载时会校验，缺失或非正整数直接报错退出（rc=2，不写 data/）；对账时只在声明赛季生效（换季后旧条目自动失效，不会误扣）。若某天对账失败，先看 `tmp/failed-build/meta.json` 的 `mismatches`（选手/站点/金额），确认是规则变化还是新特例。
+- **`pipeline/players_zh.json`**：新球员未收录会自动回退显示英文名（不影响构建），在 `players` 下补一条 `"<PlayerID>": {"zh": "...", "en": "<与 snooker.org 一致的英文名>"}` 即可；`en` 不一致会被安全忽略。拼音/首字母由 `pypinyin` 自动生成。
+- **`pipeline/event_prizes.json`**：手动情景模拟的「预计成绩」选项。若官方调整某站奖金结构，或新增了没有历史奖金表的赛事，请同步更新；赛事页开赛前无签表时按上届口径整理。
+- **`pipeline/snooker_tracker/catalog.py`**：新赛事的中文名（`EVENT_CATALOG`）与举办国/国旗映射（`COUNTRIES`）。
+- **下一赛季初矩阵**依赖上一赛季单赛季榜中已存在的同站列；若新赛事没有历史列，矩阵会显示为空（参考值），不影响对账。
+- 换季后首次快照自动成为新 `history.json` 的起点；`history.json` 最多保留 60 期。
+
+---
+
+## 10. 测试与验收
+
+- **pytest（74 项）**：`pipeline/tests/`
+  - `test_parsers`：`0*` / `0` / 空白 / 冠军 / unfinished / 折叠列解析；T35、T42、T43、T31、日历、赛事页；**进行中比赛（`<tr class="…unfinished…">` + 部分比分）识别为 `live` 并保留在待赛/情景模拟中**；UTF-8 容错解码。
+  - `test_reconcile`：£0 恒等式；两年前待扣映射；积分重置识别；特例覆盖；`0*` 不扣分；£1 偏差也报警；差异选手/站点/金额；集合不一致。
+  - `test_simulate`：无假设时精确复现排名；进行中决赛只加 £55,000 差额；锁定保底不重复累加；剩余赛事实时/底盘公式；同球员同站后一条覆盖前一条。
+  - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取不覆盖数据；历史快照去重。
+  - `test_api_adapter`：未配置 / 401 / 403 / 可达但映射待验证 / 端点头与回退 HTML。
+  - `test_outputs`：仓库 `data/*.json` 对 4 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、当前赛事差额规则、单赛季边缘差额、赛程隔离、meta 一致性；不锁死具体比分，数据刷新后仍可通过）；并复核「已锁定 £5,400 球员（丁俊晖型）德国大师赛夺冠」：实时 +£(100,000 − GM25 待扣)、底盘 +£94,600，且模拟后 £0 恒等式仍成立。
+  - `test_ci_scripts`：`diff_data.py`（纯时间戳/meta 变化不误报、真实变化给出摘要、缺失文件视为变更、GITHUB_OUTPUT 输出格式）；`notify.py`（更新/静默/失败/部署失败四种策略、Bark/飞书/Slack/钉钉/企微/通用载荷、未配置静默、dry-run 与注入发送）；两个 workflow 的 YAML 结构断言（6 小时 cron、`force_deploy`/`notify` 布尔入参默认值、`repository_dispatch: refresh-rankings`、最小权限、`pages` / `pages-called-<run_id>` 父子不同组并发策略及与 workflow name 的耦合校验、`force_deploy` 无变化时的 ref 回退（commit 跳过 → `ref` 步骤回退 `git rev-parse HEAD` → deploy 正常执行）、去重→提交→`workflow_call` 链式部署、`inputs.ref || github.sha`、无硬编码密钥/本机路径）。
+  - `test_names`：拼音/首字母、英文回退与防错位、映射表格式。
+- **浏览器冒烟（28 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：期望值从当前 `data/*.json` 现算（榜首积分、待扣最多者、已锁定保底球员、进行中决赛的胜者与差额、WGP 边缘差额、对账人数），因此决赛进行中/结束后的快照都能跑；覆盖主表 128 行、拼音/中文搜索、排序、抽屉、矩阵节点到赛季末 £0、下一赛季矩阵、**已锁定 £5,400 球员（丁俊晖）德国大师赛夺冠：实时 +£100,000、赛季末 +£94,600**、决赛胜负模拟（只加差额、不重复累加）、单赛季三条线、赛程邀请赛打标、对账弹窗、**PWA manifest（standalone + 192/512/maskable 图标可达）**、页脚署名与致敬声明、移动卡片视图、移动端无横向溢出、无控制台报错。
+- **Schema**：`schemas/rankings.schema.json`、`one_year.schema.json`、`schedule.schema.json`、`meta.schema.json`（Draft 2020-12）。
+
+---
+
+## 11. 已知边界与说明
+
+- **数据时间性**：所有页面反映 snooker.org 的快照（快照生成时间与本次构建时间都显示在状态栏）。斯诺克赛事进行中（尤其决赛日）数值会随比赛进程变化，等下一轮定时刷新即可。
+- **单赛季榜的球员锦标赛（前 16）/ 巡回锦标赛（前 12）线**：官方资格线以各自赛前截止时的单赛季榜为准，这里按当前榜位次给出参考线与边缘差额（世界大奖赛前 32 是官方资格线）。
+- **「下一赛季初」矩阵**：待扣分按 2025/26 同站积分估算，未考虑届时职业资格变动（如升降级、重置），仅供参考；界面有明显标注。
+- **手动模拟的奖金表**：2027 年新版赛事页在开赛前没有签表/奖金信息，故按 2025/26 同站各轮整理（`event_prizes.json`）；`0*` 选项对应赛事页写作 `£X / £0` 的轮次。
+- **并列名次**：snooker.org 对同分球员按页面顺序顺延编号；模拟排名采用同一规则（按基线名次打破并列），因此不含假设时模拟结果与官方快照逐人一致。
+- **姓名**：`Liu Yang`（pid 4199）尚未确认中文写法，暂时回退显示英文名；其余 127 名主巡回赛球员均有中文名与拼音。
+- **官方 API**：当前仅预留可插拔适配器，未用于生产数据（见 §6）。
+- **PWA**：`manifest.webmanifest` + 192/512/maskable 图标，`display: standalone`，可安装为独立窗口应用；**不包含 Service Worker / 离线缓存**——数据必须实时，离线旧数据会误导排名判断。
+- **非官方项目**：源码 MIT（`LICENSE`，仅覆盖仓库源码）；`data/*.json` 排名数据版权归 snooker.org，仅供个人学习与信息整理，非商业使用；与 snooker.org、WST 均无关联或授权关系，视觉风格仅为致敬。
+
+---
+
+## 12. 视觉改版：WST 官网风格（致敬，非官方）
+
+> 先对 wst.tv 做了 **1 次低频采样**（`https://www.wst.tv/` 与 `https://www.wst.tv/rankings` 各一次，原始 HTML 与渲染后的计算样式保存在 `tmp/wst/`，不提交），按实测结果重做视觉；未改动任何数据口径、对账、模拟计算与视图功能。
+
+**实测提取的设计参数（wst.tv, 2026-12-20）**
+
+| 项 | 实测值 | 本站落点 |
+| --- | --- | --- |
+| 主品牌绯红 | `#D30038`（页面出现 71 次）、高亮红 `#F1002A` | `--c-brand` / `--c-brand-hot`：顶栏渐变条、激活导航、主按钮、热力最高档 |
+| 官方榜单底色 | 米白 `#FBFAEE`、白卡片 `#FFFFFF`、墨黑文字 `#141413` | 浅色主题（可选，`data-theme="light"`）完全照此还原 |
+| 官方排名徽章 | 第 1 名深墨底白字；第 2 名起为粉色 `#FF6BCE` 底深字；行高 56px、圆角 8px | `.rank-badge`（浅色主题：第 1 名 `#141413`，其余 `#FF6BCE`；深色主题：第 1 名绯红，其余深灰块） |
+| 字体 | 标题 Pockets（压缩运动无衬线大写）、正文 NB International | 开源替代并本地打包：**Barlow Condensed**（标题/徽章/标签/状态栏数字）+ **Inter**（正文与所有金额，`tabular-nums`），不请求任何外部字体 |
+| 辅助色 | 金 `#D3AF37`、黄 `#FFD237`、琥珀 `#FFB33A`、亮红 `#F1002A` | 金色：锁定保底/边缘差额/结转特例；热力矩阵沿用绿→黄绿→金黄→琥珀→绯红→绯红×金渐变 |
+| 几何母题 | 球架圆角三角 + 三颗球（官方 World Rankings / One Year List 徽标） | 原创绘制：`BrandMark` 头部标识、`TrianglePattern` 顶栏/进行中横幅/页脚装饰、`RackBullet` 列表符号；**所有图形均为原创，未使用任何官方商标文件** |
+
+**主题**
+
+- **默认主主题（深色 "Broadcast"）**：`#0d0d0c` 赛事转播级深底 + `#FBFAEE` 米白正文 + `#D30038` 绯红品牌色 + 金/粉/绿克制点缀；语义上把「品牌绯红」与「涨跌/成功绿（`--c-accent`，如 ▲ 上升、✓ 对账通过、线内）」彻底分开，避免红绿混淆。
+- **浅色主题（"Cream"）**：点右上角主题按钮切换，还原 wst.tv 官方榜单观感（米白底、白卡片、墨黑 1 号徽章、粉色 2+ 徽章、绯红激活标签）。
+- **排版与榜单利落感**：导航标签为绯红实心块（对应官方 "Official / Live" 红色分段按钮）；桌面端排名表/矩阵启用 **Sticky 表头**（在卡片内滚动，左侧「排名 + 选手」继续冻结），行高与留白更舒展；矩阵范围切换改为 WST 式分段控件；所有金额保持 `tabular-nums` 与 `£1,340,900` 千分位格式。
+- **期间运行状态**：进行中赛事的比赛行（`<tr class="…unfinished…">` 带部分比分）现在识别为 **live**，顶部横幅显示「决赛 · 进行中 · 周跃龙 1 : 4 吴宜泽」与下一阶段时间；情景模拟仍可提前切换两种夺冠结局（只加 +£55,000 差额）。
+- **页脚**：保留 `Data source: snooker.org`，并注明「视觉语言致敬 World Snooker Tour（wst.tv）……并非 WST 官方网站，与 WST、snooker.org 均无关联或授权关系；图标为原创绘制」。
+
+**图标资产（原创）**
+
+- 设计：绯红渐变圆角方底 + 白色圆角三角球架 + 白（母球/顶球）/ 金 `#FFD237` / 粉 `#FF8FDC` 三颗球。
+- `public/favicon.svg`、`public/favicon-16.png`、`public/favicon-32.png`、`public/apple-touch-icon.png`（180）；`public/pwa-192.png`、`public/pwa-512.png`、`public/pwa-maskable-512.png`（PWA manifest）；`assets/snooker-tracker.ico`（16/32/48/64/128/256 六种尺寸，供 Windows 快捷方式与任务栏使用）。
+- 重新生成：`uv run --project pipeline python scripts/generate_icons.py`（Pillow 以 1024px 超采样绘制后缩放，几何与 SVG 一致）；预览图输出到 `tmp/shots/icon-preview.png`。
+
+---
+
+## 13. Windows 桌面快捷方式（独立 App 窗口）
+
+生产构建 `dist/` 已配套一套静默启动器（全部在 `scripts/launcher/`，不污染桌面、不设开机自启、不改动其他项目）：
+
+| 文件 | 作用 |
+| --- | --- |
+| `start.vbs` | 双击入口：以隐藏窗口方式调用 `start.ps1`（**不弹黑框**；桌面快捷方式指向 `wscript.exe "…\start.vbs"`） |
+| `start.ps1` | ① 探测 `127.0.0.1:4173` 是否已监听（已监听则直接复用，重复双击不会起第二份服务）；② 若缺 `dist/index.html` 先静默执行一次 `npm run build`；③ 用隐藏窗口启动 `serve.py` 托管 `dist/`；④ 等端口就绪后，用 **Chrome/Edge 的 `--app=http://127.0.0.1:4173/` 独立应用窗口** 打开（专用 profile `%LOCALAPPDATA%\SnookerTracker\chrome-app-profile`，与主浏览器会话隔离、每次都是干净页面；两者都没有时回退默认浏览器）。支持 `-NoBrowser`、`-Port` 参数 |
+| `serve.py` | 仅监听 `127.0.0.1` 的轻量静态服务（stdlib `http.server`）：显式 MIME（`.json`→`application/json`、`.js`→`text/javascript`、`.svg`→`image/svg+xml`、woff2 等）、`Cache-Control: no-cache`、关闭请求日志避免管道阻塞、写入 `tmp/launcher/server.pid` |
+| `stop.ps1` | 只结束「PID 文件记录 + 命令行核验为本次项目 `serve.py`」的进程（`taskkill /T`），找不到时按 `serve.py` + 本项目路径 + 端口兜底匹配；**不会误杀其他 Python 进程** |
+| `refresh.ps1` / `refresh.vbs` | 刷新数据：`pipeline/` 下 `uv run python -m snooker_tracker.build`（在线抓取 → £0 对账 → 校验通过才替换 `data/`）→ `npm run build` 同步进 `dist/`；弹窗显示成败（成功后按 F5 刷新应用窗口即可）；失败时保留上一次成功快照。日志 `tmp/launcher/refresh.log` |
+| `trigger-refresh.ps1` | 一键触发**线上**刷新：调用本机已登录的 `gh workflow run update-data.yml`（脚本不含任何 token；`-ForceDeploy` / `-NoNotify` / `-Repo owner/name` / `-Watch` 可选；未安装 gh 或未登录时给出中文指引），方便赛后立刻刷新线上站点 |
+| `install-shortcut.ps1` | 通过 `[Environment]::GetFolderPath('Desktop')` 动态取真实桌面路径，创建 `斯诺克实时排名.lnk`：目标 `C:\Windows\System32\wscript.exe`，参数 `"…\scripts\launcher\start.vbs"`，工作目录 = 项目根目录，图标 = `assets\snooker-tracker.ico`。`-WithRefresh` 可额外创建 `刷新斯诺克数据.lnk`；**`-OnlineUrl https://<owner>.github.io/<repo>/` 直接创建线上 `--app=<Pages URL>` 快捷方式**（不再需要本地静态服务） |
+
+**已在本机创建**：桌面 `斯诺克实时排名.lnk`（目标 `wscript.exe` → `start.vbs`，图标 `assets/snooker-tracker.ico,0`，工作目录 = 项目根目录）。
+
+使用：
+
+- 双击桌面 **「斯诺克实时排名」** → 后台起服务 → 弹出无地址栏的独立应用窗口（标题栏/任务栏显示原创图标），首次约 2–4 秒。
+- 再次双击只会复用同一服务并打开/聚焦应用窗口；关闭窗口不会停服务（下次秒开），需要彻底停止时运行：
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\stop.ps1
+  ```
+
+- 刷新数据：在项目根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\refresh.ps1`（或 `wscript scripts\launcher\refresh.vbs` 静默运行并弹结果框），完成后在应用窗口按 F5 即可；也可以创建 `刷新斯诺克数据.lnk`：`run install-shortcut.ps1 -WithRefresh`。
+- 重新创建/移动项目后修复快捷方式：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\install-shortcut.ps1`（会自动用当前项目路径重写 `.lnk`）。
+- 手动前台启动（调试）：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\start.ps1` 或加 `-NoBrowser` 只起服务。
+- 进程与日志：`tmp/launcher/server.pid`、`server.out.log`、`server.err.log`、`refresh.log`（均在已忽略的 `tmp/` 下）；应用窗口的专用浏览器 profile 位于 `%LOCALAPPDATA%\SnookerTracker\`（删除该目录即可重置窗口尺寸等）。
+- **线上 URL 切换（`--app=<Pages URL>`）**：项目部署到 GitHub Pages 后（§8），运行 `install-shortcut.ps1 -OnlineUrl https://<owner>.github.io/<repo>/` 即可把桌面快捷方式改为 `chrome.exe --app=<Pages URL>`（专用 profile，与本地模式同一图标），或在 Chrome/Edge 中把线上站点「安装为应用」——之后不需要本地 `serve.py` 与 `start.ps1`。
+- **触发线上刷新**：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\launcher\trigger-refresh.ps1`（可选 `-ForceDeploy`、`-NoNotify`、`-Watch`）。
+
+---
+
+## 14. Attribution
+
+Data source: [snooker.org](https://www.snooker.org/) · 非商业个人项目 · 低频抓取（请求间隔 ≥ 2s、定时 ≥6h，自定义 User-Agent，本地缓存）
+
+源码采用 [MIT License](LICENSE)（仅覆盖仓库源码；`data/*.json` 排名数据版权归 snooker.org；与 WST、snooker.org 均无关联或授权关系）。

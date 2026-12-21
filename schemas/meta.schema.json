@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/meta.schema.json",
+  "title": "meta.json",
+  "type": "object",
+  "required": ["schemaVersion", "season", "updatedAtUtc", "updatedAtBeijing", "snapshot", "dataSource", "reconciliation", "stats"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "season": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+    },
+    "updatedAtUtc": { "type": "string" },
+    "updatedAtBeijing": { "type": "string" },
+    "snapshot": {
+      "type": "object",
+      "required": ["generatedAtUtc", "generatedAtBeijing"],
+      "properties": {
+        "generatedAtUtc": { "type": ["string", "null"] },
+        "generatedAtBeijing": { "type": ["string", "null"] },
+        "officialListUpdatedAfter": { "type": ["object", "null"] },
+        "prevSnapshotAtUtc": { "type": ["object", "null"] }
+      }
+    },
+    "dataSource": {
+      "type": "object",
+      "required": ["mode", "buildMode", "attribution", "nonCommercial", "docs"],
+      "properties": {
+        "mode": { "enum": ["html", "api"] },
+        "buildMode": { "enum": ["live", "offline-fixtures"] },
+        "name": { "type": "string" },
+        "attribution": { "type": "string" },
+        "nonCommercial": { "type": "boolean" },
+        "docs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "url", "fetchedAtUtc", "bytes", "sha256"],
+            "properties": {
+              "key": { "type": "string" },
+              "url": { "type": "string" },
+              "fetchedAtUtc": { "type": "string" },
+              "generatedAtUtc": { "type": ["string", "null"] },
+              "bytes": { "type": "integer" },
+              "sha256": { "type": "string" }
+            }
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "requestedByConfigured": { "type": "boolean" }
+      }
+    },
+    "apiAdapter": { "type": ["object", "null"] },
+    "reconciliation": {
+      "type": "object",
+      "required": ["ok", "tolerance", "rule", "groups", "mismatchCount", "mismatches", "pointsResetPlayers", "overridesApplied", "checks"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "tolerance": { "const": 0 },
+        "rule": { "type": "string" },
+        "groups": {
+          "type": "object",
+          "required": ["top20", "top64", "all"],
+          "properties": {
+            "top20": { "$ref": "#/$defs/group" },
+            "top64": { "$ref": "#/$defs/group" },
+            "all": { "$ref": "#/$defs/group" }
+          }
+        },
+        "mismatchCount": { "type": "integer", "minimum": 0 },
+        "mismatches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["playerId", "name", "liveTotal", "defendingTotal", "lockedGuaranteed", "floorTotal", "expectedFloor", "diff", "defendingSites"],
+            "properties": {
+              "playerId": { "type": "integer" },
+              "name": { "type": "string" },
+              "nameZh": { "type": ["string", "null"] },
+              "provisionalRank": { "type": "integer" },
+              "liveTotal": { "type": "integer" },
+              "defendingTotal": { "type": "integer" },
+              "lockedGuaranteed": { "type": "integer" },
+              "floorTotal": { "type": "integer" },
+              "expectedFloor": { "type": "integer" },
+              "diff": { "type": "integer" },
+              "defendingSites": { "type": "array" },
+              "lockedSites": { "type": "array" }
+            }
+          }
+        },
+        "pointsResetPlayers": { "type": "array", "items": { "type": "integer" } },
+        "overridesApplied": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["playerId", "eventSlug", "points"],
+            "properties": {
+              "playerId": { "type": "integer" },
+              "name": { "type": "string" },
+              "eventSlug": { "type": "string" },
+              "points": { "type": "integer" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "ok"],
+            "properties": {
+              "name": { "type": "string" },
+              "ok": { "type": "boolean" },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "stats": { "type": "object" },
+    "names": { "type": "object" },
+    "prevColumns": { "type": "object" },
+    "currentColumns": { "type": "object" }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "required": ["checked", "ok", "mismatchCount", "maxAbsDiff"],
+      "properties": {
+        "checked": { "type": "integer" },
+        "ok": { "type": "integer" },
+        "mismatchCount": { "type": "integer" },
+        "maxAbsDiff": { "type": "integer" }
+      }
+    }
+  }
+}

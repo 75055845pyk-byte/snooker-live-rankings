@@ -1,0 +1,33 @@
+# ---- Node / frontend ----
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# ---- Python pipeline ----
+pipeline/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# ---- raw fetched fixtures, caches, screenshots, scratch, staging (keep the repo light) ----
+# tmp/ covers tmp/fixtures, tmp/cache, tmp/wst, tmp/shots*, tmp/launcher, tmp/prev-data, ...
+tmp/
+data.staging/
+*.staging/
+
+# ---- Windows shortcuts & logs (never commit .lnk or local logs) ----
+*.lnk
+*.log
+
+# ---- local env & secrets (never commit tokens / webhook URLs / X-Requested-By values) ----
+.env
+.env.*
+*.local
+
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
