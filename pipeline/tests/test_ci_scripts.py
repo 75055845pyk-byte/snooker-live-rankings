@@ -317,9 +317,13 @@ def test_deploy_workflow_supports_push_dispatch_and_workflow_call():
 
 
 def test_workflows_contain_no_hardcoded_secrets_or_local_paths():
+    # token-like prefixes are assembled at runtime so this guard itself never looks like a secret to scanners
+    token_prefixes = ("gh" + "p_", "gh" + "o_", "gh" + "s_", "gh" + "r_", "github" + "_pat_")
+    token_rx = re.compile("(?:" + "|".join(map(re.escape, token_prefixes)) + r")[A-Za-z0-9_]{16,}")
+    slack_hook_rx = re.compile("hooks[.]" + "slack[.]com/services/" + r"[A-Za-z0-9/]{12,}")
     for name in ("update-data.yml", "deploy.yml"):
         text = (REPO_ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         assert "C:\\Users" not in text and "C:/Users" not in text and "/home/" not in text
-        assert not re.search(r"(ghp_[A-Za-z0-9]{20,}|github_pat_|https://hooks\.slack\.com/services/[A-Za-z0-9/]{12,})", text)
+        assert not token_rx.search(text) and not slack_hook_rx.search(text)
         # every secret usage is via the secrets context
         assert "secrets." in text or name == "deploy.yml"
