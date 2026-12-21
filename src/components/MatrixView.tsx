@@ -6,13 +6,13 @@ import { cellDefending, cellLocked, modeEvents, nodeProjection } from '../lib/si
 import { showToast } from '../lib/toast'
 import { EmptyState, Flag, RankDelta } from './ui'
 
-/** 中文短名：拉丁转写名取「·」后的姓，中文名保持原样，用于手机冻结列。 */
+/** 中文短名：拉丁转写名取「·」后的姓，超过 5 字精简避免手机 98px 冻结列截断。 */
 function shortName(p: Player): string {
   const name = playerName(p)
-  if (name.includes('·')) return name.split('·').pop() || name
-  if (p.nameZh) return p.nameZh.length > 3 ? p.nameZh.slice(-3) : p.nameZh
-  const parts = name.split(/\s+/)
-  return parts[parts.length - 1] || name
+  let s = name.includes('·') ? (name.split('·').pop() || name) : p.nameZh ? p.nameZh : (name.split(/\s+/).pop() || name)
+  if (/[\u4e00-\u9fff]/.test(s) && s.length > 5) s = s.slice(0, 4)
+  else if (!name.includes('·') && p.nameZh && s.length > 3) s = s.slice(-3)
+  return s
 }
 
 interface DefEv {
@@ -91,9 +91,9 @@ function DefCell({ cell, ev, settled }: { cell: DefendingCell; ev: DefEv; settle
     )
   }
   if (cell.kind === 'zero') {
-    return <span className={cx('heat-cell cell-zero', dim)} title={cellTitle(cell, ev)}>·</span>
+    return <span className={cx('heat-cell cell-zero', dim)} title={cellTitle(cell, ev)}>0</span>
   }
-  return <span className={cx('heat-cell cell-blank', dim)} title={cellTitle(cell, ev)}>·</span>
+  return <span className={cx('heat-cell cell-blank', dim)} title={cellTitle(cell, ev)}>–</span>
 }
 
 const NODE_AFTER: Record<string, string> = {
@@ -515,8 +515,15 @@ export function MatrixView({
                       return (
                         <tr key={p.id} className="row-hover" onClick={() => onOpenPlayer(p.id)}>
                           <td className="sticky-col sticky-col-rank text-center">
-                            <span className="num text-[13px] font-bold text-ink md:text-[14px]">{p.provisionalRank}</span>
-                            <div><RankDelta delta={p.rankChange} className="mt-0.5 !text-[10px] md:mt-1" /></div>
+                            <span className="num text-[13px] font-bold text-ink md:text-[14px]">
+                              {off ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank}
+                            </span>
+                            <div>
+                              <RankDelta
+                                delta={off ? (p.officialRankChange ?? 0) : p.rankChange}
+                                className="mt-0.5 !text-[10px] md:mt-1"
+                              />
+                            </div>
                           </td>
                           <td className="sticky-col sticky-col-name">
                             <div className="sticky-name-inner">
@@ -558,7 +565,7 @@ export function MatrixView({
       {/* 图例与规则：默认折叠，渐进披露 */}
       <details className="card-soft px-3.5 py-2.5 text-[11.5px] text-muted">
         <summary className="cursor-pointer list-none font-semibold text-ink2">
-          图例与说明 <span className="ml-1 font-normal text-muted">色块 = 待扣金额 · · = 无待扣 · 0* = 种子首轮仅奖金不计分</span>
+          图例与说明 <span className="ml-1 font-normal text-muted">色块 = 待扣金额 · 0 = 参赛 0 分 · – = 未参赛 · 0* = 仅奖金不计分</span>
         </summary>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 leading-relaxed">
           <span className="inline-flex items-center gap-1">
@@ -567,7 +574,8 @@ export function MatrixView({
             <span className="heat-cell heat-5 !min-w-0 !px-1.5 !py-0.5 !text-[10px]">100k</span>
           </span>
           <span><span className="cell-prize-only !min-w-0 !px-1.5 !py-0.5 !text-[10px]">0*</span> 种子/高排位首轮出局只拿奖金不计积分</span>
-          <span><span className="heat-cell cell-zero !min-w-0 !px-1 !py-0 !text-[12px]">·</span> 无待扣</span>
+          <span><span className="heat-cell cell-zero !min-w-0 !px-1 !py-0 !text-[11px]">0</span> 参赛但 0 分</span>
+          <span><span className="heat-cell cell-blank !min-w-0 !px-1 !py-0 !text-[12px]">–</span> 未参赛 / 无待扣</span>
           <span><span className="text-muted underline decoration-dotted">–</span> 积分重置</span>
           <span><span className="text-gold">†</span> 遗留特例（如 2025 世锦赛业余冠军）</span>
           <span><Lock className="inline h-3 w-3 text-gold" /> 已提前锁定 / 已计入的资格赛保底</span>

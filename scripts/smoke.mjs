@@ -29,7 +29,19 @@ const invDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'invitationals.jso
 const matchesDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'matches.json'), 'utf-8'))
 const oddsDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'odds.json'), 'utf-8'))
 const matchCount = matchesDoc.matches.length
-const matchTodayCount = matchesDoc.matches.filter((m) => m.dateBeijing === matchesDoc.today).length
+const nextIsoDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + 1))
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
+}
+const matchTomorrow = nextIsoDate(matchesDoc.today)
+const isTodayMatch = (m) => {
+  if (m.dateBeijing === matchesDoc.today) return true
+  if (m.dateBeijing !== matchTomorrow) return false
+  const h = Number((m.timeBeijing || '').split(':')[0])
+  return Number.isFinite(h) && h >= 0 && h < 5
+}
+const matchTodayCount = matchesDoc.matches.filter(isTodayMatch).length
 const matchMastersCount = matchesDoc.matches.filter((m) => m.seriesKey === 'masters').length
 const matchGermanCount = matchesDoc.matches.filter((m) => m.seriesKey === 'german-masters').length
 const focusMatchEvent = matchesDoc.events.find((e) => e.status === 'in_progress' || e.status === 'today_start') || matchesDoc.events[0]
@@ -171,14 +183,15 @@ try {
 
   const matchRows = page.locator('[data-testid="match-row"]')
   const firstMatchText = norm(await matchRows.first().innerText())
+  const firstGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   const firstMatchBox = await matchRows.first().boundingBox()
   check(
-    `近期对阵 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} compact ~56px rows`,
+    `近期对阵 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} compact ~56px rows grouped by date/stage`,
     matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 52 && firstMatchBox.height <= 60 &&
-      firstMatchText.includes('今日 19:00') && firstMatchText.includes('冠军联赛 · 第 1 组 · A 组 · BO5') &&
-      firstMatchText.includes('未开赛') && firstMatchText.includes('威尔逊') && firstMatchText.includes('vs') && firstMatchText.includes('穆迪') &&
+      firstGroupHeadText.includes('今日') && firstGroupHeadText.includes('冠军联赛 · 第 1 组 · A 组 · BO5') &&
+      firstMatchText.includes('19:00') && firstMatchText.includes('未开赛') && firstMatchText.includes('威尔逊') && firstMatchText.includes('vs') && firstMatchText.includes('穆迪') &&
       (await page.locator('[data-testid="match-odds"]').count()) === 0 && oddsDoc.matches.length === 0,
-    `${firstMatchText} | h=${firstMatchBox?.height}`,
+    `${firstGroupHeadText} || ${firstMatchText} | h=${firstMatchBox?.height}`,
   )
   check(
     `近期对阵 filters carry counts: 全部 ${matchCount} / 今日 ${matchTodayCount} / 大师赛 ${matchMastersCount} / 德国赛 ${matchGermanCount}`,
@@ -187,40 +200,43 @@ try {
       norm(await page.locator('[data-testid="match-filter-masters"]').innerText()).includes(`大师赛 ${matchMastersCount}`) &&
       norm(await page.locator('[data-testid="match-filter-german"]').innerText()).includes(`德国赛 ${matchGermanCount}`),
   )
-  // filter 今日
+  // filter 今日 (includes next-day 00:00–05:00 late-night UK session)
   await page.locator('[data-testid="match-filter-today"]').click()
   await page.waitForTimeout(200)
   const todayDates = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.date))
+  const todayShown = Math.min(8, matchTodayCount)
   check(
-    `match filter 今日 shows ${matchTodayCount} Beijing-today fixtures only (no 展开 All when fewer than 8)`,
-    (await matchRows.count()) === matchTodayCount && todayDates.every((d) => d === matchesDoc.today) &&
-      (await page.locator('[data-testid="match-expand"]').count()) === 0,
-    JSON.stringify(todayDates),
+    `match filter 今日 shows today + next-day 00:00–05:00 fixtures (${matchTodayCount} total, ${todayShown} shown)`,
+    (await matchRows.count()) === todayShown &&
+      todayDates.every((d) => d === matchesDoc.today || d === matchTomorrow),
+    JSON.stringify({ count: todayDates.length, matchTodayCount, todayDates }),
   )
   // filter 大师赛
   await page.locator('[data-testid="match-filter-masters"]').click()
   await page.waitForTimeout(200)
   const mastersRowText = norm(await matchRows.first().innerText())
+  const mastersGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   const mastersSeries = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.series))
   check(
     `match filter 大师赛 shows ${matchMastersCount} Masters R1 fixtures from invitationals.json (16 强 · BO11 · 1/10 21:00)`,
     (await matchRows.count()) === matchMastersCount && mastersSeries.every((s) => s === 'masters') &&
-      mastersRowText.includes('1/10 21:00') && mastersRowText.includes('大师赛 · 16 强 · BO11') &&
+      mastersRowText.includes('1/10 21:00') && mastersGroupHeadText.includes('大师赛 · 16 强 · BO11') &&
       mastersRowText.includes('吴宜泽') && mastersRowText.includes('卡特') && mastersRowText.includes('未开赛'),
-    mastersRowText,
+    `${mastersGroupHeadText} || ${mastersRowText}`,
   )
   // filter 德国赛 (16 > 8 -> collapsed to 8 + 展开全部)
   await page.locator('[data-testid="match-filter-german"]').click()
   await page.waitForTimeout(200)
   const germanRowText = norm(await matchRows.first().innerText())
   const germanSeries = await matchRows.evaluateAll((els) => els.map((el) => el.dataset.series))
+  const germanGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   check(
     `match filter 德国赛 collapses ${matchGermanCount} Berlin held-over R1 fixtures from draws.json to 8 rows + 展开`,
     (await matchRows.count()) === 8 && germanSeries.every((s) => s === 'german-masters') &&
-      germanRowText.includes('1/25 22:00') && germanRowText.includes('德国赛 · 64 强 · BO9') &&
+      germanRowText.includes('1/25 22:00') && germanGroupHeadText.includes('德国赛 · 64 强 · BO9') &&
       germanRowText.includes('特鲁姆普') && germanRowText.includes('奥唐纳') &&
       norm(await page.locator('[data-testid="match-expand"]').innerText()).includes(`展开全部 ${matchGermanCount} 场`),
-    germanRowText,
+    `${germanGroupHeadText} || ${germanRowText}`,
   )
   await page.locator('[data-testid="match-expand"]').click()
   await page.waitForTimeout(220)
@@ -237,7 +253,7 @@ try {
     `match 展开全部 shows all ${matchCount} fixtures sorted by kickoff time`,
     (await matchRows.count()) === matchCount &&
       norm(await page.locator('[data-testid="match-expand"]').innerText()).includes('收起') &&
-      (await matchRows.first().innerText()).includes('今日 19:00'),
+      (await matchRows.first().innerText()).includes('19:00'),
   )
   await page.locator('[data-testid="match-expand"]').click()
   await page.waitForTimeout(200)
@@ -1075,10 +1091,10 @@ try {
   )
   check(
     'Masters SF (2 cards) & Final (1 card) are structured TBD cards with Beijing time and 11/19-frame formats',
-    sfCards.every((c) => c.tbd === 'true' && c.flags === 0 && c.tbdRows === 2 && c.tbdMarkers === 2 && c.text.includes('待定') && c.text.includes('胜者') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
+    sfCards.every((c) => c.tbd === 'true' && c.flags === 0 && c.tbdRows === 2 && c.tbdMarkers === 2 && c.text.includes('待定') && c.text.includes('胜者') && c.text.includes('北京时间') && c.text.includes('时间暂定') && c.text.includes('11 局 6 胜')) &&
       sfCards[0].text.includes('QF1 胜者') && sfCards[0].text.includes('QF2 胜者') && sfCards[1].text.includes('QF3 胜者') && sfCards[1].text.includes('QF4 胜者') &&
       fCards[0].tbd === 'true' && fCards[0].flags === 0 && fCards[0].tbdRows === 2 && fCards[0].tbdMarkers === 2 && fCards[0].text.includes('SF1 胜者') && fCards[0].text.includes('SF2 胜者') &&
-      fCards[0].text.includes('19 局 10 胜') && fCards[0].text.includes('北京时间'),
+      fCards[0].text.includes('19 局 10 胜（两阶段）') && fCards[0].text.includes('第一阶段'),
     JSON.stringify([...sfCards, ...fCards].map((c) => [c.slot, c.tbd, c.flags, norm(c.text).slice(0, 80)])),
   )
   check(
@@ -1348,9 +1364,9 @@ try {
     JSON.stringify(iosMeta),
   )
   check(
-    'dark theme tokens: warm charcoal bg #101312, panel #171B19, theme-color #101312, safe-top felt-green #0f4c35',
+    'dark theme tokens: warm charcoal bg #101312, panel #171B19, theme-color #101312, safe-top matches dark bg #101312',
     iosMeta.theme === 'dark' && iosMeta.bodyBg === 'rgb(16, 19, 18)' && iosMeta.panelBg === 'rgb(23, 27, 25)' &&
-      iosMeta.themeColor === '#101312' && iosMeta.safeBg === 'rgb(15, 76, 53)',
+      iosMeta.themeColor === '#101312' && iosMeta.safeBg === 'rgb(16, 19, 18)',
     JSON.stringify(iosMeta),
   )
   await page.getByRole('button', { name: '切换深浅色主题' }).click()
@@ -1433,7 +1449,7 @@ try {
     `mobile 赛程 first screen: compact focus strip (≤120px) for 冠军联赛第 1 组 今日开赛 with 看榜单 / ${focusSimLabel}, no overflow`,
     !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 120 && mFocusBox.y + mFocusBox.height <= 788 &&
       mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes('今日开赛') &&
-      mFocus.includes('Mattioli Arena · Leicester') &&
+      !mFocus.includes('Mat...') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
       (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
       norm(await m.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
@@ -1627,8 +1643,8 @@ try {
     }
   })
   check(
-    'mobile matrix frozen columns are compact 34px rank + 88px short name = 122px (within 118–132px)',
-    !!mm && mm.rankW === 34 && mm.nameW === 88 && mm.frozen >= 118 && mm.frozen <= 132,
+    'mobile matrix frozen columns are compact 34px rank + 98px short name = 132px (within 118–136px)',
+    !!mm && mm.rankW === 34 && mm.nameW === 98 && mm.frozen >= 118 && mm.frozen <= 136,
     JSON.stringify(mm && { rankW: mm.rankW, nameW: mm.nameW, frozen: mm.frozen }),
   )
   check(
@@ -1699,8 +1715,8 @@ try {
     }
   })
   check(
-    'mobile matrix renders 0/blank as tiny muted · dots (zero vs blank opacity differ, no noisy zeros)',
-    cellInfo.zero > 0 && cellInfo.blank > 0 && cellInfo.zeroStyle?.text.includes('·') && cellInfo.blankStyle?.text.includes('·') &&
+    'mobile matrix renders 0 (played 0 pts) vs – (blank) distinctly',
+    cellInfo.zero > 0 && cellInfo.blank > 0 && cellInfo.zeroStyle?.text.trim() === '0' && cellInfo.blankStyle?.text.trim() === '–' &&
       cellInfo.zeroStyle.opacity !== cellInfo.blankStyle.opacity && cellInfo.zeroStyle.w <= 20 && cellInfo.zeroStyle.h <= 20,
     JSON.stringify({ zero: cellInfo.zero, blank: cellInfo.blank, prize: cellInfo.prize, reset: cellInfo.reset, z: cellInfo.zeroStyle, b: cellInfo.blankStyle }),
   )
@@ -1712,7 +1728,7 @@ try {
   })
   check(
     'mobile matrix legend is folded by default with a one-line summary',
-    !!mLegend && mLegend.open === false && norm(mLegend.summary).includes('色块 = 待扣金额') && norm(mLegend.summary).includes('0* = 种子首轮仅奖金不计分'),
+    !!mLegend && mLegend.open === false && norm(mLegend.summary).includes('色块 = 待扣金额') && norm(mLegend.summary).includes('0 = 参赛 0 分') && norm(mLegend.summary).includes('0* = 仅奖金不计分'),
     JSON.stringify(mLegend),
   )
 
@@ -1754,8 +1770,8 @@ try {
     }
   })
   check(
-    `mobile next-season matrix keeps frozen 122px cols & lists ${rankings.nextSeason.events.length} historical columns (internal scroll, no page overflow)`,
-    !!mNs && mNs.rankW === 34 && mNs.nameW === 88 && mNs.cols.length === rankings.nextSeason.events.length &&
+    `mobile next-season matrix keeps frozen 132px cols & lists ${rankings.nextSeason.events.length} historical columns (internal scroll, no page overflow)`,
+    !!mNs && mNs.rankW === 34 && mNs.nameW === 98 && mNs.cols.length === rankings.nextSeason.events.length &&
       Math.abs(mNs.thRankLeft - mNs.scrollLeftEdge) <= 1 && Math.abs(mNs.thNameLeft - (mNs.thRankLeft + 34)) <= 1 &&
       !mNs.overflowPage && mNs.scrollW > mNs.clientW,
     JSON.stringify(mNs && { rankW: mNs.rankW, nameW: mNs.nameW, cols: mNs.cols.length, sw: mNs.scrollW, cw: mNs.clientW, over: mNs.overflowPage }),
@@ -2041,8 +2057,8 @@ try {
     bodyBg: getComputedStyle(document.body).backgroundColor,
   }))
   check(
-    'mobile dark theme + iOS safe-area strip: charcoal bg #101312, felt-green safe-top #0f4c35',
-    mSafe.theme === 'dark' && mSafe.bodyBg === 'rgb(16, 19, 18)' && mSafe.bg === 'rgb(15, 76, 53)',
+    'mobile dark theme + iOS safe-area strip: charcoal bg #101312, safe-top blends with dark bg #101312',
+    mSafe.theme === 'dark' && mSafe.bodyBg === 'rgb(16, 19, 18)' && mSafe.bg === 'rgb(16, 19, 18)',
     JSON.stringify(mSafe),
   )
   await mctx.close()
@@ -2088,9 +2104,9 @@ try {
     const slots = op.locator('[data-testid="match-odds"]')
     const slot0 = norm(await slots.first().innerText())
     check(
-      'optional 赛前参考 odds slot renders only on matched rows: two equal columns 1.65 / 2.20 + 赛前参考 · 非实时 · 16:30 (no overflow)',
+      'optional 赛前参考 odds slot renders only on matched rows: two equal columns 1.65 / 2.20 + 赛前参考 · 16:30 (no overflow)',
       (await slots.count()) === 2 && slot0.includes('1.65') && slot0.includes('2.20') &&
-        slot0.includes('赛前参考 · 非实时 · 16:30') &&
+        slot0.includes('赛前参考 · 16:30') &&
         (await op.locator('[data-testid="match-row"]').first().getAttribute('data-match-id')) === matchesDoc.matches[0].id &&
         (await op.locator('[data-testid="match-row"]').nth(2).locator('[data-testid="match-odds"]').count()) === 0 &&
         !(await op.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),

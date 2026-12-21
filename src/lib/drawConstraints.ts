@@ -46,6 +46,8 @@ export interface ConflictItem {
   assumptionIds: string[]
   playerIds: number[]
   message: string
+  /** Optional per-player perspective message for single assumption chips (e.g. "与对方同在上半区…"). */
+  chipMessages?: Record<number, string>
   roundOrder?: number
 }
 
@@ -449,7 +451,7 @@ function pairConflict(
   tree: TreeIndex,
   a: { playerId: number; name: string; mapped: MappedStage; stageKey: string | null; stageLabel?: string; path: DrawMatch[] },
   b: { playerId: number; name: string; mapped: MappedStage; stageKey: string | null; stageLabel?: string; path: DrawMatch[] },
-): { code: ConflictItem['code']; message: string; roundOrder: number } | null {
+): { code: ConflictItem['code']; message: string; reasonForA: string; reasonForB: string; roundOrder: number } | null {
   if (a.playerId === b.playerId) return null
   const meet = lcaMatch(a.path, b.path)
   if (!meet) return null
@@ -458,38 +460,28 @@ function pairConflict(
   const rb = resultAt(b.mapped, r)
   if (ra.wins && rb.wins) {
     if (r === tree.lastRoundOrder) {
-      return { code: 'tree_winner_unique', message: `与${b.name}会师决赛，最多 1 人夺冠`, roundOrder: r }
+      const tail = '会师决赛，最多 1 人夺冠'
+      return { code: 'tree_winner_unique', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
     }
     if (r === tree.lastRoundOrder - 1) {
-      return {
-        code: 'tree_winner_unique',
-        message: `与${b.name}${halfPhrase(meet)}，最多 1 人进决赛`,
-        roundOrder: r,
-      }
+      const tail = `${halfPhrase(meet)}，最多 1 人进决赛`
+      return { code: 'tree_winner_unique', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
     }
-    return {
-      code: 'tree_winner_unique',
-      message: `与${b.name}同处 ${sectionLabel(tree, meet)}，最多 1 人进 ${nextStageLabel(tree, meet)}`,
-      roundOrder: r,
-    }
+    const tail = `同处 ${sectionLabel(tree, meet)}，最多 1 人进 ${nextStageLabel(tree, meet)}`
+    return { code: 'tree_winner_unique', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
   }
   if (ra.losesHere && rb.losesHere) {
     const shortA = stageShortLabel(a.stageKey, a.stageLabel)
     if (r === tree.lastRoundOrder) {
-      return { code: 'tree_meet', message: `与${b.name}会师决赛，不能同时止步亚军`, roundOrder: r }
+      const tail = '会师决赛，不能同时止步亚军'
+      return { code: 'tree_meet', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
     }
     if (r === tree.lastRoundOrder - 1) {
-      return {
-        code: 'tree_meet',
-        message: `与${b.name}${halfPhrase(meet)}，将在半决赛直接相遇，不能同时止步 ${shortA}`,
-        roundOrder: r,
-      }
+      const tail = `${halfPhrase(meet)}，将在半决赛直接相遇，不能同时止步 ${shortA}`
+      return { code: 'tree_meet', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
     }
-    return {
-      code: 'tree_meet',
-      message: `与${b.name}将在 ${meet.roundNameZh || meet.round}直接相遇，不能同时止步 ${shortA}`,
-      roundOrder: r,
-    }
+    const tail = `将在 ${meet.roundNameZh || meet.round}直接相遇，不能同时止步 ${shortA}`
+    return { code: 'tree_meet', message: `${a.name}与${b.name}${tail}`, reasonForA: `与${b.name}${tail}`, reasonForB: `与${a.name}${tail}`, roundOrder: r }
   }
   return null
 }
@@ -583,7 +575,7 @@ function candidateBracketReason(
   const me = { playerId, name, mapped, stageKey, stageLabel, path: profile!.path }
   for (const other of rest) {
     const c = pairConflict(tree, me, other)
-    if (c) return c.message
+    if (c) return c.reasonForA
   }
   return null
 }
@@ -661,6 +653,10 @@ export function validateAssumptions(opts: {
             assumptionIds: [a.e.id, b.e.id],
             playerIds: [a.e.playerId, b.e.playerId],
             message: c.message,
+            chipMessages: {
+              [a.e.playerId]: c.reasonForA,
+              [b.e.playerId]: c.reasonForB,
+            },
             roundOrder: c.roundOrder,
           })
         }

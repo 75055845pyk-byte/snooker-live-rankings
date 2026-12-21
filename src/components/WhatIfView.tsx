@@ -16,6 +16,7 @@ import {
   type PrizeStageLite,
 } from '../lib/drawConstraints'
 import { showToast } from '../lib/toast'
+import { useModalA11y } from '../lib/useModalA11y'
 import { Flag, RankDelta } from './ui'
 
 interface EventOption {
@@ -225,15 +226,15 @@ function ImpactTable({
                   </span>
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 text-[11px]">
-                  <div>
-                    <span className="text-muted">{off ? '正式积分' : '预览积分'} </span>
-                    <span className="num font-bold text-ink">{fmtMoney(sim.liveTotal)}</span>
-                    {sim.liveDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.liveDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.liveDelta)}</span>}
+                  <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+                    <span className="text-muted">{off ? '正式积分' : '预览积分'}</span>
+                    <span className="num whitespace-nowrap font-bold text-ink">{fmtMoney(sim.liveTotal)}</span>
+                    {sim.liveDelta !== 0 && <span className={cx('num whitespace-nowrap font-semibold', sim.liveDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.liveDelta)}</span>}
                   </div>
-                  <div className="text-right">
-                    <span className="text-muted">底盘 #{sim.floorRank} </span>
-                    <span className="num font-bold text-ink">{fmtMoney(sim.floorTotal)}</span>
-                    {sim.floorDelta !== 0 && <span className={cx('num ml-1 font-semibold', sim.floorDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.floorDelta)}</span>}
+                  <div className="flex flex-wrap items-baseline justify-end gap-x-1 gap-y-0.5 text-right">
+                    <span className="text-muted">底盘 #{sim.floorRank}</span>
+                    <span className="num whitespace-nowrap font-bold text-ink">{fmtMoney(sim.floorTotal)}</span>
+                    {sim.floorDelta !== 0 && <span className={cx('num whitespace-nowrap font-semibold', sim.floorDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.floorDelta)}</span>}
                   </div>
                 </div>
               </button>
@@ -611,7 +612,7 @@ export function WhatIfView({
             <select
               value={eventKey}
               onChange={(e) => setEventKey(e.target.value)}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-[13px] font-semibold text-ink outline-none focus:border-brand/60"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-[13px] font-medium text-ink outline-none focus:border-brand/60 md:font-semibold"
               aria-label="选择赛事"
             >
               {eventOptions.map((o) => (
@@ -671,8 +672,8 @@ export function WhatIfView({
                       'flex min-w-0 items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11.5px] leading-tight transition',
                       !opt.feasible
                         ? selected
-                          ? 'border-danger/45 bg-danger/[0.06] text-muted opacity-70'
-                          : 'border-line bg-panel/60 text-muted opacity-45 hover:opacity-65'
+                          ? 'border-dashed border-danger/55 bg-danger/[0.08] text-ink2'
+                          : 'border-dashed border-line2 bg-panel2/60 text-muted hover:border-line2 hover:bg-panel2'
                         : selected
                           ? 'border-brand bg-brand/10 font-semibold text-ink'
                           : 'border-line bg-panel text-ink2 hover:border-line2',
@@ -682,7 +683,7 @@ export function WhatIfView({
                       <span className="block truncate" title={opt.labelZh}>
                         {chipLabel}
                       </span>
-                      {!opt.feasible && <span className="mt-0.5 block text-[9.5px] font-semibold text-warn">冲突</span>}
+                      {!opt.feasible && <span className="mt-0.5 block text-[9.5px] font-bold text-warn">冲突</span>}
                     </span>
                     <span className="num shrink-0 text-[11px] font-semibold text-muted">+{fmtMoney(opt.points)}</span>
                   </button>
@@ -690,7 +691,7 @@ export function WhatIfView({
               })}
             </div>
             <p
-              className={cx('min-h-[17px] text-[11px] leading-snug', shownStageReason ? 'font-medium text-warn' : 'text-muted')}
+              className={cx('min-h-[34px] text-[11px] leading-snug', shownStageReason ? 'font-medium text-warn' : 'text-muted')}
               data-testid="stage-conflict-reason"
               data-conflict={shownStageReason ? 'true' : 'false'}
             >
@@ -708,7 +709,10 @@ export function WhatIfView({
               const isAuto = a.source === 'auto'
               const chk = validation.byAssumption[a.id]
               const chipConflict = !!chk && !chk.feasible
-              const conflictMsg = chipConflict ? validation.conflicts.find((c) => c.assumptionIds.includes(a.id))?.message : null
+              const conflictItem = chipConflict ? validation.conflicts.find((c) => c.assumptionIds.includes(a.id)) : null
+              const conflictMsg = conflictItem
+                ? conflictItem.chipMessages?.[a.playerId] ?? conflictItem.message
+                : null
               return (
                 <span
                   key={a.id}
@@ -745,10 +749,10 @@ export function WhatIfView({
                   <button
                     type="button"
                     onClick={() => onAssumptionsChange(isAuto ? assumptions.filter((x) => x.source !== 'auto') : assumptions.filter((x) => x.id !== a.id))}
-                    className="rounded p-0.5 text-muted hover:text-ink"
+                    className="hit-expand inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel2 hover:text-ink"
                     aria-label="移除假设"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </span>
               )
@@ -865,23 +869,14 @@ export function WhatIfDrawer({
   onClose: () => void
   seedPlayerId?: number | null
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose])
+  const dialogRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useModalA11y(dialogRef, onClose, closeRef)
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-stretch md:justify-end" role="dialog" aria-modal="true" aria-label="情景推演" data-testid="whatif-drawer">
       <div className="anim-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="anim-drawer relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bgsoft shadow-2xl md:h-full md:max-h-none md:w-[620px] md:max-w-[96vw] md:rounded-none md:border-l md:border-t-0">
+      <aside ref={dialogRef} tabIndex={-1} className="anim-drawer relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bgsoft shadow-2xl outline-none md:h-full md:max-h-none md:w-[620px] md:max-w-[96vw] md:rounded-none md:border-l md:border-t-0">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <FlaskConical className="h-4 w-4 text-gold" />
@@ -897,15 +892,16 @@ export function WhatIfDrawer({
               <button
                 type="button"
                 onClick={() => onAssumptionsChange([])}
-                className="rounded-full border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                className="hit-expand rounded-full border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
               >
                 清空全部假设
               </button>
             )}
             <button
+              ref={closeRef}
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink2 transition hover:text-ink"
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink2 transition hover:text-ink"
               aria-label="关闭推演"
             >
               <X className="h-4 w-4" />

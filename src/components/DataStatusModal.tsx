@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
 import { CheckCircle2, RefreshCw, ShieldAlert, X } from 'lucide-react'
 import type { MetaDoc, RankingsDoc } from '../types'
 import { cx, fmtBeijing, fmtMonthDayZh, fmtUtc, playerName } from '../lib/format'
+import { useModalA11y } from '../lib/useModalA11y'
 
 const CHECK_LABELS: Record<string, string> = {
   player_sets_match: '预览榜 / 赛季末榜球员集合一致',
@@ -28,18 +29,9 @@ export function DataStatusModal({
   onRefresh: () => void
   refreshing: boolean
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose])
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useModalA11y(dialogRef, onClose, closeRef)
 
   const rec = meta.reconciliation
   const snap = rankings.snapshot
@@ -59,7 +51,7 @@ export function DataStatusModal({
       data-testid="status-modal"
     >
       <div className="anim-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="anim-sheet relative flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-t-2xl border border-line bg-bgsoft sm:max-h-[88vh] sm:rounded-2xl">
+      <div ref={dialogRef} tabIndex={-1} className="anim-sheet relative flex max-h-[90vh] w-full max-w-[620px] flex-col overflow-hidden rounded-t-2xl border border-line bg-bgsoft outline-none sm:max-h-[88vh] sm:rounded-2xl">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
             {rec.ok ? (
@@ -75,15 +67,16 @@ export function DataStatusModal({
               onClick={onRefresh}
               disabled={refreshing}
               data-testid="refresh-data"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink disabled:opacity-55"
+              className="hit-expand inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink disabled:opacity-55"
             >
               <RefreshCw className={cx('h-3.5 w-3.5', refreshing && 'animate-spin')} />
               {refreshing ? '刷新中…' : '刷新数据'}
             </button>
             <button
+              ref={closeRef}
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-panel2 hover:text-ink"
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-panel2 hover:text-ink"
               aria-label="关闭"
             >
               <X className="h-4 w-4" />

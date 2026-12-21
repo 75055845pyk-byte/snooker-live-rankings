@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { ArrowRight, FlaskConical, Lock, Star, X } from 'lucide-react'
 import type { HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, Player, RankingsDoc, RankMode } from '../types'
 import { cx, fmtBeijing, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, playerName } from '../lib/format'
 import { nodeProjection } from '../lib/simulate'
+import { useModalA11y } from '../lib/useModalA11y'
 import { Flag, Pill, RankDelta } from './ui'
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'gold' | 'accent' }) {
@@ -130,18 +131,9 @@ export function PlayerDrawer({
   const watched = watchlist.includes(playerId)
   const prev2Label = `${rankings.season.code - 2}/${String(rankings.season.code - 1).slice(2)}`
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [onClose])
+  const dialogRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useModalA11y(dialogRef, onClose, closeRef)
 
   const snapDelta = useMemo(() => {
     if (!p || !history?.snapshots?.length) return null
@@ -176,7 +168,7 @@ export function PlayerDrawer({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end" role="dialog" aria-modal="true" aria-label={`${playerName(p)} 详情`} data-testid="player-drawer">
       <div className="anim-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="anim-drawer relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bgsoft shadow-2xl md:h-full md:max-h-none md:w-[480px] md:max-w-[92vw] md:rounded-none md:border-l md:border-t-0">
+      <aside ref={dialogRef} tabIndex={-1} className="anim-drawer relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bgsoft shadow-2xl outline-none md:h-full md:max-h-none md:w-[480px] md:max-w-[92vw] md:rounded-none md:border-l md:border-t-0">
         {/* header */}
         <div className="flex items-start justify-between gap-2 border-b border-line bg-panel/80 px-4 py-3 backdrop-blur">
           <div className="flex min-w-0 items-start gap-2.5">
@@ -199,12 +191,12 @@ export function PlayerDrawer({
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => onToggleWatch(p.id)}
               className={cx(
-                'inline-flex h-8 w-8 items-center justify-center rounded-full border transition',
+                'hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full border transition',
                 watched ? 'border-gold/50 bg-gold/10 text-gold' : 'border-line text-muted hover:text-ink',
               )}
               aria-pressed={watched}
@@ -213,7 +205,13 @@ export function PlayerDrawer({
             >
               <Star className={cx('h-3.5 w-3.5', watched && 'fill-current')} />
             </button>
-            <button type="button" onClick={onClose} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-panel2 hover:text-ink" aria-label="关闭详情">
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={onClose}
+              className="hit-expand inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-panel2 hover:text-ink"
+              aria-label="关闭详情"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>

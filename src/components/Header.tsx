@@ -89,7 +89,7 @@ export function TopBar({
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
           <button
             type="button"
-            className="status-pill"
+            className="status-pill hit-expand"
             data-testid="status-pill"
             data-state={statusOk === false ? 'warn' : 'ok'}
             onClick={onOpenStatus}

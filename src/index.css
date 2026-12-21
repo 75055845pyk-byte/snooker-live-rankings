@@ -52,7 +52,7 @@
   --glow-a: rgba(52, 179, 126, 0.045);
   --glow-b: rgba(223, 177, 91, 0.03);
   --shadow-pop: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --safe-top-bg: #0f4c35;
+  --safe-top-bg: var(--c-bg);
 }
 
 [data-theme="light"] {
@@ -66,14 +66,14 @@
   --c-line2: rgba(20, 24, 22, 0.16);
   --c-ink: #141816;
   --c-ink2: #3e4642;
-  --c-muted: #7a817c;
+  --c-muted: #5f6662;
   --c-accent: #0f4c35;
   --c-accent-ink: #ffffff;
   --c-brand: #0f4c35;
   --c-brand-hot: #0b3a28;
   --c-brand-fg: #ffffff;
   --c-brand-text: #0f4c35;
-  --c-gold: #b8860b;
+  --c-gold: #8a6306;
   --c-danger: #b42318;
   --c-warn: #9a5b06;
   --c-info: #315f8a;
@@ -130,6 +130,57 @@
   --font-display: "Barlow Condensed", "Inter", "Arial Narrow", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+/* 仅打包 woff2，剔除冗余 .woff（target: es2022 现代浏览器均支持 woff2） */
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/inter/files/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2");
 }
 
 html {
@@ -534,11 +585,24 @@ body {
   }
 }
 
-/* iOS standalone status-bar strip: dark felt green in both themes → white glyphs stay readable */
+/* 扩大高频小按钮的透明触控热区，不撑高紧凑行高 */
+.hit-expand {
+  position: relative;
+}
+.hit-expand::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+/* iOS standalone status-bar strip: dark uses bg to blend seamlessly; light keeps dark felt green */
 .safe-top {
   height: env(safe-area-inset-top);
   width: 100%;
   background: var(--safe-top-bg);
+}
+[data-embed="true"] .safe-top {
+  display: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -849,13 +913,18 @@ body {
   min-width: 0;
   padding: 0 2px;
   background: transparent;
-  color: var(--c-muted);
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.55;
+  font-weight: 600;
+}
+.heat-cell.cell-zero {
+  color: var(--c-ink2);
+  font-size: 11px;
+  opacity: 0.72;
 }
 .heat-cell.cell-blank {
-  opacity: 0.34;
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.55;
 }
 .cell-disc-badge {
   border-color: color-mix(in srgb, var(--c-danger) 45%, transparent);
@@ -937,8 +1006,7 @@ body {
 /* Masters bracket / Grand Slam dots                                   */
 /* ------------------------------------------------------------------ */
 .bracket-line {
-  background-color: var(--c-line2);
-  opacity: 0.65;
+  background-color: color-mix(in srgb, var(--c-muted) 46%, transparent);
 }
 .gs-card {
   display: flex;
@@ -1142,12 +1210,24 @@ button.gs-card:hover {
   line-height: 1.15;
 }
 .match-odds-note {
-  font-size: 8px;
-  line-height: 1.15;
+  font-size: 10px;
+  line-height: 1.2;
   color: var(--c-muted);
   text-align: center;
   white-space: nowrap;
   letter-spacing: -0.01em;
+}
+.match-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--c-panel2) 60%, transparent);
+  border-bottom: 1px solid var(--c-line);
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--c-ink2);
 }
 .agenda-month-head {
   display: flex;
@@ -1295,10 +1375,11 @@ button.gs-card:hover {
     max-height: none;
     min-height: 0;
     --sticky-rank-w: 34px;
-    --sticky-name-w: 88px;
+    --sticky-name-w: 98px;
   }
   .sticky-name-inner {
     width: calc(var(--sticky-name-w) - 10px);
+    padding-right: 3px;
   }
   .sticky-table .matrix-table th,
   .sticky-table .matrix-table td {

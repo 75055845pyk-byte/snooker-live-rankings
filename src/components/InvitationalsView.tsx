@@ -102,7 +102,7 @@ function TripleCard({ ev, onOpenPlayer }: { ev: TripleCrownEvent; onOpenPlayer?:
       ) : (
         <div className="mt-0.5 text-[12px] leading-relaxed text-ink2">
           {ev.venue && <span>{ev.venue}{ev.city ? `，${ev.city}` : ''}</span>}
-          {ev.venue && (isMasters || isWorld) && <span className="text-muted"> · </span>}
+          {ev.venue && isMasters && ev.prizePool && <span className="text-muted"> · </span>}
           {isMasters && ev.prizePool && (
             <span className="whitespace-nowrap">
               <span className="num font-semibold text-ink">{fmtMoney(ev.prizePool)}</span>
@@ -135,8 +135,16 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
   const p2Win = !tbd && m.status === 'completed' && m.winnerId != null && m.player2?.id === m.winnerId
   const hasScore = !tbd && m.score1 != null && m.score2 != null
   const live = !tbd && (m.status === 'live' || !!m.inProgress)
-  const timeText = m.scheduledBeijing ? `北京时间 ${fmtBeijingShort(m.scheduledBeijing)}` : '时间待定'
-  const formatLabel = round.bestOf ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜` : ''
+  const isTwoSessionFinal = m.slot === 'F1' && round.bestOf === 19
+  const isSfOrderTentative = round.name === 'Semifinals' && tbd
+  const timeText = m.scheduledBeijing
+    ? isTwoSessionFinal
+      ? `第一阶段 ${fmtBeijingShort(m.scheduledBeijing)} 起`
+      : `北京时间 ${fmtBeijingShort(m.scheduledBeijing)}`
+    : '时间待定'
+  const formatLabel = round.bestOf
+    ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜${isTwoSessionFinal ? '（两阶段）' : ''}`
+    : ''
   return (
     <div
       className={cx(
@@ -219,7 +227,10 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
         )
       })}
       <div className="mt-1 space-y-0.5 border-t border-line pt-1 leading-none">
-        <div className="num whitespace-nowrap text-[11px] font-semibold text-ink2">{timeText}</div>
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="num truncate whitespace-nowrap text-[11px] font-semibold text-ink2">{timeText}</span>
+          {isSfOrderTentative && <span className="shrink-0 text-[9.5px] font-medium text-muted">时间暂定</span>}
+        </div>
         <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-muted">
           <span className="truncate">{round.nameZh || m.roundZh}</span>
           <span className="num whitespace-nowrap">{formatLabel}</span>

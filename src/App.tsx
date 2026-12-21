@@ -41,7 +41,27 @@ function subFromHash(): RankingsSub {
   return window.location.hash.replace(/^#/, '') === 'oneyear' ? 'oneyear' : 'world'
 }
 
-function Footer() {
+function isEmbedMode(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    if (new URLSearchParams(window.location.search).get('embed') === '1') return true
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
+function Footer({ embed }: { embed: boolean }) {
+  if (embed) {
+    return (
+      <footer className="mt-4 border-t border-line">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-3 py-2.5 text-[10.5px] text-muted sm:px-5">
+          <span>Data source: snooker.org · 排名以 WST 官方公布为准</span>
+          <span className="hidden sm:inline">非商业个人项目</span>
+        </div>
+      </footer>
+    )
+  }
   return (
     <footer className="mt-8 border-t border-line">
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-5 text-[11px] leading-relaxed text-muted sm:px-5">
@@ -66,6 +86,12 @@ function LoadingState() {
 }
 
 export default function App() {
+  const [embed] = useState(isEmbedMode)
+  useEffect(() => {
+    if (embed) document.documentElement.setAttribute('data-embed', 'true')
+    else document.documentElement.removeAttribute('data-embed')
+  }, [embed])
+
   const [data, setData] = useState<AppData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -335,7 +361,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer />
+      <Footer embed={embed} />
       <BottomTabBar view={view} onView={setView} />
 
       {data && drawerId != null && (

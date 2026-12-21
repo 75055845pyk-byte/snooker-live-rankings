@@ -266,7 +266,7 @@ export function RankingsView({
           </div>
           <button
             type="button"
-            className="chip"
+            className="chip hit-expand"
             data-active={filter === 'watch'}
             data-testid="filter-watch"
             onClick={() => onFilter('watch')}

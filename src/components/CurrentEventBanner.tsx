@@ -24,7 +24,7 @@ export function NextStopStrip({
       <button
         type="button"
         onClick={onSimulate}
-        className="strip-action"
+        className="strip-action hit-expand"
         data-testid="next-strip-simulate"
         aria-label={`推演 ${currentEvent.nameZh}`}
       >

@@ -1,10 +1,23 @@
 import type { AppData, DrawsDoc, HistoryDoc, InvitationalsDoc, MatchesDoc, MetaDoc, OddsDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
 
+const FETCH_TIMEOUT_MS = 12_000
+
 async function fetchJson<T>(name: string, bust?: number): Promise<T> {
   const url = `./data/${name}.json${bust ? `?t=${bust}` : ''}`
-  const res = await fetch(url, { cache: 'no-cache' })
-  if (!res.ok) throw new Error(`加载 data/${name}.json 失败（HTTP ${res.status}）`)
-  return (await res.json()) as T
+  const ctrl = new AbortController()
+  const timer = window.setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
+  try {
+    const res = await fetch(url, { cache: 'no-cache', signal: ctrl.signal })
+    if (!res.ok) throw new Error(`加载 data/${name}.json 失败（HTTP ${res.status}）`)
+    return (await res.json()) as T
+  } catch (e: unknown) {
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      throw new Error(`加载 data/${name}.json 超时（>${FETCH_TIMEOUT_MS / 1000}s），请检查网络后重试`)
+    }
+    throw e
+  } finally {
+    window.clearTimeout(timer)
+  }
 }
 
 export function fallbackInvitationals(errorZh: string): InvitationalsDoc {

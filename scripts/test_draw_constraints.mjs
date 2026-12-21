@@ -117,7 +117,9 @@ const draw = makeDraw()
 {
   const res = validate(draw, [asm('a1', 1, 'champion'), asm('a2', 3, 'runnerUp')])
   check('1. 同半区「一冠一亚」→ 不可行 + 半区冲突原因', !res.feasible && res.conflicts.length === 1 &&
-    res.conflicts[0].code === 'tree_winner_unique' && res.conflicts[0].message === '与选手三同在上半区，最多 1 人进决赛' &&
+    res.conflicts[0].code === 'tree_winner_unique' && res.conflicts[0].message === '选手一与选手三同在上半区，最多 1 人进决赛' &&
+    res.conflicts[0].chipMessages?.[1] === '与选手三同在上半区，最多 1 人进决赛' &&
+    res.conflicts[0].chipMessages?.[3] === '与选手一同在上半区，最多 1 人进决赛' &&
     res.conflicts[0].playerIds.includes(1) && res.conflicts[0].playerIds.includes(3),
     JSON.stringify(res.conflicts))
 }
@@ -155,7 +157,7 @@ const draw = makeDraw()
 {
   const res = validate(draw, [asm('a1', 1, 'champion'), asm('a2', 5, 'champion')])
   check('8. 不同半区「双冠」→ 决赛相遇最多 1 人夺冠', !res.feasible &&
-    res.conflicts[0].message === '与选手五会师决赛，最多 1 人夺冠', JSON.stringify(res.conflicts))
+    res.conflicts[0].message === '选手一与选手五会师决赛，最多 1 人夺冠', JSON.stringify(res.conflicts))
 }
 
 // ====================================================================== locked / entry rules
@@ -269,7 +271,9 @@ const draw = makeDraw()
   // Trump (id 12, upper half QF1) champion + Mark Selby (id 17, upper half QF2) runner-up -> SF half conflict
   const sameHalf = val([rAsm('t', 12, 'champion'), rAsm('s', 17, 'runnerUp')])
   check('17b. 真实签表：特鲁姆普夺冠 + 塞尔比亚军（同上半区不同 1/4 区）→ 半区冲突',
-    !sameHalf.feasible && sameHalf.conflicts[0].message === '与塞尔比同在上半区，最多 1 人进决赛',
+    !sameHalf.feasible && sameHalf.conflicts[0].message === '特鲁姆普与塞尔比同在上半区，最多 1 人进决赛' &&
+    sameHalf.conflicts[0].chipMessages?.[12] === '与塞尔比同在上半区，最多 1 人进决赛' &&
+    sameHalf.conflicts[0].chipMessages?.[17] === '与特鲁姆普同在上半区，最多 1 人进决赛',
     JSON.stringify(sameHalf.conflicts))
   // Trump champion + Kyren Wilson (id 39, same quarter QF1) runner-up -> QF winner-unique conflict
   const sameQuarter = val([rAsm('t', 12, 'champion'), rAsm('k', 39, 'runnerUp')])

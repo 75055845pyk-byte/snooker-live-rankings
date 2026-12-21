@@ -72,13 +72,41 @@ function DateCol({ start, end }: { start: string; end: string }) {
   )
 }
 
-function shortMatchPlayer(p: { nameEn: string; nameZh?: string | null }): string {
+function nextIsoDate(iso: string): string {
+  const [y, m, d] = (iso || '2026-01-01').split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + 1))
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`
+}
+
+function isLateNightNextDay(m: MatchEntry, today: string, tomorrow: string): boolean {
+  if (m.dateBeijing !== tomorrow) return false
+  const hour = Number((m.timeBeijing || '').split(':')[0])
+  return Number.isFinite(hour) && hour >= 0 && hour < 5 && m.dateBeijing > today
+}
+
+function isTodayFixture(m: MatchEntry, today: string, tomorrow: string): boolean {
+  return m.dateBeijing === today || isLateNightNextDay(m, today, tomorrow)
+}
+
+function baseShortPlayer(p: { nameEn: string; nameZh?: string | null }): string {
   if (p.nameZh) {
     if (p.nameZh.includes('·')) return p.nameZh.split('·').pop() || p.nameZh
     return p.nameZh
   }
   const parts = (p.nameEn || '').trim().split(/\s+/)
   return parts[parts.length - 1] || p.nameEn || ''
+}
+
+function shortMatchPlayer(p: { id: number; nameEn: string; nameZh?: string | null }, duplicateSurnames: Set<string>): string {
+  const base = baseShortPlayer(p)
+  if (!duplicateSurnames.has(base)) return base
+  if (p.nameZh && p.nameZh.includes('·')) {
+    const given = p.nameZh.split('·')[0] || ''
+    if (given) return `${given.slice(0, 1)}·${base}`
+  }
+  const parts = (p.nameEn || '').trim().split(/\s+/)
+  if (parts.length > 1) return `${parts[0].slice(0, 1)}. ${base}`
+  return base
 }
 
 function beijingHmFromUtc(iso: string | null | undefined): string {
@@ -89,10 +117,25 @@ function beijingHmFromUtc(iso: string | null | undefined): string {
   return `${String(bj.getUTCHours()).padStart(2, '0')}:${String(bj.getUTCMinutes()).padStart(2, '0')}`
 }
 
-function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: OddsMatchRef }) {
+function MatchRow({
+  m,
+  today,
+  tomorrow,
+  odds,
+  duplicateSurnames,
+  compactMeta,
+}: {
+  m: MatchEntry
+  today: string
+  tomorrow: string
+  odds?: OddsMatchRef
+  duplicateSurnames: Set<string>
+  compactMeta?: boolean
+}) {
   const isToday = m.dateBeijing === today
+  const lateNext = isLateNightNextDay(m, today, tomorrow)
   const d = splitDate(m.dateBeijing)
-  const timeText = isToday ? `今日 ${m.timeBeijing}` : `${d.m}/${d.d} ${m.timeBeijing}`
+  const timeText = isToday ? m.timeBeijing : lateNext ? m.timeBeijing : `${d.m}/${d.d} ${m.timeBeijing}`
   const meta = `${[m.eventShortZh, m.stageZh, m.roundZh].filter(Boolean).join(' · ')}${m.bestOf ? ` · BO${m.bestOf}` : ''}`
   const done = m.status === 'completed'
   const live = m.status === 'live'
@@ -111,7 +154,12 @@ function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: Odd
     >
       <div className="match-row-top">
         <span className="match-time">{timeText}</span>
-        <span className="match-meta" title={m.eventNameZh}>{meta}</span>
+        {lateNext && (
+          <span className="pill shrink-0 border border-line bg-panel2 !px-1.5 !py-0 !text-[9.5px] font-semibold text-ink2">
+            次日凌晨
+          </span>
+        )}
+        {!compactMeta && <span className="match-meta" title={m.eventNameZh}>{meta}</span>}
         <span className="ml-auto shrink-0">
           {live ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-danger">
@@ -128,7 +176,7 @@ function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: Odd
       <div className="match-row-bottom">
         <div className="match-players">
           <span className={cx('match-pname left', p1Win && 'is-winner')} title={m.player1.nameZh || m.player1.nameEn}>
-            <span className="truncate">{shortMatchPlayer(m.player1)}</span>
+            <span className="truncate">{shortMatchPlayer(m.player1, duplicateSurnames)}</span>
             <Flag code={m.player1.flag} size="sm" />
           </span>
           <span className={cx('match-mid', live ? 'text-danger' : done ? 'text-ink' : 'text-muted')}>
@@ -136,7 +184,7 @@ function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: Odd
           </span>
           <span className={cx('match-pname right', p2Win && 'is-winner')} title={m.player2.nameZh || m.player2.nameEn}>
             <Flag code={m.player2.flag} size="sm" />
-            <span className="truncate">{shortMatchPlayer(m.player2)}</span>
+            <span className="truncate">{shortMatchPlayer(m.player2, duplicateSurnames)}</span>
           </span>
         </div>
         {odds && oddsTime && odds.player1Odds > 1 && odds.player2Odds > 1 && (
@@ -145,7 +193,7 @@ function MatchRow({ m, today, odds }: { m: MatchEntry; today: string; odds?: Odd
               <span>{odds.player1Odds.toFixed(2)}</span>
               <span>{odds.player2Odds.toFixed(2)}</span>
             </div>
-            <div className="match-odds-note">赛前参考 · 非实时 · {oddsTime}</div>
+            <div className="match-odds-note">赛前参考 · {oddsTime}</div>
           </div>
         )}
       </div>
@@ -194,7 +242,8 @@ function SeriesCard({
             <span className={cx('pill shrink-0 border !px-1.5 !py-0 !text-[9px] font-bold', badge.cls)}>{badge.text}</span>
             <span className="shrink-0"><PhasePill phase={phase} /></span>
             <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[10px] font-medium text-muted">
-              {expanded ? '收起' : `展开全部 ${stages.length} 组`}
+              <span className="hidden sm:inline">{expanded ? '收起' : `展开全部 ${stages.length} 组`}</span>
+              <span className="sm:hidden">{expanded ? '收起' : `${stages.length} 组`}</span>
               <ChevronDown className={cx('h-3 w-3 transition-transform', expanded && 'rotate-180')} />
             </span>
           </span>
@@ -257,7 +306,24 @@ export function ScheduleView({
   onSimulate: () => void
 }) {
   const today = matchesDoc?.today || schedule.today
+  const tomorrow = useMemo(() => nextIsoDate(today), [today])
   const matchesList = matchesDoc?.matches ?? []
+  const duplicateSurnames = useMemo(() => {
+    const bySurname = new Map<string, Set<number>>()
+    for (const m of matchesList) {
+      for (const p of [m.player1, m.player2]) {
+        const s = baseShortPlayer(p)
+        const ids = bySurname.get(s) ?? new Set<number>()
+        ids.add(p.id)
+        bySurname.set(s, ids)
+      }
+    }
+    const dups = new Set<string>()
+    for (const [s, ids] of bySurname) {
+      if (ids.size > 1) dups.add(s)
+    }
+    return dups
+  }, [matchesList])
   const matchEventsById = useMemo(
     () => new Map((matchesDoc?.events ?? []).map((e) => [Number(e.id), e])),
     [matchesDoc],
@@ -277,19 +343,36 @@ export function ScheduleView({
   const filterCounts: Record<MatchFilter, number> = useMemo(
     () => ({
       all: matchesList.length,
-      today: matchesList.filter((m) => m.dateBeijing === today).length,
+      today: matchesList.filter((m) => isTodayFixture(m, today, tomorrow)).length,
       masters: matchesList.filter((m) => m.seriesKey === 'masters').length,
       german: matchesList.filter((m) => m.seriesKey === 'german-masters').length,
     }),
-    [matchesList, today],
+    [matchesList, today, tomorrow],
   )
   const filteredMatches = useMemo(() => {
-    if (matchFilter === 'today') return matchesList.filter((m) => m.dateBeijing === today)
+    if (matchFilter === 'today') return matchesList.filter((m) => isTodayFixture(m, today, tomorrow))
     if (matchFilter === 'masters') return matchesList.filter((m) => m.seriesKey === 'masters')
     if (matchFilter === 'german') return matchesList.filter((m) => m.seriesKey === 'german-masters')
     return matchesList
-  }, [matchesList, matchFilter, today])
+  }, [matchesList, matchFilter, today, tomorrow])
   const visibleMatches = showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
+  const groupedMatchSections = useMemo(() => {
+    const sections: { key: string; dateLabel: string; metaLabel: string; items: MatchEntry[] }[] = []
+    for (const m of visibleMatches) {
+      const displayDate = isLateNightNextDay(m, today, tomorrow) ? today : m.dateBeijing
+      const d = splitDate(displayDate)
+      const dateLabel = displayDate === today ? `今日 · ${d.m}/${d.d}` : `${d.m}/${d.d}`
+      const metaLabel = `${[m.eventShortZh, m.stageZh, m.roundZh].filter(Boolean).join(' · ')}${m.bestOf ? ` · BO${m.bestOf}` : ''}`
+      const key = `${displayDate}|${metaLabel}`
+      const prev = sections[sections.length - 1]
+      if (prev && prev.key === key) {
+        prev.items.push(m)
+      } else {
+        sections.push({ key, dateLabel, metaLabel, items: [m] })
+      }
+    }
+    return sections
+  }, [visibleMatches, today, tomorrow])
   const matchFilterTabs: { key: MatchFilter; label: string }[] = [
     { key: 'all', label: '全部' },
     { key: 'today', label: '今日' },
@@ -417,14 +500,15 @@ export function ScheduleView({
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted">
-              {focus.datesLabel}{focus.venueLine ? ` · ${focus.venueLine}` : ''}
+              {focus.datesLabel}
+              {focus.venueLine && <span className="hidden sm:inline"> · {focus.venueLine}</span>}
             </span>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={onGoRankings}
                 data-testid="schedule-go-rankings"
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                className="hit-expand inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
               >
                 <ListOrdered className="h-3 w-3" />
                 看榜单
@@ -434,7 +518,7 @@ export function ScheduleView({
                 onClick={onSimulate}
                 data-testid="schedule-simulate"
                 title={simulateIsCurrentTarget ? '打开情景推演（本站）' : `打开情景推演（目标：${whatIfShortZh || '下一站'}）`}
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-brand/35 bg-brand/10 px-2.5 text-[11.5px] font-semibold text-brandtext transition hover:bg-brand/15"
+                className="hit-expand inline-flex h-7 items-center gap-1 rounded-full border border-brand/35 bg-brand/10 px-2.5 text-[11.5px] font-semibold text-brandtext transition hover:bg-brand/15"
               >
                 <FlaskConical className="h-3 w-3" />
                 {simulateLabel}
@@ -460,7 +544,7 @@ export function ScheduleView({
                   data-active={matchFilter === f.key}
                   data-testid={`match-filter-${f.key}`}
                   onClick={() => setMatchFilter(f.key)}
-                  className="chip shrink-0 !px-2.5 !py-1 text-[11px] font-semibold"
+                  className="chip hit-expand shrink-0 !px-2.5 !py-1 text-[11px] font-semibold"
                 >
                   {f.label}
                   <span className="num ml-1 text-[9.5px] opacity-65">{filterCounts[f.key]}</span>
@@ -469,12 +553,39 @@ export function ScheduleView({
             </div>
           </div>
           {filteredMatches.length === 0 ? (
-            <div className="sheet px-3 py-4 text-center text-[12px] text-muted">该筛选下暂无对阵</div>
+            <div className="sheet flex flex-col items-center gap-2 px-3 py-5 text-center text-[12px] text-muted">
+              <span>{matchFilter === 'today' ? '今日及次日凌晨暂无待赛对阵' : '该筛选下暂无对阵'}</span>
+              {matchFilter !== 'all' && matchesList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMatchFilter('all')}
+                  className="hit-expand rounded-full border border-line px-3 py-1 text-[11.5px] font-semibold text-ink2 transition hover:border-line2 hover:text-ink"
+                >
+                  查看全部对阵（{matchesList.length}）
+                </button>
+              )}
+            </div>
           ) : (
             <div className="sheet" data-testid="matches-list">
               <ul>
-                {visibleMatches.map((m) => (
-                  <MatchRow key={m.id} m={m} today={today} odds={oddsByKey.get(m.matchKey)} />
+                {groupedMatchSections.map((sec) => (
+                  <Fragment key={sec.key}>
+                    <li className="match-group-head" data-testid="match-group-head">
+                      <span className="num shrink-0 font-bold text-ink">{sec.dateLabel}</span>
+                      <span className="truncate font-medium text-muted">{sec.metaLabel}</span>
+                    </li>
+                    {sec.items.map((m) => (
+                      <MatchRow
+                        key={m.id}
+                        m={m}
+                        today={today}
+                        tomorrow={tomorrow}
+                        odds={oddsByKey.get(m.matchKey)}
+                        duplicateSurnames={duplicateSurnames}
+                        compactMeta
+                      />
+                    ))}
+                  </Fragment>
                 ))}
               </ul>
             </div>
