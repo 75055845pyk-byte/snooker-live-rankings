@@ -1,6 +1,6 @@
 # 斯诺克实时排名 · 待扣积分追踪
 
-**Snooker Live Rankings & Points-to-Defend Tracker** — 一个纯静态、手机与桌面端都好用的斯诺克世界排名追踪网站：实时临时排名、未来每一站排名赛要扣除的两年前积分、扣完后的赛季末底盘与模拟位次、What-If 情景模拟、单赛季榜晋级安全线，以及严格区分排名赛/邀请赛的赛程。
+**Snooker Live Rankings & Points-to-Defend Tracker** — 一个纯静态、手机与桌面端都好用的斯诺克世界排名追踪网站：**「当前正式（template=31）」/「下站临时（template=35）」双口径一键切换**、实时临时排名、未来每一站排名赛要扣除的两年前积分、扣完后的赛季末底盘与模拟位次、What-If 情景模拟、单赛季榜晋级安全线、严格区分排名赛/邀请赛的赛程，以及独立的 **「三大赛 / 邀请赛」专区**（2027 大师赛签表、大满贯亮灯表、冠军联赛邀请赛版、上海大师赛/冠中冠荣誉）。
 
 > 数据来源：**Data source: snooker.org**（非商业个人项目，低频抓取，仅作数据整理与展示；排名以 WST 官方公布为准）
 > 源码 MIT（见 [LICENSE](LICENSE)）；`data/*.json` 排名数据版权归 snooker.org；与 WST / snooker.org 无关联，视觉仅为致敬。
@@ -36,13 +36,15 @@
 
 | 视图 | 内容 |
 | --- | --- |
-| **实时排名**（默认主表） | 临时排名（较官方排名升降）、中文名 + 英文副标 + 国旗、实时积分、本站净变动、未来合计待扣、扣完后保底基准、扣完后模拟位次及升降；点击表头按「实时积分 / 待扣最多 / 扣完后基准 / 模拟升幅 / 姓名」排序；桌面端冻结左侧两列并可横向滚动，手机端自动切换为卡片列表 |
-| **待扣矩阵** | **历史积分列驱动 + 左连接赛历**：按日期横向列出 T35 活跃列之后的后续待扣站（当前 6 站；未匹配历史列区分 `停办 · 纯扣无补`、`更名续办（深圳公开赛）`、`待确认到期` 与 `~预估到期`）；「下一赛季初」矩阵保留上一历史赛季（2025/26）全部仍有非零待扣分的排名赛列（当前 18 站，含停办的沙特大师赛、更名续办的西安大奖赛→深圳公开赛），按 `cutoffDate`（原结束日 + 2 年 / 更名后档期 / 已公布赛历日期）排序；顶部说明当前 T35 活跃站已结算；热力色块突出高额扣分；`0*` 可悬停/点击看说明；**时间节点选择器**（当前 → 威尔士后 → … → 赛季末）即时重算节点总分与模拟位次 |
-| **情景模拟** | ① 自动识别进行中赛事的待赛对阵（如苏格兰公开赛决赛 周跃龙 vs 吴宜泽），一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项；默认选中「下一站（T35 活跃列）」，无进行中赛事时同样可用），实时查看总分、名次、赛季末底盘联动；**停办 / 未匹配历史列不出现在可选赛事中**（只按节点扣分，绝不凭空生成新赛事奖金） |
+| **排名口径切换胶囊**（顶部，所有排名 / 矩阵 / 模拟视图联动） | **`当前正式`（template=31）｜`下站临时`（template=35）**。默认自动跟随当前窗口：排名赛进行中 → 下站临时，否则 → 当前正式；手动选择写入 `localStorage` 持久化，并出现一键「跟随当前窗口」恢复自动。胶囊旁 `?` 一句话解释两者区别（为什么德国赛开打前一个月就已扣/加分）。`当前正式` 下主表显示 `officialRank / officialTotal / officialChange` 与「开打后→临时值」预告，矩阵首列重新纳入下一站（如德国大师赛）并标「下一待扣」；`下站临时` 保持原有 T35 预结算行为 |
+| **实时排名**（默认主表） | 当前口径对应的排名（官方 / 临时）、中文名 + 英文副标 + 国旗、积分、净变动（官方榜变动 / 本站净变动）、未来合计待扣（正式口径含下一站两年前同站待扣）、扣完后保底基准、扣完后模拟位次及升降；点击表头按「积分 / 待扣最多 / 扣完后基准 / 模拟升幅 / 姓名」排序；桌面端冻结左侧两列并可横向滚动，手机端自动切换为卡片列表；`当前正式` 下额外标注「下一站已计」保底徽标与 `开打后→£…` 提示 |
+| **待扣矩阵** | **历史积分列驱动 + 左连接赛历**：`下站临时` 按日期横向列出 T35 活跃列之后的后续待扣站（当前 6 站）；`当前正式` 把下一站重新纳入矩阵作为首列「下一待扣」（当前 7 站 = 德国赛 + 6 站），显示真实 `activeDefending` 待扣与 `activeLocked`（临时口径已计入、正式口径未计入）的「已含 N」保底徽标，节点推进到「德国后」即与 T35 临时总分逐人一致；未匹配历史列区分 `停办 · 纯扣无补`、`更名续办（深圳公开赛）`、`待确认到期` 与 `~预估到期`；「下一赛季初」矩阵保留上一历史赛季（2025/26）全部仍有非零待扣分的排名赛列（当前 18 站，含停办的沙特大师赛、更名续办的西安大奖赛→深圳公开赛），按 `cutoffDate` 排序；热力色块突出高额扣分；`0*` 可悬停/点击看说明；**时间节点选择器**即时重算节点总分与模拟位次，终点恒为 template=42 底盘（£0 校验） |
+| **情景模拟** | 顶部明确标注**基准口径**（`当前正式 T31` 或 `下站临时 T35`）；`当前正式` 下假设下一站成绩：正式积分 = 正式 − 两年前同站待扣 + 预计所得、底盘 = 底盘 + 预计所得 − 该站已计保底，最终总分与临时口径一致；`下站临时` 下：① 自动识别进行中赛事的待赛对阵，一键切换胜者；② 手动选择任意球员 × 任意站 × 预计成绩（含 `0*` 种子首轮出局选项；默认选中活跃列/下一待扣站），实时查看总分、名次、赛季末底盘联动；**停办 / 未匹配历史列不出现在可选赛事中** |
+| **三大赛 / 邀请赛**（独立专区，与排名/扣分完全隔离） | **不计入世界排名积分 · 不参与扣分**。① 2026/27 三大赛进度卡：英锦赛（已完赛：贾德·特鲁姆普 10–6 吴宜泽）、大师赛 2027（1/10–17，Alexandra Palace，总奖金 £1,015,000 / 冠军 £350,000，首轮至半决赛 11 局 6 胜、决赛 19 局 10 胜）、世锦赛 2027（4/17–5/3，克鲁斯堡，卫冕冠军吴宜泽）；② **2027 大师赛 16 强签表**（由 snooker.org 赛事页实时解析：首轮 8 场 / 1/4 决赛 4 场 / 半决赛与决赛占位，含种子、国旗、北京时间、比分/胜者与进行中状态，赛后自动更新，横向滑动）；③ **大满贯亮灯表**（2027 大师赛 16 强，英锦 / 大师 / 世锦三盏灯，`满贯` 与 `差 1 冠听牌`：赵心童缺大师赛、凯伦·威尔逊缺英锦赛、马克·艾伦缺世锦赛）+ 历史大满贯得主榜（奥沙利文 23 / 亨德利 18 / 戴维斯 15 …）；④ 冠军联赛（邀请赛版）2026-12-21 ~ 2027-01-23 第 1–7 组 + 冠军组进度（无签表时降级为赛程 + 外链）；⑤ 本赛季已完赛邀请赛荣誉（上海大师赛 特鲁姆普 11–6 凯伦·威尔逊 £210,000；冠中冠 凯伦·威尔逊 10–8 克里斯·韦克林 £150,000） |
 | **单赛季榜** | 解析 template=43，展示世界大奖赛（前 32）、球员锦标赛（前 16）、巡回锦标赛（前 12）的资格安全线与边缘差额（线内末位 vs 线外首位） |
-| **赛程** | 本赛季剩余 + 下一赛季初赛程；排名赛与邀请赛（冠军联赛邀请赛版、大师赛等）严格区分，邀请赛明确打标「邀请赛 · 不计/不扣积分」，绝不混入待扣合计 |
-| **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、T35 活跃站（进行中 / 下一站）已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、后续站已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化） |
-| **其他** | **WST 官网风格视觉**（绯红主色 + 转播级深色默认主题 / 官方米白榜单浅色主题、球架三角几何、排名徽章、原创图标与多尺寸 favicon/ICO）；中文 / 英文 / 全拼 / 拼音首字母搜索；快捷筛选 Top 20 / Top 32 / Top 64 / 全部 / 中国军团 / 我的关注；顶部状态栏显示赛季、快照时间（UTC + 北京时间）、£0 对账徽章（异常时红色告警 + 差异明细弹窗）、数据源；Windows 桌面快捷方式（独立 App 窗口） |
+| **赛程** | 与「三大赛 / 邀请赛」共用二级分段入口（手机底栏保持 5 个按钮，赛程高亮）；本赛季剩余 + 下一赛季初赛程；排名赛与邀请赛（冠军联赛邀请赛版、大师赛等）严格区分，邀请赛明确打标「邀请赛 · 不计/不扣积分」，绝不混入待扣合计 |
+| **选手详情抽屉** | 两年积分构成、实时 → 底盘恒等式、T35 活跃站（进行中 / 下一站）已计入/已扣、逐站待扣清单（明确标注「是否计入当前实时总分 / 是否计入赛季末底盘」）、后续站已提前锁定的资格赛保底、扣分时间轴 SVG、单赛季积分构成、「加入关注」（`localStorage` 持久化）；`当前正式` 口径下顶部附官方排名/总分 + 到临时口径的桥接公式说明 |
+| **其他** | **WST 官网风格视觉**（绯红主色 + 转播级深色默认主题 / 官方米白榜单浅色主题、球架三角几何、排名徽章、原创图标与多尺寸 favicon/ICO）；中文 / 英文 / 全拼 / 拼音首字母搜索；快捷筛选 Top 20 / Top 32 / Top 64 / 全部 / 中国军团 / 我的关注；顶部状态栏显示赛季、快照时间（UTC + 北京时间）、£0 对账徽章（异常时红色告警 + 差异明细弹窗）、数据源；桌面端导航 6 项（新增「三大赛 / 邀请赛」），手机端底栏保持 5 项通过赛程分段进入邀请赛；Windows 桌面快捷方式（独立 App 窗口） |
 
 ### 对账结果（2026-12-21 快照 · 德国大师赛成为 T35 活跃列之后）
 
@@ -54,6 +56,8 @@
 - Top 64：64/64 通过，最大偏差 **£0**
 - 全部 128 人：128/128 通过，最大偏差 **£0**（含 26 名「积分重置」球员与 1 条显式特例覆盖：赵心童 2025 世锦赛 £500,000）
 - 对照实测：吴宜泽 实时 **£1,382,700** / 后续待扣 £84,400 / 赛季末底盘 **£1,298,300**；周跃龙 实时 **£402,300** / 后续待扣 £34,000 / 底盘 **£368,300**；丁俊晖 实时 £327,000（已含德国大师赛 £5,400）/ 底盘 £218,000
+- **双口径自检（`official_window_identity`，128/128 通过）**：`officialTotal − activeDefending + activeLocked == liveTotal`，最大偏差 £0。`当前正式`（template=31 · Updated after the Scottish Open）下：凯伦·威尔逊 **£846,350**（尚未扣 2025 德国大师赛 £100,000；开打后 → £746,350）；丁俊晖 **£321,600**（尚未加 2027 德国大师赛资格赛保底 £5,400；开打后 → £327,000）；吴宜泽 **£1,395,900**（activeDefending £13,200 → 临时 £1,382,700）。`下站临时` 口径下仍为上述临时值，矩阵 6 列、结算 £0。
+- **三大赛 / 邀请赛专区（`data/invitationals.json`）**：`builtAtUtc 2026-12-21T04:20:02Z`，`errorZh = null`；大师赛赛事页（event=2560）解析出 16 强完整签表（首轮 8 场 / 1/4 决赛 4 场预填对阵 + 半决赛/决赛占位，轮次 11/11/11/19 局）；上海大师赛（特鲁姆普 11–6 凯伦·威尔逊）与冠中冠（凯伦·威尔逊 10–8 克里斯·韦克林）决赛解析成功；冠军联赛邀请赛版 8 个阶段（第 1 组 12/21 进行中、其余待赛）页面暂空虚 → 优雅降级为赛程 + 外链。
 - 苏格兰公开赛决赛（吴宜泽 9–3 周跃龙）结束后，snooker.org 的 `template=35` 活跃列自动从 `SO` 滚切到 `GM`；管线按 **T35 表头动态识别活跃列**（不写死任何赛事），见 §2.2 与 §9。
 - **停办 / 更名赛事审计（2025/26 历史列）**：下一赛季参考矩阵保留 18 个 2025/26 排名赛列——
   - **沙特大师赛**（8–16 Aug 2025，80 人有分共 £1,951,000，最高 Neil Robertson £500,000）确已停办（2026/27 同档期由中国公开赛 China Open 2026-08-08~16 替代，冠军 £250,000，奖金更低）→ `停办 · 纯扣无补`，~2027-08-16 预估到期；
@@ -68,14 +72,14 @@
 
 | 页面 | 用途 | 本项目字段 |
 | --- | --- | --- |
-| `template=35`（Provisional World Rankings） | **实时临时排名**。页面始终只有 1 个赛事列 = **活跃列**（当前执行扣分的节点：进行中的赛事，或刚完赛后的下一站）。snooker.org 已按该列结算：扣除两年前（season−2）同站积分，并计入本站已得/资格赛保底。`±` 列为「较官方榜」的积分变动；`C` 列为官方排名（template=31） | `liveTotal`、`liveChange`、`currentEvent`、`rankChange`、`officialRank` |
+| `template=35`（Provisional World Rankings） | **实时临时排名**。页面始终只有 1 个赛事列 = **活跃列**（当前执行扣分的节点：进行中的赛事，或刚完赛后的下一站）。snooker.org 已按该列结算：扣除两年前（season−2）同站积分，并计入本站已得/资格赛保底。`±` 列为「较官方榜」的积分变动；`C` 列为官方排名（template=31） | `liveTotal`、`liveChange`、`currentEvent`、`rankChange`、`activeLocked`（= 本站已计入 T35 的积分/保底） |
 | `template=42`（Provisional End-of-Season Rankings） | **赛季末底盘（保底基准）**：扣完后续待扣站两年前积分，并计入后续站已提前锁定/已得的资格赛保底（活跃列本身已在实时总分中结算，不重复计） | `floorTotal`、`floorRank` |
 | `template=43`（Provisional World Grand Prix Rankings） | **单赛季榜**（世界大奖赛资格榜），含提前锁定的保底；前 32 晋级世界大奖赛 | `one_year.json` |
-| `template=42&season=<season−2>` | 两年前赛季末榜：取同站赛事的积分列，作为后续待扣站的**待扣积分**来源（历史列驱动，见 §2.8） | `defending[]`、`events[]` |
+| `template=42&season=<season−2>` | 两年前赛季末榜：取同站赛事的积分列，作为后续待扣站的**待扣积分**来源（历史列驱动，见 §2.8）；活跃站对应的两年前列即 `activeDefending` | `defending[]`、`events[]`、`activeDefending` |
 | `template=43&season=<season−1>` | 上一赛季单赛季榜（早期赛季快照）：下一赛季参考矩阵的早期历史列（含已停办站） | `nextSeason.events[]`、`nextDefending[]` |
 | `template=42&season=<season−1>` | 上一赛季赛季末榜：下一赛季参考矩阵的后期历史列（与上一行按赛事合并去重；单页缺失时容错降级并在 `meta.dataSource.notes` 记录） | `nextSeason.events[]`、`nextDefending[]` |
-| `template=31`（官方世界排名） | 官方榜单更新时间与官方总分，用于附加自检 | `officialTotal` |
-| `template=2`（日历）+ 进行中赛事页 | 赛程（排名赛 / 邀请赛 / 资格赛 / 已完赛分区）、当前对阵与各轮奖金；赛程中 T35 活跃且未开赛的赛事标 `isNext`（「下一站」高亮） | `schedule.json`、`currentEvent` |
+| `template=31`（官方世界排名） | **当前正式榜单**：官方排名、总分、较上期变动与「Updated after …」更新时间；用于 `当前正式` 口径与 `official_window_identity` 自检（见 §2.9） | `officialRank`、`officialTotal`、`officialChange`、`officialRankChange`、`officialUpdatedAt`、`officialNote` |
+| `template=2`（日历）+ 进行中赛事页 + 邀请赛赛事页 | 赛程（排名赛 / 邀请赛 / 资格赛 / 已完赛分区）、当前对阵与各轮奖金；赛程中 T35 活跃且未开赛的赛事标 `isNext`（「下一站」高亮）；日历中 `Invitational` 赛事（大师赛、冠军联赛各组、上海大师赛、冠中冠）的赛事页单独解析进 `invitationals.json`（见 §2.10） | `schedule.json`、`currentEvent`、`invitationals.json` |
 | `event_prizes.json`（2025/26 同站赛事页整理） | 各站各轮奖金表，用于手动情景模拟的成绩选项 | `events[].prizeTable` |
 
 ### 2.2 核心恒等式（£0 容差硬校验）
@@ -127,7 +131,10 @@ T35 活跃站已计入的积分/保底（决赛日双方各 £45,000 的亚军�
 
 ### 2.7 邀请赛隔离
 
-日历中 `Type = Invitational` 的赛事（冠军联赛邀请赛版各组、大师赛等）只进入 `schedule.json`，`countsForRanking: false`，界面打标「邀请赛 · 不计/不扣积分」，**绝不进入** `rankings.json` 的待扣合计 / 排名计算。
+日历中 `Type = Invitational` 的赛事（冠军联赛邀请赛版各组、大师赛、上海大师赛、冠中冠等）**绝不进入** `rankings.json` 的待扣合计 / 排名计算 / What-If 选项：
+
+- `schedule.json` 中 `countsForRanking: false`，界面打标「邀请赛 · 不计/不扣积分」；
+- 荣誉、签表与冠军记录只写入独立的 `data/invitationals.json`（`invitationals.py`，见 §2.10），与 `reconcile.py` / `simulate.py` 完全无耦合；邀请赛解析失败只在专区显示降级提示，不影响排名刷新、对账与部署。
 
 ### 2.8 停办 / 历史列驱动（左连接赛历）
 
@@ -144,40 +151,78 @@ T35 活跃站已计入的积分/保底（决赛日双方各 £45,000 的亚军�
 - **中文名映射**：`catalog.py` 新增 `saudi-arabia-masters`（沙特大师赛 / 沙特赛）与 `xian-grand-prix`（西安大奖赛 / 西安赛），并修复旧 `event_slug` 后缀匹配把 "Saudi Arabia **Masters**" 误判为 `masters`（大师赛）的问题。
 - **2024/25 与 2025/26 审计结论**：snooker.org 的历史 `template=42/43` 会把较早的列折叠进 `…`，因此 2024/25 版沙特大师赛（2024-08-30–09-07，event 1839）无逐列明细可读；但用 2025/26 全部 18 站逐事件列独立加总核验 `live == 2025/26 总分 + 2026/27 单赛季总分 + 2024/25 剩余待扣`，128 人中 99 人完全一致，29 个例外 = 赵心童 £500,000 显式特例（+500,000）+ 28 个负数残差（积分重置球员旧分不计入；其中 25 人已由 `pointsReset` 标出，另有 3 人——Wang Xinbo 3461 −£4,500、Ashley Hugill 1323 −£14,400、Craig Steadman 131 −£2,000——是 2025/26 才进职业、2024/25 无分的重置球员，`floor == live`、无待扣，无需特例/无需补标；David Grace 已标 `pointsReset` 但不在负残差中），**无任何正的残差** → 2024/25 早期积分（含 2024 沙特大师赛、2024 西安大奖赛）已到期滚出滚动总分。2025/26 的沙特大师赛（停办遗留）与西安大奖赛（更名续办）仍在当前 `template=35` 滚动总分中，将在 2027/28 赛季按预估节点扣除。
 
+### 2.9 双口径：`当前正式`（template=31） vs `下站临时`（template=35）
+
+同一份 snooker.org 数据、两个时点，顶部胶囊一键切换，**£0 对账针对临时口径，两种口径通过恒等式精确桥接**：
+
+```
+officialTotal − activeDefending + activeLocked == liveTotal        （official_window_identity，128/128 通过）
+  activeDefending : 下一站（T35 活跃列）两年前同站积分 —— 正式榜尚未扣除，临时榜已扣
+  activeLocked    : 下一站已计入临时榜的所得/资格赛保底 —— 正式榜尚未计入
+```
+
+- **为什么德国赛开打前一个月就已扣分/加分**：snooker.org 的 `template=35`（临时世界排名）把活跃列按「本站结算后」口径预结算——先扣掉两年前同站积分，再把你本站已拿到的资格赛保底/已得加分；而 `template=31`（官方世界排名）要等该站真正结束才结算。胶囊旁 `?` 与页脚用一句话说明这一区别。
+- **自动默认**：`currentEvent.inProgress === true`（排名赛进行中）→ `下站临时`；否则（站间休赛期，下一站已开打前）→ `当前正式`。手动选择写入 `localStorage`（键 `snooker-tracker:rank-mode`），刷新后保持，并出现一键「跟随当前窗口」清除覆盖恢复自动。
+- **数据字段**（`rankings.json` 顶层 + `meta.json` + 每名球员）：`officialUpdatedAt / officialNote`（如 `Updated after the Scottish Open`）、`officialRank / officialRankChange / officialTotal / officialChange`、`activeDefending / activeDefendingKind / activeLocked`。
+- **前端行为**：
+  - `当前正式`：主表显示官方名次/积分/变动 + `开打后→临时值` 提示（如凯伦·威尔逊 **£846,350** 未扣 £100,000、丁俊晖 **£321,600** 未加 £5,400），`下一站已计` 徽标标出 `activeLocked`，未来待扣 = `activeDefending + defendingTotal`；矩阵把下一站作为首列「下一待扣」（7 站，显示真实待扣与「已含 N」保底，节点「德国后」= 临时榜逐人总分）；What-If 标注基准并执行 `正式 − 该站待扣 + 预计所得` / `底盘 + 预计所得 − 该站已计保底`，结果与临时口径一致。
+  - `下站临时`：与既有行为完全一致（主表 `liveTotal`、矩阵 6 列不含活跃站、What-If 只补差额）。
+  - 单赛季榜、赛季末底盘、扣完后模拟位次与口径无关；矩阵终点恒为 `template=42`（£0 校验）。
+- **Python/TS 双端**：`reconcile.py` 产出 `official_window_identity` 附加自检（`meta.reconciliation.checks`），`simulate.py` 与 `src/lib/simulate.ts` 同步实现 `mode="official"` 分支，`test_rollover` / `test_outputs` / `smoke.mjs` 用合成 + 真实快照双重覆盖。
+
+### 2.10 三大赛 / 邀请赛专区（`pipeline/triple_crown.json` + `data/invitationals.json`）
+
+- **静态荣誉配置 `pipeline/triple_crown.json`**：只收录经真实公开数据核对的三冠王与历史，不臆测——
+  - 英锦赛冠军 1977–2026：snooker.org `template=7` 仅有 2004+，1977–2003 取自 Wikipedia「UK Championship」历届决赛并逐条核对（2004–2026 与 snooker.org 完全一致）；
+  - 大师赛 1976–2026、世锦赛 1977–2026：snooker.org `template=7` 逐届决赛页（现代克鲁斯堡时代，不含 1972 年伯明翰世锦赛）；`Mark Williams` 别名并入 `Mark J Williams`；
+  - 2027 大师赛奖金池 £1,015,000 / 冠军 £350,000 与赛制（首轮至半决赛 11 局 6 胜、决赛 19 局 10 胜）来自 WST 公开信息并写入 `noteZh/sources`（snooker.org 赛事页不列大师赛奖金）；
+  - 当前大满贯榜：奥沙利文 23（8/8/7）、亨德利 18（5/6/7）、史蒂夫·戴维斯 15（6/3/6）、塞尔比 10、希金斯 9、马克·威廉姆斯 7、特鲁姆普 6、罗伯逊 6、亚历克斯·希金斯 4、墨菲 4、特里·格里菲斯 3。
+- **动态解析（`snooker_tracker/invitationals.py`）**：
+  - 抓取当前日历中 `Type = Invitational` 且带 id 的赛事页（`html_source.py`，`allow_cache_fallback=True`；当前 11 页，失败只记 note，不阻断构建）；
+  - 大师赛：`parse_event` 解析出场次 → 按 `Final / Semifinals / Quarterfinals / Round 1` 排序，选手经 `PlayerIndex.from_rankings` 补全中文名与国旗，`fieldIds` 取首轮 16 人；决赛结束后自动更新冠军/亚军/比分并把奖杯年追加进对应球员亮灯；
+  - 大满贯亮灯：以 2027 大师赛 16 强为名单，逐人统计英锦/大师/世锦冠军年份，计算 `counts / total / missing / status`（`grand_slam` 满贯、`one_away` 差 1 冠听牌如赵心童缺大师赛、凯伦·威尔逊缺英锦赛、马克·艾伦缺世锦赛、`two_away`、`none`）；`grandSlam` 为历史大满贯得主榜；
+  - 邀请赛荣誉：日历中非冠军联赛、非大师赛的邀请赛（上海大师赛、冠中冠）解析决赛（冠军/亚军/比分/奖金/赛事页生成时间）；冠军联赛（邀请赛版）按阶段输出第 1–7 组 + 冠军组（`datesLabel / status / winner / sourceUrl`），页面暂无签表时降级为赛程 + 外链；
+  - **失败隔离**：`build.py` 用 `try/except` 包裹 `build_invitationals`，任何异常都写入 `fallback_invitationals`（合法空文档 + `errorZh`），排名构建、£0 对账、schema 校验与部署照常进行（`test_invitationals.py` 用 monkeypatch 验证）。
+- **Schema 与 CI**：`schemas/invitationals.schema.json`；`config.DATA_FILES` 与 `scripts/ci/diff_data.py` 的 `BUSINESS_FILES` 均纳入 `invitationals.json`（忽略 `builtAtUtc` / `pageGeneratedAt`；大师赛签表、荣誉、亮灯变化会触发提交与部署，摘要显示「邀请赛/三大赛数据更新」）；`update-data.yml` 提交清单包含 `data/invitationals.json`。
+- **前端**：`InvitationalsView.tsx` 独立专区（顶部 disclaimer「不计入世界排名积分 · 不参与扣分」）；桌面端导航新增第 6 项「三大赛 / 邀请赛」，手机端底栏仍为 5 个按钮（每个 ≥44px），通过「赛程日历｜三大赛 / 邀请赛」分段控件进入，底栏保持「赛程」高亮；大师赛签表卡片内横向滑动（页面无横向溢出），点击签表/亮灯表中的球员可打开排名详情抽屉。
+
 ---
 
 ## 3. 目录结构
 
 ```
 .
-├── data/                     # 前端直接消费的静态 JSON（由管线生成并提交）
-│   ├── rankings.json         # 实时排名、待扣明细、赛季末底盘、模拟位次、当前赛事/下一赛季
+├── data/                     # 前端直接消费的静态 JSON（由管线生成并提交，共 6 份）
+│   ├── rankings.json         # 双口径排名（正式/临时）、待扣明细、赛季末底盘、模拟位次、当前赛事/下一赛季
 │   ├── one_year.json         # 单赛季榜与三条资格线
 │   ├── schedule.json         # 剩余赛程 + 下一赛季初赛程（严格区分排名赛/邀请赛）
 │   ├── meta.json             # 更新时间、赛季、数据源模式、对账校验结果与差异列表
-│   └── history.json          # 精简历史快照（用于「较上期快照」升降）
+│   ├── history.json          # 精简历史快照（用于「较上期快照」升降）
+│   └── invitationals.json    # 三大赛/邀请赛专区（大师赛签表、大满贯亮灯、冠军联赛、邀请赛荣誉）
 ├── LICENSE                   # MIT（仅覆盖源码；data/*.json 版权归 snooker.org）
 ├── assets/snooker-tracker.ico# Windows 多尺寸图标（16/32/48/64/128/256，桌面快捷方式用）
 ├── public/                   # manifest.webmanifest（PWA）、favicon.svg/png、apple-touch-icon、pwa-192/512/maskable 图标（原创）
-├── schemas/                  # 4 个 JSON Schema（Draft 2020-12），构建与测试时校验
+├── schemas/                  # 5 个 JSON Schema（Draft 2020-12），构建与测试时校验
 ├── pipeline/                 # Python 数据管线（uv 管理）
 │   ├── snooker_tracker/
-│   │   ├── build.py          # CLI 入口：抓取 → 解析 → 对账 → 校验 → 原子写入
+│   │   ├── build.py          # CLI 入口：抓取 → 解析 → 对账 → 校验 → 原子写入（邀请赛失败自动降级）
 │   │   ├── fetch.py          # 低频抓取（≥2s 间隔）、UA、离线夹具模式、代理环境变量
 │   │   ├── parse.py          # template 35/42/43/31/2 与赛事页解析器
-│   │   ├── reconcile.py      # 待扣映射、£0 对账、积分重置识别、特例覆盖
-│   │   ├── simulate.py       # 情景模拟规则（与前端 src/lib/simulate.ts 同口径）
+│   │   ├── reconcile.py      # 待扣映射、£0 对账、积分重置识别、特例覆盖、official_window_identity
+│   │   ├── simulate.py       # 情景模拟规则（temporary / official 双分支，与前端 src/lib/simulate.ts 同口径）
+│   │   ├── invitationals.py  # 三大赛/邀请赛构建（大师赛签表、大满贯亮灯、冠军联赛、荣誉，纯展示不影响排名）
 │   │   ├── catalog.py        # 赛事/国家/国旗代码与中文名
-│   │   └── sources/          # 可插拔数据源：html_source.py（主）+ api_source.py（官方 API 占位）
+│   │   └── sources/          # 可插拔数据源：html_source.py（主，含 11 个邀请赛页）+ api_source.py（官方 API 占位）
 │   ├── players_zh.json       # 球员中文名映射表（键 = snooker.org Player ID，含英文名核对）
 │   ├── overrides.json        # 遗留特例覆盖（carryoverDeductions，每条带 season 作用域，加载时强校验）
 │   ├── event_prizes.json     # 各站各轮奖金/积分表（手动模拟用，按 2025/26 同站整理）
-│   └── tests/                # 89 项 pytest（合成脱敏夹具 + 真实快照不变量 + CI 脚本/工作流结构校验）
+│   ├── triple_crown.json     # 三大赛静态荣誉配置（英锦/大师/世锦历届冠军、2027 大师赛奖金与赛制、备注来源）
+│   └── tests/                # 99 项 pytest（合成脱敏夹具 + 真实快照不变量 + 双口径/邀请赛 + CI 脚本/工作流结构校验）
 ├── src/                      # Vite + React 19 + TypeScript + Tailwind CSS v4 前端
-│   ├── components/           # Header/StatusStrip、五个视图、PlayerDrawer、ReconcileModal…
-│   └── lib/                  # 格式化、搜索、模拟引擎、localStorage、国旗按需加载
+│   ├── components/           # Header/StatusStrip、RankModeBar、六个视图（含 InvitationalsView）、PlayerDrawer、ReconcileModal…
+│   └── lib/                  # 格式化、搜索、双口径模拟引擎（official/temporary）、localStorage、国旗按需加载
 ├── scripts/
-│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（57 项数据驱动检查，桌面 + 移动端）
+│   ├── smoke.mjs             # 无头 Chrome 冒烟测试（94 项数据驱动检查，桌面 + 移动端）
 │   ├── generate_icons.py     # 由矢量几何生成 PNG 图标、PWA 图标与多尺寸 ICO（Pillow）
 │   ├── ci/diff_data.py       # 业务 JSON 去重比较（忽略时间戳 / meta.json，输出 changed + summary）
 │   ├── ci/notify.py          # 可选 webhook 通知（Bark / 飞书 / Slack / 钉钉 / 企业微信自动适配 + 通用 JSON）
@@ -201,7 +246,7 @@ npm run dev            # http://127.0.0.1:5173
 # 2) 数据管线（另开终端）
 cd pipeline
 uv sync                # 安装 beautifulsoup4 / lxml / pypinyin / pytest / jsonschema
-uv run pytest          # 89 项测试
+uv run pytest          # 99 项测试
 ```
 
 > 仓库已提交一份 `data/*.json` 快照，直接 `npm run dev` 就能看到完整站点；只有想刷新数据时才需要跑管线。
@@ -237,7 +282,7 @@ uv run python -m snooker_tracker.build --offline --fixtures ../tmp/fixtures
 ```bash
 npm run build                       # tsc --noEmit + vite build → dist/（含 dist/data/*.json）
 npm run preview                     # http://127.0.0.1:4173
-npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 57 项数据驱动冒烟检查
+npm run smoke                       # 用本机 Chrome（playwright-core，不下载浏览器）跑 94 项数据驱动冒烟检查
 # 可选：BASE_URL=http://127.0.0.1:5173/ npm run smoke（对 dev server）
 #       CHROME_CHANNEL=msedge npm run smoke
 ```
@@ -246,12 +291,12 @@ npm run smoke                       # 用本机 Chrome（playwright-core，不�
 
 ## 5. 数据管线细节与安全门禁
 
-### 5.1 抓取内容（每次全量刷新 10 个请求，间隔 2s）
+### 5.1 抓取内容（每次全量刷新 20 个文档：9 个榜单/赛历 + 当前赛事页 + 11 个邀请赛赛事页，间隔 2s）
 
 | key | URL | 说明 |
 | --- | --- | --- |
 | provisional | `…/res/index.asp?template=35` | 实时临时排名（并从中识别当前赛季代码与 T35 活跃列） |
-| official | `…?template=31&season=<S>` | 官方世界排名 |
+| official | `…?template=31&season=<S>` | 官方世界排名（当前正式口径 + `official_window_identity` 自检） |
 | end_of_season | `…?template=42&season=<S>` | 赛季末底盘（template=42） |
 | one_year | `…?template=43&season=<S>` | 单赛季榜 |
 | prev2_end_of_season | `…?template=42&season=<S-2>` | 两年前赛季末榜 → 待扣来源（含停办历史列，见 §2.8） |
@@ -259,6 +304,7 @@ npm run smoke                       # 用本机 Chrome（playwright-core，不�
 | prev1_end_of_season | `…?template=42&season=<S-1>` | 上一赛季赛季末榜 → 下一赛季参考后期列（可选容错：单页失败只记 note 不阻断） |
 | calendar_current / calendar_next | `…?template=2&season=<S>` / `<S+1>` | 赛程日历 |
 | event_<id> | `…/res/index.asp?event=<进行中赛事id>` | 当前赛事签表、轮次奖金、待赛对阵 |
+| inv_event_<id> × 11 | `…/res/index.asp?event=<邀请赛id>` | 邀请赛赛事页（大师赛签表、上海大师赛/冠中冠决赛、冠军联赛各组）；抓取失败自动回退缓存并记 note，不阻断构建 |
 
 请求带自定义 User-Agent（可用 `SNOOKER_TRACKER_UA` 覆盖），失败不自动重试轰炸；原始 HTML 落盘到 `tmp/cache/`（`tmp/` 已 gitignore）。
 
@@ -333,7 +379,7 @@ export HTTP_PROXY=http://127.0.0.1:7890
 | `repository_dispatch` | 外部 webhook / 脚本触发：`event_type = refresh-rankings`（见 §8.4） |
 
 - **权限与并发**：顶层声明最小权限 `contents: write`、`pages: write`、`id-token: write`；`update-data.yml` 用 `concurrency: { group: pages, cancel-in-progress: false }`，整个 run（含提交与链式调用的 deploy 作业）持有 `pages` 组 —— 刷新、提交、部署全部串行，避免并发抢写与重复部署。**父子工作流不共用同一并发组**（官方文档提醒：调用方与被调用工作流用同一 group 可能互相取消/排队；且被调用工作流里的 `github.workflow` 是调用方名称）：`deploy.yml` 的并发组写成 `group: ${{ github.workflow == 'Refresh data & deploy' && format('pages-called-{0}', github.run_id) || 'pages' }}` —— 直接 `push`/`workflow_dispatch` 触发时仍是 `pages`（与刷新串行），被 `update-data.yml` 通过 `workflow_call` 调用时自动改用本次 run 唯一的 `pages-called-<run_id>`，彻底消除父子同组互相等待/取消的风险。若重命名 `update-data.yml` 的 `name:`，请同步修改该字符串（`pipeline/tests/test_ci_scripts.py` 会校验两者一致）。
-- **步骤**：`checkout` → 解析参数 → `uv sync --frozen` → 备份旧 `data/` → **在线构建**（抓取 snooker.org → 解析 → **£0 对账** → JSON Schema 校验 → 原子替换 `data/`；失败返回 2/3）→ `uv run pytest` → **业务 JSON 去重比较**（`scripts/ci/diff_data.py`，比较 `rankings.json` / `one_year.json` / `schedule.json` / `history.json`，忽略 `snapshot.generatedAt*`、`one_year.generatedAtUtc`、`schedule.today`、`history` 各快照时间戳与整个 `meta.json`）→ **仅当有实质变化**才提交并推送 `data/`（`history.json` 在排名数字完全不变时只原地刷新尾条，不会每轮新增重复快照）→ **链式部署**。
+- **步骤**：`checkout` → 解析参数 → `uv sync --frozen` → 备份旧 `data/` → 恢复 `tmp/cache`（`actions/cache@v4`）→ **在线构建**（抓取 snooker.org → 解析 → **£0 对账** → JSON Schema 校验 → 原子替换 `data/`；失败返回 2/3；邀请赛解析失败仅降级专区）→ `uv run pytest` → **业务 JSON 去重比较**（`scripts/ci/diff_data.py`，比较 `rankings.json` / `one_year.json` / `schedule.json` / `history.json` / `invitationals.json`，忽略 `snapshot.generatedAt*`、`officialUpdatedAt` 之外的时间戳、`one_year.generatedAtUtc`、`schedule.today`、`history` 各快照时间戳、`invitationals.builtAtUtc` 与各赛事页 `pageGeneratedAt` 及整个 `meta.json`）→ **仅当有实质变化**才提交并推送 `data/`（提交清单含 6 份 JSON：`rankings.json one_year.json schedule.json meta.json history.json invitationals.json`；`history.json` 在排名数字完全不变时只原地刷新尾条，不会每轮新增重复快照）→ **链式部署**。
 - **为何用 reusable workflow 串联部署**：默认 `GITHUB_TOKEN` 产生的 push **不会**触发下游 `push` 工作流，所以 `refresh` 之后直接 `deploy: uses: ./.github/workflows/deploy.yml`，并把刚推送的 commit SHA 作为 `with.ref` 传给 `deploy.yml`（called workflow 默认 checkout 的是触发事件的旧 SHA，必须显式指定新提交，否则会部署旧数据）。`deploy.yml` 同时保留 `push`（前端/配置改动）与 `workflow_dispatch` 触发，三个入口共用 `concurrency: pages`。
 - **失败语义**：抓取失败、£0 对账异常、pytest 失败都会让 `refresh` job 标红；构建脚本的「暂存目录 → 校验通过才原子替换」保证 **`data/` 绝不被覆盖**，提交/部署步骤因 `success()` 条件不会执行，线上继续保留上一次成功快照；任何非 0 退出（抓取/解析/完整性/schema 校验 rc=2、对账差异 rc=3）都会写入 `tmp/failed-build/failure.json`（schema/对账失败另附暂存 JSON），由 `if: failure()` 的 `actions/upload-artifact@v4` 步骤作为 `failed-build` artifact 上传供排查（`if-no-files-found: warn`）。
 - **通知**：`notify` job 在 `refresh` + `deploy` 之后运行（`if: always()`），仅在「有实质更新且已部署」或「刷新失败 / 部署失败」时发一条简短消息；无实质变化时保持静默。`NOTIFY_WEBHOOK_URL` 未配置时脚本直接静默退出；`notify=false` 时整个 job 跳过。
@@ -407,9 +453,10 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 - **新赛季自动适配**：赛季代码从 template=35 标题识别；`prev2 = season−2`、`prev1 = season−1`、`next = season+1` 自动计算；**T35 活跃列（表头唯一赛事列）动态识别**：`resolve_cutoff_events()` 把表头名称解析为 slug 并在日历中定位 → 活跃站已结算（扣两年前同站 + 计入本站所得/保底），严格晚于它的排名赛才进入待扣/锁定；待扣映射按**赛事名称**匹配两年前赛季末榜列，因此跨赛季、跨站滚切（SO→GM→WO→WGP→PC→WO→TC→WC）均无需改代码。
 - **站间滚切回归**：`pipeline/tests/test_rollover.py` + `fixture_factory.write_rollover_fixture_set()` 构造「苏格兰公开赛完赛 → T35 活跃列滚切到德国大师赛」的合成夹具（GM27 资格赛保底已并入实时分、下一站威尔士公开赛在 T42 有 locked 保底、含积分重置球员、`0*` 与遗留特例、两年前历史列中停办的高奖金沙特大师赛、下一赛季历史列中：沙特停办 / 西安更名续办（深圳公开赛，含 2027/28 未公布与已公布两种分支）/ 未登记的 Malta Open 仅作待确认 / 未公布的德国与世锦赛），覆盖：活跃列识别、£0 对账、重置识别、`baseTotal ≥ 0`、**停办列进入剩余矩阵并参与扣分/节点滑块**、下赛季 `停办 · 纯扣无补` / `更名续办（深圳公开赛）` / `待确认到期` / 已公布匹配、**下季公布继任赛事后把更名列并入继任列**、`template=42&season=S−1` 缺失时降级不阻断、Fetcher 缓存回退、What-If 忽略停办/未匹配站、覆盖率告警写 `meta.json`、构建产物（`currentEvent.inProgress=false`、`events` 含停办列、赛程 `isNext`/`finished`）。今后任何站滚切/更名/停办若出问题，先跑 `uv run pytest tests/test_rollover.py`。
 - **停办 / 更名 / 新增赛事**：`catalog.py` 里维护两张显式表——`EVENT_RENAMED`（历史 slug → 继任 slug，如 `xian-grand-prix → shenzhen-open`）与 `EVENT_DISCONTINUED`（slug → 替代说明，如 `saudi-arabia-masters`）。未匹配历史列**不会**仅因不在当前赛历就被判停办：更名走续办逻辑（并在下季赛历公布后继任后自动并入），登记停办才显示 `停办 · 纯扣无补`，其余一律 `待确认到期`。新增赛事名请在 `EVENT_CATALOG` 补中文名（未收录时列键退化为 `col-<code>`，覆盖率检查/待确认文案会提示，不会被静默丢弃）。
-- **`pipeline/overrides.json`**：对账出现无法自动闭合的**遗留特例**（如业余身份夺冠的跨年积分）时，在 `carryoverDeductions.<playerId>.<event-slug>` 添加 `{"season": <赛季代码>, "points": <正整数>, "note": "..."}`。**`season` 是强制字段**：构建加载时会校验，缺失或非正整数直接报错退出（rc=2，不写 data/）；对账时只在声明赛季生效（换季后旧条目自动失效，不会误扣）。**失败留证**：任何非 0 退出（rc=2 抓取/解析/完整性/校验失败或 rc=3 对账差异）都会写入 `tmp/failed-build/failure.json`（schema/对账失败时连同暂存的 `meta.json` 等 5 份 JSON），CI 的 `failed-build` artifact 会上传该目录；对账失败先看 `tmp/failed-build/meta.json` 的 `mismatches`（选手/站点/金额），再对照 `failure.json.reason` 判断原因。
+- **`pipeline/overrides.json`**：对账出现无法自动闭合的**遗留特例**（如业余身份夺冠的跨年积分）时，在 `carryoverDeductions.<playerId>.<event-slug>` 添加 `{"season": <赛季代码>, "points": <正整数>, "note": "..."}`。**`season` 是强制字段**：构建加载时会校验，缺失或非正整数直接报错退出（rc=2，不写 data/）；对账时只在声明赛季生效（换季后旧条目自动失效，不会误扣）。**失败留证**：任何非 0 退出（rc=2 抓取/解析/完整性/校验失败或 rc=3 对账差异）都会写入 `tmp/failed-build/failure.json`（schema/对账失败时连同暂存的 `meta.json` 等 6 份 JSON），CI 的 `failed-build` artifact 会上传该目录；对账失败先看 `tmp/failed-build/meta.json` 的 `mismatches`（选手/站点/金额），再对照 `failure.json.reason` 判断原因。
 - **`pipeline/players_zh.json`**：新球员未收录会自动回退显示英文名（不影响构建），在 `players` 下补一条 `"<PlayerID>": {"zh": "...", "en": "<与 snooker.org 一致的英文名>"}` 即可；`en` 不一致会被安全忽略。拼音/首字母由 `pypinyin` 自动生成。
 - **`pipeline/event_prizes.json`**：手动情景模拟的「预计成绩」选项。若官方调整某站奖金结构，或新增了没有历史奖金表的赛事，请同步更新；赛事页开赛前无签表时按上届口径整理。
+- **`pipeline/triple_crown.json`**：三大赛静态荣誉配置（英锦/大师/世锦历届冠军年表、2027 大师赛奖金与赛制、跨时代说明）。每届赛事结束后由 `invitationals.py` 动态解析的冠军会自动追加亮灯；若需修订历史（如别名归一），核对来源后修改该文件并运行 `uv run pytest tests/test_invitationals.py tests/test_outputs.py`。大师赛签表、邀请赛荣誉、冠军联赛进度全部来自 snooker.org 赛事页，无需手填。
 - **`pipeline/snooker_tracker/catalog.py`**：新赛事的中文名（`EVENT_CATALOG`）与举办国/国旗映射（`COUNTRIES`）。
 - **下一赛季初矩阵**依赖上一赛季单赛季榜中已存在的同站列；若新赛事没有历史列，矩阵会显示为空（参考值），不影响对账。
 - 换季后首次快照自动成为新 `history.json` 的起点；`history.json` 最多保留 60 期。
@@ -418,18 +465,21 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 
 ## 10. 测试与验收
 
-- **pytest（89 项）**：`pipeline/tests/`
+- **pytest（99 项）**：`pipeline/tests/`
   - `test_parsers`：`0*` / `0` / 空白 / 冠军 / unfinished / 折叠列解析；T35、T42、T43、T31、日历、赛事页；**进行中比赛（`<tr class="…unfinished…">` + 部分比分）识别为 `live` 并保留在待赛/情景模拟中**；UTF-8 容错解码。
-  - `test_reconcile`：£0 恒等式；两年前待扣映射；积分重置识别；特例覆盖；`0*` 不扣分；£1 偏差也报警；差异选手/站点/金额；集合不一致。
-  - `test_rollover`：**SO → GM 滚切 + 停办 / 更名列回归**（动态识别 T35 活跃列；活跃站保底已并入实时分；两年前历史列驱动：停办的高奖金沙特大师赛保留在剩余矩阵并参与 £0 对账与节点扣分；下赛季历史列左连接：`停办 · 纯扣无补`（SAM）/ `更名续办（深圳公开赛）`（XGP，含 `successor` 与更名后档期）/ `待确认到期`（含未登记的 Malta Open 绝不自动判停办）/ 已公布匹配；**2027/28 公布深圳公开赛时 XGP 历史分自动并入继任列**；`t42_s2025` 缺失时优雅降级不阻断；Fetcher 缓存回退；重置 + `0*` + 遗留特例；What-If 忽略停办站；覆盖率告警写 `meta.json` 并阻断；对账失败留证；catalog 更名/停办登记表）。
-  - `test_simulate`：无假设时精确复现排名；进行中决赛只加 £55,000 差额；锁定保底不重复累加；剩余赛事实时/底盘公式；同球员同站后一条覆盖前一条。
-  - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json`/`failure.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取/非法 overrides 不覆盖数据并写 `failure.json`；历史快照去重。
+  - `test_reconcile`：£0 恒等式；两年前待扣映射；积分重置识别；特例覆盖；`0*` 不扣分；£1 偏差也报警；差异选手/站点/金额；集合不一致；`official_window_identity`。
+  - `test_rollover`：**SO → GM 滚切 + 停办 / 更名列回归 + 双口径**（动态识别 T35 活跃列；活跃站保底已并入实时分；两年前历史列驱动：停办的高奖金沙特大师赛保留在剩余矩阵并参与 £0 对账与节点扣分；下赛季历史列左连接：`停办 · 纯扣无补`（SAM）/ `更名续办（深圳公开赛）`（XGP，含 `successor` 与更名后档期）/ `待确认到期`（含未登记的 Malta Open 绝不自动判停办）/ 已公布匹配；**2027/28 公布深圳公开赛时 XGP 历史分自动并入继任列**；`t42_s2025` 缺失时优雅降级不阻断；Fetcher 缓存回退；重置 + `0*` + 遗留特例；What-If 忽略停办站；覆盖率告警写 `meta.json` 并阻断；对账失败留证；catalog 更名/停办登记表；**official 模式活跃站假设/官方基线/停办忽略**）。
+  - `test_simulate`：无假设时精确复现排名；进行中决赛只加 £55,000 差额；锁定保底不重复累加；剩余赛事实时/底盘公式；同球员同站后一条覆盖前一条；**official 模式：基线 `officialTotal / officialRank`，活跃站按 `activeDefending / activeLocked` 假设，最终总分与临时一致**。
+  - `test_build`：离线合成夹具端到端（6 人、脱敏命名）；产物符合 Schema；对账失败返回 3 且不覆盖旧快照、暂存 `meta.json`/`failure.json` 含差异；`--allow-mismatch` 带告警发布；坏抓取/非法 overrides 不覆盖数据并写 `failure.json`；历史快照去重；官方字段（`officialUpdatedAt / officialNote / officialTotal / officialChange / activeDefending / activeLocked`）。
+  - `test_invitationals`：`triple_crown.json` 静态配置核对（UK 1977–2026、Masters/World 1975–2026 决赛记录、别名归一）；合成夹具构建（无邀请赛页优雅降级、合成赛事页解析与球员中文名补全）；**`build_invitationals` 抛异常时构建 rc=0、`errorZh` 写入降级文档、排名产物原样且 schema 校验通过（解析失败不阻断排名刷新/部署）**。
   - `test_api_adapter`：未配置 / 401 / 403 / 可达但映射待验证 / 端点头与回退 HTML。
-  - `test_outputs`：仓库 `data/*.json` 对 4 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、`currentEvent.inProgress`、`historicalCoverage`、事件/下一赛季 `status/discontinued/renamed/estimated/cutoffDate` 不变量、单赛季边缘差额、赛程隔离与 `isNext`/`finished`、meta 一致性）；**`test_next_season_discontinued_and_renamed_columns`** 复核真实快照：2025 沙特大师赛 `停办 · 纯扣无补`（最高 £500,000，~2027-08-16，备注中国公开赛替代）、2025 西安大奖赛 `更名续办（深圳公开赛）`（非停办，最高 £177,000，~2027-09-28~10-04，successor=深圳公开赛）、其余 13 站 `待确认到期`、已公布 3 站正常匹配；活跃站 What-If（丁俊晖型 £5,400 → 实时/底盘同 +£94,600）与后续站 locked 规则。
-  - `test_ci_scripts`：`diff_data.py`、`notify.py` 与两个 workflow 的 YAML 结构断言（同前：cron、布尔入参、`repository_dispatch`、最小权限、并发分组、ref 回退、失败留证上传步骤、链式部署、无硬编码密钥/本机路径）。
+  - `test_outputs`：仓库 `data/*.json` 对 5 个 Schema 校验 + **快照无关的结构/不变量复核**（逐人恒等式、`currentEvent.inProgress`、`historicalCoverage`、事件/下一赛季 `status/discontinued/renamed/estimated/cutoffDate` 不变量、单赛季边缘差额、赛程隔离与 `isNext`/`finished`、meta 一致性）；**`test_official_window_identity_and_dual_mode_values`** 复核真实快照：128/128 恒等、凯伦·威尔逊 846,350/746,350/activeDefending 100,000、丁俊晖 321,600/327,000/activeLocked 5,400、吴宜泽 1,395,900/1,382,700/13,200、重置球员 activeDefending=0、official 模式 What-If 与临时最终总分一致；**`test_next_season_discontinued_and_renamed_columns`** 复核真实快照（2025 沙特大师赛停办、2025 西安大奖赛更名续办、其余待确认、已公布 3 站正常匹配）；**`test_invitationals_snapshot`** 复核真实 `invitationals.json`（disclaimer、英锦赛 特鲁姆普 10–6 吴宜泽、大师赛奖金/赛制/16 强签表/首轮 凯伦 vs 奥沙利文、世锦赛 2027 日期与卫冕冠军、亮灯表 16 人含奥沙利文 23、凯伦缺英锦/赵心童缺大师/艾伦缺世锦、历史大满贯榜、上海/冠中冠荣誉、冠军联赛 8 阶段）。
+  - `test_ci_scripts`：`diff_data.py`（含 `invitationals.json` 时间戳忽略与业务变更摘要）、`notify.py` 与两个 workflow 的 YAML 结构断言（cron、布尔入参、`repository_dispatch`、最小权限、并发分组、ref 回退、`actions/cache` 缓存步骤、失败留证上传步骤、链式部署、无硬编码密钥/本机路径）。
   - `test_names`：拼音/首字母、英文回退与防错位、映射表格式。
-- **浏览器冒烟（57 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：桌面（1440×900）覆盖主表 128 行、搜索、排序、抽屉、矩阵活跃站说明 + `下一待扣` 角标 + 节点到赛季末 £0、**下一赛季矩阵区分 `停办 · 纯扣无补`（沙特赛）与 `更名续办（…）`（西安赛，绝不当停办）**、**What-If 可选赛事排除停办/未匹配列**、活跃站 What-If（丁俊晖 +£94,600）、默认手动模拟、单赛季三条线、赛程邀请赛打标 + 下一站 + 已完赛、对账弹窗、PWA manifest、**iOS PWA metas（capable / 短标题 / `black-translucent` / `format-detection`）与 `.safe-top` 安全区在深色 + 浅色（Cream）主题下均为品牌深红 `#d30038`**、页脚、无横向溢出；手机（390×844，iPhone 视口）额外覆盖：**紧凑顶栏（无 5 文字标签）+ 固定底部 5 Tab（触控 ≥44px、`safe-area`、主内容留白）**、手动刷新按钮（`?t=` 绕过缓存 + 快照时间提示）、**矩阵冻结列收紧（36+104px）与 CSS 变量单一偏移、表头不裁切、表头冻结层 z-index/不透明背景、横滑后不串字、首屏完整显示 ≥2 站待扣列、`下一待扣`、`0 / — / 0*` 区分**、长说明默认折叠、精简节点胶囊 + scroll-snap、**下一赛季沙特停办 + 西安更名续办角标**、What-If 排除停办站、输入框 16px、无控制台报错。
-- **Schema**：`schemas/rankings.schema.json`、`one_year.schema.json`、`schedule.schema.json`、`meta.schema.json`（Draft 2020-12）。
+- **浏览器冒烟（94 项，数据驱动）**：`npm run smoke`（对 `preview` 或启动器服务的 `dist/` 均可）：
+  - 桌面（1440×900）：默认自动口径（当前正式）与 `?` 提示；当前正式主表（吴宜泽 £1,395,900、凯伦 £846,350 未扣 £100,000、丁俊晖 £321,600 未加 £5,400）；手动切 `下站临时` 数值刷新、`localStorage` 跨刷新持久化、`跟随当前窗口` 恢复自动；当前正式矩阵首列=德国大师赛 `下一待扣`（7 站、`已含 N`、节点「德国后」汇合临时总分）、节点赛季末 £0、下一赛季 停办/更名角标；What-If 官方基准横幅 + `下一待扣 · 正式口径未结算` + 丁俊晖官方口径夺冠 £421,600/£312,600，切回临时后既有 £94,600 / locked / 默认手动模拟断言；单赛季三条线；赛程邀请赛打标/下一站/已完赛 + 分段控件进入 `#invitational`；邀请赛专区 disclaimer、三大赛卡、大师赛 4 轮签表（R1 8 场/QF 4 场/占位）、无页面溢出、大满贯 16 人亮灯（奥沙利文 满贯 23、凯伦/赵心童/艾伦 差 1 冠听牌）、历史榜、冠军联赛 8 阶段、上海/冠中冠荣誉；对账弹窗、PWA manifest、iOS metas 与 `.safe-top` 双主题 `#d30038`、页脚、无横向溢出。
+  - 手机（390×844，iPhone 视口）：卡片默认当前正式 vs 切临时/跟随自动；紧凑顶栏 + 固定底部 5 Tab（≥44px、safe-area、主内容留白）；刷新 `?t=` + toast；5 个底栏视图可达；通过「赛程」分段进入「三大赛 / 邀请赛」（底栏仍 5 键且赛程高亮、标题更新、大师赛签表卡内横滑且页面无溢出、亮灯 16 人）；输入框 16px；抽屉；矩阵冻结列（36+104px）与偏移/层级/不裁切/首屏 ≥2 列/`下一待扣`/当前正式首列德国赛 + 7 列/`已含`；`0 / — / 0*` 对比度；折叠说明；精简节点胶囊（8 枚含德国后）；下赛季停办/更名；What-If 基准标签与停办排除；无控制台报错。
+- **Schema**：`schemas/rankings.schema.json`、`one_year.schema.json`、`schedule.schema.json`、`meta.schema.json`、`invitationals.schema.json`（Draft 2020-12）。
 
 ---
 
@@ -442,6 +492,8 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 - **并列名次**：snooker.org 对同分球员按页面顺序顺延编号；模拟排名采用同一规则（按基线名次打破并列），因此不含假设时模拟结果与官方快照逐人一致。
 - **姓名**：`Liu Yang`（pid 4199）尚未确认中文写法，暂时回退显示英文名；其余 127 名主巡回赛球员均有中文名与拼音。
 - **官方 API**：当前仅预留可插拔适配器，未用于生产数据（见 §6）。
+- **双口径与 `officialUpdatedAt`**：`当前正式` 数据以 snooker.org `template=31` 为准；官方榜只在每站排名赛结束后更新（比 T35 临时榜滞后一站），因此站间休赛期 `当前正式` 与 `下站临时` 会相差「下一站两年前同站待扣」与「本站资格赛保底/已得」，差额逐人由 `official_window_identity` 校验 £0；这是口径差异而非数据错误。
+- **三大赛 / 邀请赛**：仅作荣誉与赛程展示，不计入排名积分与扣分。历史冠军年表静态存于 `pipeline/triple_crown.json`（1977 年前世锦赛与 1975 年前大师赛不在现代克鲁斯堡/大师赛统计口径；英锦赛 1977–2003 来自 Wikipedia 并核对）；2027 大师赛奖金/赛制来自 WST 公开信息（snooker.org 赛事页不列大师赛奖金），签表与比分实时解析自 snooker.org 赛事页；冠军联赛小组页开赛前为空时显示赛程 + 外链；任何邀请赛页面解析失败只会让专区降级显示，不影响排名刷新与部署。
 - **PWA**：`manifest.webmanifest` + 192/512/maskable 图标，`display: standalone`，可安装为独立窗口应用；**不包含 Service Worker / 离线缓存**——数据必须实时，离线旧数据会误导排名判断。
 - **非官方项目**：源码 MIT（`LICENSE`，仅覆盖仓库源码）；`data/*.json` 排名数据版权归 snooker.org，仅供个人学习与信息整理，非商业使用；与 snooker.org、WST 均无关联或授权关系，视觉风格仅为致敬。
 
@@ -478,11 +530,11 @@ NOTIFY_SUMMARY="排名 榜首 吴宜泽 £1,395,900（2 人变动）" NOTIFY_DRY
 
 ### 12.1 移动端与 iOS 主屏幕 PWA（`< md` / 390×844）
 
-- **顶栏与底部 Tab Bar**：`< md` 下顶栏只保留 `品牌图标 + 当前视图标题 + 搜索 + 手动刷新 + 主题切换`（带 `env(safe-area-inset-top)`，不再把 5 个文字标签塞进一行）；`排名 / 矩阵 / 模拟 / 单赛季 / 赛程` 改为固定底部 Tab Bar（`env(safe-area-inset-bottom)`、触控高度 ≥ 44px、主内容与页脚底部留白避免遮挡）。
+- **顶栏与底部 Tab Bar**：`< md` 下顶栏只保留 `品牌图标 + 当前视图标题 + 搜索 + 手动刷新 + 主题切换`（带 `env(safe-area-inset-top)`，不再把 5 个文字标签塞进一行）；`排名 / 矩阵 / 模拟 / 单赛季 / 赛程` 改为固定底部 Tab Bar（`env(safe-area-inset-bottom)`、触控高度 ≥ 44px、主内容与页脚底部留白避免遮挡）。**底部仍严格 5 个按钮**：「三大赛 / 邀请赛」通过「赛程」页顶部的「赛程日历｜三大赛 / 邀请赛」分段控件进入（底栏「赛程」保持高亮，标题切换为「三大赛 / 邀请赛」）；口径切换胶囊在手机上自动换行并保持 40px 触控高度。
 - **首屏瘦身**：手机端状态区折叠为一行摘要（赛季 · 快照北京时间 · ✓ £0 对账 n/n · 详情，可展开 4 张完整状态卡）；当前活跃站横幅精简为一行标题 + 日期 + 小按钮，长口径说明折叠进 `? 口径说明`（`<details>`）；矩阵的长说明与节点说明同样默认折叠。
 - **待扣矩阵修复**：冻结列宽度由 CSS 变量统一驱动（桌面 62+168px，手机 **36+104px**，合计 140px，落在 132–152px 目标区间），表头与表体的冻结格共用同一 `left` 偏移；`border-collapse: separate` 避免 iOS Safari sticky 边框/裁切异常；表头冻结层 `z-index`（45 > 35 > 20）且背景不透明；事件表头文字允许换行、`overflow: hidden` 修复 `扣 2025 威尔士赛` 被硬截成 `士赛 / 025 威尔士赛` 的问题；手机端隐藏「节点总分 / 较实时 / 剩余待扣（及下赛季合计）」列并把总分并入冻结选手格，**390px 首屏完整显示 ≥2 站待扣列**；右缘渐隐阴影提示可横滑；首列角标改为 **`下一待扣`**（不再与横幅「下一站：德国大师赛」冲突）。
-- **单元格语义与对比度**：`0`（参赛 0 分，浅色底纹 + `font-weight:700`）、`—`（未参赛 / 无积分，细体弱化）、`0*`（种子首轮出局只拿奖金不计分，琥珀虚线）、`–`（积分重置）清晰区分；已结算列淡出。
-- **节点滑块**：胶囊精简为 `当前 / 威尔士后 / 大奖赛后 / … / 赛季末`（停办列为 `沙特赛到期`），`scroll-snap-type: x proximity` + 右缘渐隐。
+- **单元格语义与对比度**：`0`（参赛 0 分，浅色底纹 + `font-weight:700`）、`—`（未参赛 / 无积分，细体弱化）、`0*`（种子首轮出局只拿奖金不计分，琥珀虚线）、`–`（积分重置）清晰区分；已结算列淡出。**三大赛 / 邀请赛专区**：大师赛签表在卡片内 `overflow-x-auto` 横向滑动（列宽固定 206–216px，页面不溢出）；亮灯表手机单列、桌面 2–3 列自适应。
+- **节点滑块**：胶囊精简为 `当前 / 德国后 / 威尔士后 / … / 赛季末`（停办列为 `沙特赛到期`），`scroll-snap-type: x proximity` + 右缘渐隐；`当前正式` 比 `下站临时` 多一个「德国后」节点（= 临时口径），共 8 枚。
 - **iOS PWA 细节**：`index.html` 增加 `format-detection: telephone=no`、`apple-mobile-web-app-capable=yes`、`apple-mobile-web-app-title=斯诺克排名`、`apple-mobile-web-app-status-bar-style=black-translucent`（配合 `viewport-fit=cover`）；**安全区底色**：顶栏最上方新增 `.safe-top`（高 `env(safe-area-inset-top)`，固定品牌深红 `#d30038`），深色与浅色（Cream）主题下白色状态栏图标都保持足够对比度，不会出现浅色顶栏 + 白色状态栏文字看不清；`< md` 下所有 `input / select / textarea` 字号强制 ≥ 16px 防止聚焦缩放；按钮/链接/`summary` 统一 `touch-action: manipulation`；顶栏新增**手动刷新按钮**（请求 `data/*.json?t=<ts>` 绕过缓存，toast 显示快照北京时间与对账状态）。
 
 ---

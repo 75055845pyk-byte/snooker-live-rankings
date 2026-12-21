@@ -45,6 +45,9 @@ class SourceBundle:
     # template 42 for season-1 (previous season end-of-season list) — late-season historical
     # columns for the next-season preview; optional (older callers / offline fixtures may omit it)
     prev1_end_of_season: dict[str, Any] | None = None
+    # parsed event pages of the season's invitational events (key = str(event id)); best-effort,
+    # missing pages simply degrade the invitational cards and never block the ranking refresh
+    invitational_events: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class DataSource(ABC):

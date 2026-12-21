@@ -95,6 +95,20 @@ class HtmlSource(DataSource):
             except FetchError as exc:  # the event page is nice-to-have; ranking data must not fail because of it
                 self.notes.append(f"event page {current_event_id} unavailable: {exc}")
 
+        # 3) invitational event pages (Masters bracket, Championship League groups, completed
+        #    invitational honours) — best-effort, cache-fallback, never fatal
+        invitational_events = {}
+        for ev in cal_cur.get("events", []):
+            if ev.get("type") != "Invitational" or not ev.get("id"):
+                continue
+            eid = int(ev["id"])
+            try:
+                invitational_events[str(eid)] = parse.parse_event(
+                    get(f"inv_event_{eid}", res_url(event=eid), f"event{eid}.html", allow_cache_fallback=True)
+                )
+            except FetchError as exc:
+                self.notes.append(f"invitational event page {eid} ({ev.get('name')}) unavailable: {exc}")
+
         return SourceBundle(
             mode="html",
             season=int(season),
@@ -111,4 +125,5 @@ class HtmlSource(DataSource):
             docs=docs,
             notes=list(self.notes),
             prev1_end_of_season=prev1_eos,
+            invitational_events=invitational_events,
         )

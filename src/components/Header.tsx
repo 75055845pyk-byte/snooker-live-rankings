@@ -1,4 +1,4 @@
-import { CalendarDays, CheckCircle2, Database, FlaskConical, Grid3X3, ListOrdered, Moon, RefreshCw, Search, ShieldAlert, Sun, Target } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Database, FlaskConical, Grid3X3, ListOrdered, Moon, RefreshCw, Search, ShieldAlert, Sun, Target, Trophy } from 'lucide-react'
 import type { MetaDoc, RankingsDoc, ViewKey } from '../types'
 import { cx, fmtBeijing, fmtMonthDayZh, fmtUtc } from '../lib/format'
 import { BrandMark, TrianglePattern } from './Brand'
@@ -9,7 +9,11 @@ const VIEWS: { key: ViewKey; label: string; short: string; icon: typeof ListOrde
   { key: 'whatif', label: '情景模拟', short: '模拟', icon: FlaskConical },
   { key: 'oneyear', label: '单赛季榜', short: '单赛季', icon: Target },
   { key: 'schedule', label: '赛程', short: '赛程', icon: CalendarDays },
+  { key: 'invitational', label: '三大赛 / 邀请赛', short: '邀请赛', icon: Trophy },
 ]
+
+/** Mobile bottom bar stays at 5 buttons; 邀请赛 is reached via the 赛程 segmented control. */
+const BOTTOM_VIEWS = VIEWS.filter((v) => v.key !== 'invitational')
 
 export function TopBar({
   view,
@@ -117,7 +121,8 @@ export function TopBar({
   )
 }
 
-/** Fixed bottom tab bar for mobile (< md): 排名 / 矩阵 / 模拟 / 单赛季 / 赛程. */
+/** Fixed bottom tab bar for mobile (< md): 排名 / 矩阵 / 模拟 / 单赛季 / 赛程 (max 5 buttons).
+ *  邀请赛 lives under 赛程 (segmented control), so 赛程 stays highlighted while viewing it. */
 export function BottomTabBar({ view, onView }: { view: ViewKey; onView: (v: ViewKey) => void }) {
   return (
     <nav
@@ -125,9 +130,9 @@ export function BottomTabBar({ view, onView }: { view: ViewKey; onView: (v: View
       aria-label="底部视图切换"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {VIEWS.map((v) => {
+      {BOTTOM_VIEWS.map((v) => {
         const Icon = v.icon
-        const active = view === v.key
+        const active = view === v.key || (v.key === 'schedule' && view === 'invitational')
         return (
           <button
             key={v.key}

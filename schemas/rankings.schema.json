@@ -3,9 +3,11 @@
   "$id": "https://example.invalid/snooker-tracker/rankings.schema.json",
   "title": "rankings.json",
   "type": "object",
-  "required": ["schemaVersion", "season", "snapshot", "attribution", "events", "nextSeason", "players", "summary"],
+  "required": ["schemaVersion", "season", "snapshot", "attribution", "officialUpdatedAt", "officialNote", "events", "nextSeason", "players", "summary"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "officialUpdatedAt": { "type": ["string", "null"] },
+    "officialNote": { "type": ["string", "null"] },
     "season": {
       "type": "object",
       "required": ["code", "label", "labelZh"],
@@ -185,7 +187,8 @@
         "type": "object",
         "required": [
           "id", "nameEn", "nameZh", "hasZh", "pinyin", "initials", "country", "countryZh", "flag",
-          "provisionalRank", "rankChange", "officialRank", "liveTotal", "liveChange", "currentEvent",
+          "provisionalRank", "rankChange", "officialRank", "officialTotal", "officialChange",
+          "activeDefending", "activeDefendingKind", "activeLocked", "liveTotal", "liveChange", "currentEvent",
           "defending", "defendingTotal", "locked", "lockedGuaranteed", "nextDefending",
           "floorRank", "floorTotal", "baseTotal", "baseRank", "floorRankDelta", "pointsReset"
         ],
@@ -203,7 +206,12 @@
           "provisionalRank": { "type": "integer", "minimum": 1 },
           "rankChange": { "type": "integer" },
           "officialRank": { "type": "integer", "minimum": 1 },
+          "officialRankChange": { "type": ["integer", "null"] },
           "officialTotal": { "type": ["integer", "null"] },
+          "officialChange": { "type": ["integer", "null"] },
+          "activeDefending": { "type": "integer", "minimum": 0 },
+          "activeDefendingKind": { "type": "string" },
+          "activeLocked": { "type": "integer", "minimum": 0 },
           "seeding": { "type": ["integer", "null"] },
           "liveTotal": { "type": "integer", "minimum": 0 },
           "liveChange": { "type": "integer" },

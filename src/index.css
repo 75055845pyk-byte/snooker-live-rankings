@@ -241,6 +241,18 @@ body {
 .segmented > button[data-active="true"]:hover {
   background: var(--c-brand-hot);
 }
+.segmented > button {
+  min-height: 36px;
+}
+.mode-seg > button {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.84rem;
+}
+@media (max-width: 767px) {
+  .segmented > button {
+    min-height: 40px;
+  }
+}
 
 /* top navigation tabs */
 .tab-btn {

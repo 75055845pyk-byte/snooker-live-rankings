@@ -1,0 +1,509 @@
+{
+ "schemaVersion": 1,
+ "updatedAt": "2026-12-21",
+ "note": "可维护静态配置：三大赛（英锦赛/大师赛/世锦赛）历史冠军与 2027 大师赛基础信息。英锦赛 1977–2026 冠军来自 Wikipedia UK Championship winners 表（2004–2026 与 snooker.org template=7 逐年核对一致）；大师赛 1976–2026、世锦赛 1977–2026 冠军来自 snooker.org template=7&season=1975..2026 的赛季决赛页（逐季抓取汇总）；2027 大师赛签表/场次由运行时管线解析 snooker.org event=2560；上海大师赛/冠中冠/冠军联赛邀请赛赛果由运行时解析对应赛事页。",
+ "sources": [
+  "snooker.org template=7 winners pages (seasons 1975-2026) -> Masters/World champions",
+  "Wikipedia UK Championship winners table (1977-2026) -> UK champions (cross-checked 2004-2026 against snooker.org template=7)",
+  "snooker.org event=2561 UK Championship 2026 final: Judd Trump 10-6 Wu Yize (2026-12-06)",
+  "snooker.org event=2560 Masters 2027 draw (generated 2026-12-09): 16-player field",
+  "2027 Masters prize fund/pool & format: WST announced (total £1,015,000, winner £350,000)"
+ ],
+ "season": 2026,
+ "tripleCrownEvents": [
+  {
+   "key": "uk",
+   "nameZh": "英锦赛",
+   "nameEn": "UK Championship",
+   "slug": "uk-championship",
+   "start": "2026-11-28",
+   "end": "2026-12-06",
+   "datesLabel": "2026-11-28 ~ 12-06",
+   "venue": "York Barbican",
+   "city": "York",
+   "countryZh": "英格兰",
+   "status": "completed",
+   "winner": {
+    "nameEn": "Judd Trump",
+    "nameZh": "贾德·特鲁姆普"
+   },
+   "runnerUp": {
+    "nameEn": "Wu Yize",
+    "nameZh": "吴宜泽"
+   },
+   "score": "10-6",
+   "noteZh": "已完赛：决赛 贾德·特鲁姆普 10–6 吴宜泽（snooker.org event=2561）"
+  },
+  {
+   "key": "masters",
+   "nameZh": "大师赛",
+   "nameEn": "Masters",
+   "slug": "masters",
+   "eventId": 2560,
+   "start": "2027-01-10",
+   "end": "2027-01-17",
+   "datesLabel": "2027-01-10 ~ 01-17",
+   "venue": "Alexandra Palace",
+   "city": "London",
+   "countryZh": "英格兰",
+   "status": "upcoming",
+   "prizePool": 1015000,
+   "prizeWinner": 350000,
+   "formatZh": "首轮至半决赛 11 局 6 胜（Best of 11），决赛 19 局 10 胜（Best of 19）",
+   "noteZh": "16 强邀请赛（不计世界排名积分）；总奖金 £1,015,000，冠军 £350,000（WST 公布）；签表随运行时抓取更新"
+  },
+  {
+   "key": "world",
+   "nameZh": "世锦赛",
+   "nameEn": "World Championship",
+   "slug": "world-championship",
+   "start": "2027-04-17",
+   "end": "2027-05-03",
+   "datesLabel": "2027-04-17 ~ 05-03",
+   "venue": "Crucible Theatre",
+   "city": "Sheffield",
+   "countryZh": "英格兰",
+   "status": "upcoming",
+   "defendingChampion": {
+    "nameEn": "Wu Yize",
+    "nameZh": "吴宜泽",
+    "year": 2026
+   },
+   "noteZh": "克鲁斯堡正赛（排名赛，计入世界排名）；卫冕冠军：吴宜泽（2026，18–17 肖恩·墨菲）"
+  }
+ ],
+ "mastersField": [
+  {
+   "pid": 39,
+   "nameEn": "Kyren Wilson",
+   "nameZh": "凯伦·威尔逊",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 5,
+   "nameEn": "Ronnie O'Sullivan",
+   "nameZh": "罗尼·奥沙利文",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 97,
+   "nameEn": "Shaun Murphy",
+   "nameZh": "肖恩·墨菲",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 202,
+   "nameEn": "Mark Allen",
+   "nameZh": "马克·艾伦",
+   "flag": "gb-nir"
+  },
+  {
+   "pid": 154,
+   "nameEn": "Neil Robertson",
+   "nameZh": "尼尔·罗伯逊",
+   "flag": "au"
+  },
+  {
+   "pid": 1044,
+   "nameEn": "Chris Wakelin",
+   "nameZh": "克里斯·韦克林",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 12,
+   "nameEn": "Judd Trump",
+   "nameZh": "贾德·特鲁姆普",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 1,
+   "nameEn": "Mark J Williams",
+   "nameZh": "马克·威廉姆斯",
+   "flag": "gb-wls"
+  },
+  {
+   "pid": 946,
+   "nameEn": "Zhao Xintong",
+   "nameZh": "赵心童",
+   "flag": "cn"
+  },
+  {
+   "pid": 24,
+   "nameEn": "Xiao Guodong",
+   "nameZh": "肖国栋",
+   "flag": "cn"
+  },
+  {
+   "pid": 17,
+   "nameEn": "Mark Selby",
+   "nameZh": "马克·塞尔比",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 16,
+   "nameEn": "Barry Hawkins",
+   "nameZh": "巴里·霍金斯",
+   "flag": "gb-eng"
+  },
+  {
+   "pid": 237,
+   "nameEn": "John Higgins",
+   "nameZh": "约翰·希金斯",
+   "flag": "gb-sct"
+  },
+  {
+   "pid": 1981,
+   "nameEn": "Chang Bingyu",
+   "nameZh": "常冰玉",
+   "flag": "cn"
+  },
+  {
+   "pid": 2469,
+   "nameEn": "Wu Yize",
+   "nameZh": "吴宜泽",
+   "flag": "cn"
+  },
+  {
+   "pid": 158,
+   "nameEn": "Ali Carter",
+   "nameZh": "阿里·卡特",
+   "flag": "gb-eng"
+  }
+ ],
+ "players": {
+  "Kyren Wilson": {
+   "pid": 39,
+   "nameEn": "Kyren Wilson",
+   "nameZh": "凯伦·威尔逊",
+   "flag": "gb-eng",
+   "uk": [],
+   "masters": [
+    2026
+   ],
+   "world": [
+    2024
+   ]
+  },
+  "Ronnie O'Sullivan": {
+   "pid": 5,
+   "nameEn": "Ronnie O'Sullivan",
+   "nameZh": "罗尼·奥沙利文",
+   "flag": "gb-eng",
+   "uk": [
+    1993,
+    1997,
+    2001,
+    2007,
+    2014,
+    2017,
+    2018,
+    2023
+   ],
+   "masters": [
+    1995,
+    2005,
+    2007,
+    2009,
+    2014,
+    2016,
+    2017,
+    2024
+   ],
+   "world": [
+    2001,
+    2004,
+    2008,
+    2012,
+    2013,
+    2020,
+    2022
+   ]
+  },
+  "Shaun Murphy": {
+   "pid": 97,
+   "nameEn": "Shaun Murphy",
+   "nameZh": "肖恩·墨菲",
+   "flag": "gb-eng",
+   "uk": [
+    2008
+   ],
+   "masters": [
+    2015,
+    2025
+   ],
+   "world": [
+    2005
+   ]
+  },
+  "Mark Allen": {
+   "pid": 202,
+   "nameEn": "Mark Allen",
+   "nameZh": "马克·艾伦",
+   "flag": "gb-nir",
+   "uk": [
+    2022
+   ],
+   "masters": [
+    2018
+   ],
+   "world": []
+  },
+  "Neil Robertson": {
+   "pid": 154,
+   "nameEn": "Neil Robertson",
+   "nameZh": "尼尔·罗伯逊",
+   "flag": "au",
+   "uk": [
+    2013,
+    2015,
+    2020
+   ],
+   "masters": [
+    2012,
+    2022
+   ],
+   "world": [
+    2010
+   ]
+  },
+  "Chris Wakelin": {
+   "pid": 1044,
+   "nameEn": "Chris Wakelin",
+   "nameZh": "克里斯·韦克林",
+   "flag": "gb-eng",
+   "uk": [],
+   "masters": [],
+   "world": []
+  },
+  "Judd Trump": {
+   "pid": 12,
+   "nameEn": "Judd Trump",
+   "nameZh": "贾德·特鲁姆普",
+   "flag": "gb-eng",
+   "uk": [
+    2011,
+    2024,
+    2026
+   ],
+   "masters": [
+    2019,
+    2023
+   ],
+   "world": [
+    2019
+   ]
+  },
+  "Mark J Williams": {
+   "pid": 1,
+   "nameEn": "Mark J Williams",
+   "nameZh": "马克·威廉姆斯",
+   "flag": "gb-wls",
+   "uk": [
+    1999,
+    2002
+   ],
+   "masters": [
+    1998,
+    2003
+   ],
+   "world": [
+    2000,
+    2003,
+    2018
+   ]
+  },
+  "Zhao Xintong": {
+   "pid": 946,
+   "nameEn": "Zhao Xintong",
+   "nameZh": "赵心童",
+   "flag": "cn",
+   "uk": [
+    2021
+   ],
+   "masters": [],
+   "world": [
+    2025
+   ]
+  },
+  "Xiao Guodong": {
+   "pid": 24,
+   "nameEn": "Xiao Guodong",
+   "nameZh": "肖国栋",
+   "flag": "cn",
+   "uk": [],
+   "masters": [],
+   "world": []
+  },
+  "Mark Selby": {
+   "pid": 17,
+   "nameEn": "Mark Selby",
+   "nameZh": "马克·塞尔比",
+   "flag": "gb-eng",
+   "uk": [
+    2012,
+    2016,
+    2025
+   ],
+   "masters": [
+    2008,
+    2010,
+    2013
+   ],
+   "world": [
+    2014,
+    2016,
+    2017,
+    2021
+   ]
+  },
+  "Barry Hawkins": {
+   "pid": 16,
+   "nameEn": "Barry Hawkins",
+   "nameZh": "巴里·霍金斯",
+   "flag": "gb-eng",
+   "uk": [],
+   "masters": [],
+   "world": []
+  },
+  "John Higgins": {
+   "pid": 237,
+   "nameEn": "John Higgins",
+   "nameZh": "约翰·希金斯",
+   "flag": "gb-sct",
+   "uk": [
+    1998,
+    2000,
+    2010
+   ],
+   "masters": [
+    1999,
+    2006
+   ],
+   "world": [
+    1998,
+    2007,
+    2009,
+    2011
+   ]
+  },
+  "Chang Bingyu": {
+   "pid": 1981,
+   "nameEn": "Chang Bingyu",
+   "nameZh": "常冰玉",
+   "flag": "cn",
+   "uk": [],
+   "masters": [],
+   "world": []
+  },
+  "Wu Yize": {
+   "pid": 2469,
+   "nameEn": "Wu Yize",
+   "nameZh": "吴宜泽",
+   "flag": "cn",
+   "uk": [],
+   "masters": [],
+   "world": [
+    2026
+   ]
+  },
+  "Ali Carter": {
+   "pid": 158,
+   "nameEn": "Ali Carter",
+   "nameZh": "阿里·卡特",
+   "flag": "gb-eng",
+   "uk": [],
+   "masters": [],
+   "world": []
+  }
+ },
+ "grandSlam": [
+  {
+   "nameEn": "Ronnie O'Sullivan",
+   "nameZh": "罗尼·奥沙利文",
+   "uk": 8,
+   "masters": 8,
+   "world": 7,
+   "total": 23
+  },
+  {
+   "nameEn": "Stephen Hendry",
+   "nameZh": "斯蒂芬·亨德利",
+   "uk": 5,
+   "masters": 6,
+   "world": 7,
+   "total": 18
+  },
+  {
+   "nameEn": "Steve Davis",
+   "nameZh": "史蒂夫·戴维斯",
+   "uk": 6,
+   "masters": 3,
+   "world": 6,
+   "total": 15
+  },
+  {
+   "nameEn": "Mark Selby",
+   "nameZh": "马克·塞尔比",
+   "uk": 3,
+   "masters": 3,
+   "world": 4,
+   "total": 10
+  },
+  {
+   "nameEn": "John Higgins",
+   "nameZh": "约翰·希金斯",
+   "uk": 3,
+   "masters": 2,
+   "world": 4,
+   "total": 9
+  },
+  {
+   "nameEn": "Mark J Williams",
+   "nameZh": "马克·威廉姆斯",
+   "uk": 2,
+   "masters": 2,
+   "world": 3,
+   "total": 7
+  },
+  {
+   "nameEn": "Judd Trump",
+   "nameZh": "贾德·特鲁姆普",
+   "uk": 3,
+   "masters": 2,
+   "world": 1,
+   "total": 6
+  },
+  {
+   "nameEn": "Neil Robertson",
+   "nameZh": "尼尔·罗伯逊",
+   "uk": 3,
+   "masters": 2,
+   "world": 1,
+   "total": 6
+  },
+  {
+   "nameEn": "Alex Higgins",
+   "nameZh": "亚历克斯·希金斯",
+   "uk": 1,
+   "masters": 2,
+   "world": 1,
+   "total": 4
+  },
+  {
+   "nameEn": "Shaun Murphy",
+   "nameZh": "肖恩·墨菲",
+   "uk": 1,
+   "masters": 2,
+   "world": 1,
+   "total": 4
+  },
+  {
+   "nameEn": "Terry Griffiths",
+   "nameZh": "特里·格里菲斯",
+   "uk": 1,
+   "masters": 1,
+   "world": 1,
+   "total": 3
+  }
+ ]
+}

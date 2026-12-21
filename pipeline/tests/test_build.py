@@ -14,6 +14,7 @@ PAIRS = [
     ("one_year.json", "one_year.schema.json"),
     ("schedule.json", "schedule.schema.json"),
     ("meta.json", "meta.schema.json"),
+    ("invitationals.json", "invitationals.schema.json"),
 ]
 
 
@@ -51,6 +52,13 @@ def test_rankings_document(built_docs):
     by = {p["id"]: p for p in r["players"]}
     assert by[101]["nameEn"] == "Alpha One" and by[101]["hasZh"] is True and by[101]["nameZh"] == "阿尔法"
     assert by[101]["pinyin"] == "aerfa" and by[101]["flag"] == "gb-eng"
+    # official window fields (template=31) + active cut-off components for the dual-mode switch
+    assert r["officialUpdatedAt"] == "2026-12-13T01:10:00Z" and r["officialNote"] == "Updated after the Autumn Championship"
+    assert r["snapshot"]["officialUpdatedAt"] == r["officialUpdatedAt"]
+    assert by[101]["officialTotal"] == 95000 and by[101]["officialChange"] == 0 and by[101]["officialRank"] == 1
+    assert by[101]["activeDefending"] == 5000 and by[101]["activeLocked"] == 10000
+    for p in r["players"]:
+        assert p["officialTotal"] - p["activeDefending"] + p["activeLocked"] == p["liveTotal"], p["nameEn"]
     # next-season preview: calendar events LEFT JOIN the historical season-1 columns
     assert by[102]["nextDefending"] == [
         {"points": 11000, "kind": "points"},
@@ -122,6 +130,8 @@ def test_meta_document(built_docs):
     assert rec["ok"] is True and rec["groups"]["all"] == {"checked": 6, "ok": 6, "mismatchCount": 0, "maxAbsDiff": 0}
     assert rec["pointsResetPlayers"] == [103]
     assert [o["playerId"] for o in rec["overridesApplied"]] == [104]
+    check_names = {c["name"]: c["ok"] for c in rec["checks"]}
+    assert check_names["official_window_identity"] is True and check_names["official_total_identity"] is True
     assert m["dataSource"]["mode"] == "html" and m["dataSource"]["buildMode"] == "offline-fixtures"
     assert m["dataSource"]["attribution"] == "Data source: snooker.org"
     assert len(m["dataSource"]["docs"]) == 10

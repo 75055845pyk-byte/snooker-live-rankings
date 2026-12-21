@@ -465,3 +465,41 @@ def test_fetcher_cache_fallback_on_transient_failure(tmp_path, monkeypatch):
     # nothing cached yet -> still raises
     with pytest.raises(FetchError):
         f.get("never_fetched", "https://example.invalid/y", allow_cache_fallback=True)
+
+
+def test_official_window_rollover_values_and_whatif(tmp_path):
+    """Official (template=31) window before the upcoming active event: no cut-off applied yet."""
+    _, _, docs = _build(tmp_path)
+    r = docs["rankings"]
+    ce = r["currentEvent"]
+    by = {p["id"]: p for p in r["players"]}
+    alpha, beta, gamma = by[101], by[102], by[103]
+    # Alpha: official 228,000 = live 213,000 + activeDefending 15,000 - activeLocked 0
+    assert alpha["officialTotal"] == 228000 and alpha["liveTotal"] == 213000
+    assert alpha["activeDefending"] == 15000 and alpha["activeDefendingKind"] == "points" and alpha["activeLocked"] == 0
+    # Beta: official 55,100, live 58,000 (GM25 defending 2,500; GM27 qualifying guarantee 5,400 already in live)
+    assert beta["officialTotal"] == 55100 and beta["liveTotal"] == 58000
+    assert beta["activeDefending"] == 2500 and beta["activeLocked"] == 5400
+    # reset player: activeDefending 0 (old points out of the rolling total)
+    assert gamma["pointsReset"] is True and gamma["activeDefending"] == 0 and gamma["activeDefendingKind"] == "reset"
+    for p in r["players"]:
+        assert p["officialTotal"] - p["activeDefending"] + p["activeLocked"] == p["liveTotal"], p["nameEn"]
+    champ_gm = next(st["points"] for st in ce["prizeTable"] if st["key"] == "champion")
+    off = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "current", "eventSlug": "german-masters", "playerId": 102, "newPoints": champ_gm}], mode="official")[102]
+    tmp = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "current", "eventSlug": "german-masters", "playerId": 102, "newPoints": champ_gm}])[102]
+    assert off["liveTotal"] == tmp["liveTotal"] == 58000 + champ_gm - 5400
+    assert off["floorTotal"] == tmp["floorTotal"] == 60600 + champ_gm - 5400
+    assert off["liveDelta"] == champ_gm - 2500      # official baseline: subtract activeDefending
+    assert off["floorDelta"] == champ_gm - 5400     # subtract activeLocked
+    assert tmp["liveDelta"] == champ_gm - 5400 and tmp["floorDelta"] == champ_gm - 5400
+    # no-assumption official baseline reproduces officialRank / officialTotal
+    base = simulate.apply_assumptions(r["players"], r["events"], ce, [], mode="official")
+    for p in r["players"]:
+        assert base[p["id"]]["liveTotal"] == p["officialTotal"]
+        assert base[p["id"]]["liveRank"] == p["officialRank"]
+    # discontinued / renamed unmatched columns stay ignored in official mode too
+    res = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "remaining", "eventSlug": "saudi-arabia-masters", "playerId": 101, "newPoints": 500000}], mode="official")[101]
+    assert res["liveDelta"] == 0 and res["floorDelta"] == 0

@@ -13,6 +13,8 @@
     },
     "updatedAtUtc": { "type": "string" },
     "updatedAtBeijing": { "type": "string" },
+    "officialUpdatedAt": { "type": ["string", "null"] },
+    "officialNote": { "type": ["string", "null"] },
     "snapshot": {
       "type": "object",
       "required": ["generatedAtUtc", "generatedAtBeijing"],

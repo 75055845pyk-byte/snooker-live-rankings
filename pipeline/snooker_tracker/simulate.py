@@ -30,6 +30,7 @@ def apply_assumptions(
     events: list[dict[str, Any]],
     current_event: dict[str, Any] | None,
     assumptions: list[dict[str, Any]],
+    mode: str = "temporary",
 ) -> dict[int, dict[str, Any]]:
     """Evaluate what-if assumptions.
 
@@ -38,7 +39,16 @@ def apply_assumptions(
     Later assumptions for the same (scope, eventSlug, playerId) replace earlier ones.
     Discontinued / unmatched historical columns are pure deduction sites: assumptions on
     them are ignored (no new-event prize points can be earned there).
+
+    ``mode`` selects the baseline window:
+      * ``temporary`` (default, template=35 next-cut-off preview): liveTotal / provisionalRank.
+      * ``official`` (template=31 official list): officialTotal / officialRank; the active
+        cut-off is still pending, so assuming a result on the active event applies
+        (newPoints - activeDefending) to the live side and (newPoints - activeLocked) to the
+        season-end floor; remaining events behave exactly as in temporary mode.
     """
+    if mode == "official":
+        return _apply_official(players, events, current_event, assumptions)
     ev_index = {e["slug"]: i for i, e in enumerate(events)}
     baseline = {p["id"]: p for p in players}
 
@@ -86,6 +96,73 @@ def apply_assumptions(
             "liveDelta": live[pid] - p["liveTotal"],
             "floorDelta": floor[pid] - p["floorTotal"],
             "liveRankDelta": p["provisionalRank"] - live_ranks[pid],
+            "floorRankDelta": p["floorRank"] - floor_ranks[pid],
+        }
+    return out
+
+
+def _apply_official(
+    players: list[dict[str, Any]],
+    events: list[dict[str, Any]],
+    current_event: dict[str, Any] | None,
+    assumptions: list[dict[str, Any]],
+) -> dict[int, dict[str, Any]]:
+    """Official-window (template=31) simulation: the active cut-off is still pending."""
+    active_slug = current_event["slug"] if current_event else None
+    eff: list[dict[str, Any]] = []
+    if current_event is not None:
+        eff.append({"slug": active_slug, "status": "upcoming", "discontinued": False, "current": True})
+    for e in events:
+        eff.append({
+            "slug": e["slug"], "status": e.get("status", "upcoming"),
+            "discontinued": bool(e.get("discontinued")), "current": False,
+        })
+    idx_by_slug = {e["slug"]: i for i, e in enumerate(eff)}
+    offset = 1 if current_event is not None else 0
+    baseline = {p["id"]: p for p in players}
+    live = {p["id"]: (p["officialTotal"] if p.get("officialTotal") is not None else p["liveTotal"]) for p in players}
+    floor = {p["id"]: p["floorTotal"] for p in players}
+    live_base = dict(live)
+
+    latest: dict[tuple[str, str, int], int] = {}
+    for a in assumptions:
+        key = (a.get("scope", "remaining"), a["eventSlug"], int(a["playerId"]))
+        latest[key] = int(a["newPoints"])
+
+    for (scope, slug, pid), new_points in latest.items():
+        p = baseline.get(pid)
+        if p is None:
+            continue
+        target = active_slug if (scope == "current" and active_slug) else slug
+        idx = idx_by_slug.get(target)
+        if idx is None:
+            continue
+        ev = eff[idx]
+        if ev["current"]:
+            defending = int(p.get("activeDefending") or 0)
+            locked = int(p.get("activeLocked") or 0)
+        else:
+            if ev["discontinued"] or ev["status"] != "upcoming":
+                continue
+            j = idx - offset
+            defending = int(p["defending"][j]["points"])
+            locked = int(p["locked"][j]["points"])
+        live[pid] += new_points - defending
+        floor[pid] += new_points - locked
+
+    live_ranks = compute_ranks(live, {p["id"]: (p.get("officialRank") or p["provisionalRank"]) for p in players})
+    floor_ranks = compute_ranks(floor, {p["id"]: p["floorRank"] for p in players})
+    out: dict[int, dict[str, Any]] = {}
+    for pid, p in baseline.items():
+        base_rank = p.get("officialRank") or p["provisionalRank"]
+        out[pid] = {
+            "liveTotal": live[pid],
+            "floorTotal": floor[pid],
+            "liveRank": live_ranks[pid],
+            "floorRank": floor_ranks[pid],
+            "liveDelta": live[pid] - live_base[pid],
+            "floorDelta": floor[pid] - p["floorTotal"],
+            "liveRankDelta": base_rank - live_ranks[pid],
             "floorRankDelta": p["floorRank"] - floor_ranks[pid],
         }
     return out

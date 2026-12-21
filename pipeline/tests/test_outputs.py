@@ -27,6 +27,7 @@ def docs(real_data):
     ("one_year", "one_year.schema.json"),
     ("schedule", "schedule.schema.json"),
     ("meta", "meta.schema.json"),
+    ("invitationals", "invitationals.schema.json"),
 ])
 def test_outputs_match_json_schema(docs, schema, data_name, schema_name):
     errs = list(jsonschema.Draft202012Validator(schema(schema_name)).iter_errors(docs[data_name]))
@@ -51,6 +52,9 @@ def test_real_data_reconciles_to_zero(docs):
     assert cov["active"] == rankings["currentEvent"]["slug"]
     assert cov["pending"] == meta["reconciliation"]["remainingSlugs"]
     assert cov["expired"]
+    # new official-window identity check included in the reconciliation checks
+    check_map = {c["name"]: c["ok"] for c in rec["checks"]}
+    assert check_map["official_window_identity"] is True
 
     events = rankings["events"]
     assert len(events) >= 1
@@ -346,3 +350,120 @@ def test_next_season_discontinued_and_renamed_columns(docs):
     assert meta["stats"]["nextSeasonEvents"] == len(ns["events"])
     assert meta["stats"]["nextSeasonDiscontinued"] == 1
     assert meta["stats"]["nextSeasonRenamed"] == 1
+
+
+def test_official_window_identity_and_dual_mode_values(docs):
+    """「当前正式 (template=31)」口径自检与双模式数值：
+    officialTotal - activeDefending + activeLocked == liveTotal（含重置球员）；
+    凯伦·威尔逊 正式 £846,350（未扣 GM25 £100,000）、丁俊晖 正式 £321,600（未加 GM27 £5,400）；
+    切到下站临时后分别回落到 £746,350 / £327,000。
+    """
+    r = docs["rankings"]
+    meta = docs["meta"]
+    assert r["officialUpdatedAt"] and r["officialUpdatedAt"].endswith("Z")
+    assert r["officialNote"] == "Updated after the Scottish Open"
+    assert meta["officialUpdatedAt"] == r["officialUpdatedAt"] and meta["officialNote"] == r["officialNote"]
+    assert r["snapshot"]["officialListUpdatedAfter"]["nameEn"] == "Scottish Open"
+    by = {p["id"]: p for p in r["players"]}
+    for p in r["players"]:
+        assert p["officialTotal"] is not None and p["officialChange"] is not None
+        assert p["officialTotal"] - p["activeDefending"] + p["activeLocked"] == p["liveTotal"], p["nameEn"]
+        assert p["activeLocked"] == (p["currentEvent"]["points"] or 0)
+        assert p["activeDefending"] == p["currentEvent"]["deductedPrev"]
+    # 凯伦·威尔逊：正式榜尚未扣 GM25 £100,000
+    kyren = by[39]
+    assert kyren["nameEn"] == "Kyren Wilson"
+    assert kyren["officialTotal"] == 846350 and kyren["liveTotal"] == 746350
+    assert kyren["activeDefending"] == 100000 and kyren["activeLocked"] == 0
+    assert kyren["officialRank"] == 8 and kyren["provisionalRank"] == 9
+    # 丁俊晖：正式榜尚未加 GM27 £5,400 资格赛保底
+    ding = by[224]
+    assert ding["nameEn"] == "Ding Junhui"
+    assert ding["officialTotal"] == 321600 and ding["liveTotal"] == 327000
+    assert ding["activeDefending"] == 0 and ding["activeLocked"] == 5400
+    # 榜首吴宜泽：正式 £1,395,900 → 临时 £1,382,700（扣 GM25 £13,200）
+    wu = by[2469]
+    assert wu["officialTotal"] == 1395900 and wu["liveTotal"] == 1382700 and wu["activeDefending"] == 13200
+    # 重置球员同样兼容正式口径恒等式（activeDefending 记 0）
+    reset_pids = set(meta["reconciliation"]["pointsResetPlayers"])
+    assert reset_pids
+    for pid in reset_pids:
+        assert by[pid]["activeDefending"] == 0
+        assert by[pid]["officialTotal"] + by[pid]["activeLocked"] == by[pid]["liveTotal"]
+    # What-If: official baseline + active event assumption == temporary result
+    ce = r["currentEvent"]
+    champ = next(s["points"] for s in ce["prizeTable"] if s["key"] == "champion")
+    for pid in (224, 39, 2469):
+        p = by[pid]
+        off = simulate.apply_assumptions(r["players"], r["events"], ce, [
+            {"scope": "current", "eventSlug": ce["slug"], "playerId": pid, "newPoints": champ}
+        ], mode="official")[pid]
+        tmp = simulate.apply_assumptions(r["players"], r["events"], ce, [
+            {"scope": "current", "eventSlug": ce["slug"], "playerId": pid, "newPoints": champ}
+        ])[pid]
+        assert off["liveTotal"] == tmp["liveTotal"] and off["floorTotal"] == tmp["floorTotal"], p["nameEn"]
+        assert off["liveDelta"] == champ - p["activeDefending"]
+        assert off["floorDelta"] == champ - p["activeLocked"]
+    baseline_off = simulate.apply_assumptions(r["players"], r["events"], ce, [], mode="official")
+    for p in r["players"]:
+        assert baseline_off[p["id"]]["liveTotal"] == p["officialTotal"]
+        assert baseline_off[p["id"]]["liveRank"] == p["officialRank"]
+        assert baseline_off[p["id"]]["liveDelta"] == 0
+
+
+def test_invitationals_snapshot(docs):
+    """三大赛 / 邀请赛专区快照：严格隔离于积分；大师赛签表、亮灯表、冠军联赛、荣誉榜。"""
+    d = docs["invitationals"]
+    assert "不计入世界排名积分" in d["disclaimerZh"] and d["errorZh"] is None
+    tc = d["tripleCrown"]
+    ev = {e["key"]: e for e in tc["events"]}
+    # 英锦赛 2026 已完赛：特鲁姆普 10-6 吴宜泽
+    assert ev["uk"]["status"] == "completed"
+    assert ev["uk"]["winner"]["nameEn"] == "Judd Trump" and ev["uk"]["runnerUp"]["nameEn"] == "Wu Yize"
+    assert ev["uk"]["score"] in ("10-6", "10–6")
+    # 大师赛 2027 签表（snooker.org event=2560）
+    m = ev["masters"]
+    assert m["status"] in ("upcoming", "in_progress") and m["parsed"] is True
+    assert m["start"] == "2027-01-10" and m["end"] == "2027-01-17"
+    assert m["prizePool"] == 1015000 and m["prizeWinner"] == 350000
+    assert "11 局 6 胜" in m["formatZh"] and "19 局 10 胜" in m["formatZh"]
+    rounds = {r["name"]: r for r in m["rounds"]}
+    assert len(rounds["Round 1"]["matches"]) == 8 and rounds["Round 1"]["bestOf"] == 11
+    assert len(rounds["Quarterfinals"]["matches"]) == 4
+    assert rounds["Final"]["bestOf"] == 19
+    assert len(m["fieldIds"]) == 16
+    first = rounds["Round 1"]["matches"][0]
+    assert first["player1"]["nameEn"] == "Kyren Wilson" and first["player1"]["nameZh"] == "凯伦·威尔逊"
+    assert first["player2"]["nameEn"] == "Ronnie O'Sullivan" and first["scheduledBeijing"]
+    assert ev["world"]["start"] == "2027-04-17" and ev["world"]["end"] == "2027-05-03"
+    # 大满贯亮灯表：16 人；奥沙利文 23 满贯；凯伦缺英锦、赵心童缺大师均「差 1 冠听牌」
+    players = {p["nameEn"]: p for p in tc["players"]}
+    assert len(players) == 16
+    ron = players["Ronnie O'Sullivan"]
+    assert ron["status"] == "grand_slam" and ron["total"] == 23
+    assert ron["counts"] == {"uk": 8, "masters": 8, "world": 7}
+    kyren = players["Kyren Wilson"]
+    assert kyren["status"] == "one_away" and kyren["missing"] == ["uk"] and kyren["counts"] == {"uk": 0, "masters": 1, "world": 1}
+    zhao = players["Zhao Xintong"]
+    assert zhao["status"] == "one_away" and zhao["missing"] == ["masters"] and zhao["counts"]["world"] == 1
+    allen = players["Mark Allen"]
+    assert allen["status"] == "one_away" and allen["missing"] == ["world"]
+    mjw = players["Mark J Williams"]
+    assert mjw["status"] == "grand_slam" and mjw["total"] == 7 and mjw["counts"] == {"uk": 2, "masters": 2, "world": 3}
+    # 已满贯名单
+    gs = {g["nameEn"]: g["total"] for g in tc["grandSlam"]}
+    assert gs["Ronnie O'Sullivan"] == 23 and gs["Stephen Hendry"] == 18 and gs["Steve Davis"] == 15
+    assert gs["Mark Selby"] == 10 and gs["John Higgins"] == 9 and gs["Mark J Williams"] == 7
+    # 已完赛邀请赛荣誉榜：上海大师赛 / 冠中冠
+    honours = {h["slug"]: h for h in d["invitationals"]["honours"]}
+    sh = honours["shanghai-masters"]
+    assert sh["status"] == "completed" and sh["winner"]["nameEn"] == "Judd Trump" and sh["score"] == "11-6"
+    assert sh["runnerUp"]["nameEn"] == "Kyren Wilson" and sh["prizeWinner"] == 210000
+    coc = honours["champion-of-champions"]
+    assert coc["status"] == "completed" and coc["winner"]["nameEn"] == "Kyren Wilson" and coc["score"] == "10-8"
+    assert coc["runnerUp"]["nameEn"] == "Chris Wakelin" and coc["prizeWinner"] == 150000
+    # 冠军联赛邀请赛版：8 个阶段（第 1–7 组 + 冠军组）
+    cl = d["invitationals"]["championshipLeague"]
+    assert len(cl["stages"]) == 8
+    assert cl["stages"][0]["stageZh"] == "第 1 组" and cl["stages"][-1]["stageZh"] == "冠军组"
+    assert all(s["sourceUrl"].startswith("https://www.snooker.org/") for s in cl["stages"])

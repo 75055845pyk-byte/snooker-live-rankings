@@ -1,4 +1,4 @@
-import type { AppData, HistoryDoc, MetaDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
+import type { AppData, HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, RankingsDoc, ScheduleDoc } from '../types'
 
 async function fetchJson<T>(name: string, bust?: number): Promise<T> {
   const url = `./data/${name}.json${bust ? `?t=${bust}` : ''}`
@@ -7,15 +7,35 @@ async function fetchJson<T>(name: string, bust?: number): Promise<T> {
   return (await res.json()) as T
 }
 
+export function fallbackInvitationals(errorZh: string): InvitationalsDoc {
+  return {
+    schemaVersion: 1,
+    season: { code: 0, label: '' },
+    builtAtUtc: '',
+    attribution: 'Data source: snooker.org',
+    disclaimerZh: '邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。',
+    errorZh,
+    tripleCrown: { events: [], players: [], grandSlam: [] },
+    invitationals: {
+      honours: [],
+      championshipLeague: { nameZh: '冠军联赛（邀请赛版）', stages: [] },
+      masters: null,
+    },
+  }
+}
+
 export async function loadData(opts?: { fresh?: boolean }): Promise<AppData> {
   const bust = opts?.fresh ? Date.now() : undefined
-  const [meta, rankings, oneYear, schedule, history] = await Promise.all([
+  const [meta, rankings, oneYear, schedule, history, invitationals] = await Promise.all([
     fetchJson<MetaDoc>('meta', bust),
     fetchJson<RankingsDoc>('rankings', bust),
     fetchJson<OneYearDoc>('one_year', bust),
     fetchJson<ScheduleDoc>('schedule', bust),
     fetchJson<HistoryDoc>('history', bust).catch(() => ({ schemaVersion: 1, snapshots: [] }) as HistoryDoc),
+    fetchJson<InvitationalsDoc>('invitationals', bust).catch(() =>
+      fallbackInvitationals('邀请赛数据暂不可用（data/invitationals.json 加载失败），不影响排名数据。'),
+    ),
   ])
   if (!rankings?.players?.length) throw new Error('rankings.json 为空，无法渲染')
-  return { rankings, oneYear, schedule, meta, history }
+  return { rankings, oneYear, schedule, meta, history, invitationals }
 }

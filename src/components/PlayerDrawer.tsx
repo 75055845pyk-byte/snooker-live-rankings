@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Lock, Star, X } from 'lucide-react'
-import type { HistoryDoc, MetaDoc, OneYearDoc, Player, RankingsDoc } from '../types'
+import type { HistoryDoc, MetaDoc, OneYearDoc, Player, RankingsDoc, RankMode } from '../types'
 import { cx, fmtBeijing, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, playerName } from '../lib/format'
 import { nodeProjection } from '../lib/simulate'
 import { Flag, Pill, RankDelta } from './ui'
@@ -106,6 +106,7 @@ export function PlayerDrawer({
   meta,
   history,
   watchlist,
+  mode,
   onToggleWatch,
   onClose,
 }: {
@@ -115,6 +116,7 @@ export function PlayerDrawer({
   meta: MetaDoc
   history: HistoryDoc
   watchlist: number[]
+  mode: RankMode
   onToggleWatch: (id: number) => void
   onClose: () => void
 }) {
@@ -206,6 +208,14 @@ export function PlayerDrawer({
 
         {/* body */}
         <div className="scroll-thin flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {mode === 'official' && (
+            <div className="rounded-xl border border-info/35 bg-info/10 px-3 py-2 text-[11.5px] leading-relaxed text-ink2" data-testid="drawer-mode-note">
+              <span className="font-bold text-ink">当前顶部口径：当前正式（template=31 · {rankings.officialNote || '官方世界排名'}）</span>
+              <br />
+              官方 #{p.officialRank} · {fmtMoney(p.officialTotal ?? p.liveTotal)}（较上期 {fmtSignedMoney(p.officialChange ?? 0)}）。下方积分构成仍按临时口径（template=35）拆解：
+              正式 {fmtMoney(p.officialTotal ?? p.liveTotal)} − 下一站 {ce?.nameZh ?? ''} 待扣 {fmtMoney(p.activeDefending)} + 该站已计 {fmtMoney(p.activeLocked)} = 临时 {fmtMoney(p.liveTotal)}。
+            </div>
+          )}
           {/* key stats */}
           <div className="grid grid-cols-2 gap-2">
             <Stat

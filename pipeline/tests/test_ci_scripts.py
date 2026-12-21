@@ -121,6 +121,26 @@ def test_diff_main_emits_github_output_lines(tmp_path, capsys):
     assert rc == 0 and "changed=true" in out and "summary=" in out and "1 人变动" in out
 
 
+def test_diff_detects_invitationals_business_change(tmp_path):
+    inv = {
+        "schemaVersion": 1, "builtAtUtc": "2026-12-21T04:00:00Z",
+        "tripleCrown": {"events": [{"key": "masters", "pageGeneratedAt": "2026-12-20T21:00:00Z", "status": "upcoming"}]},
+        "invitationals": {"honours": [{"id": 2764, "pageGeneratedAt": "2026-08-15T20:12:00Z", "status": "completed"}]},
+    }
+    _write(tmp_path / "old" / "invitationals.json", inv)
+    inv2 = json.loads(json.dumps(inv))
+    inv2["builtAtUtc"] = "2026-12-21T05:00:00Z"
+    inv2["tripleCrown"]["events"][0]["pageGeneratedAt"] = "2026-12-21T05:00:00Z"
+    inv2["invitationals"]["honours"][0]["pageGeneratedAt"] = "2026-12-21T05:00:00Z"
+    _write(tmp_path / "new" / "invitationals.json", inv2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is False and files == []
+    inv2["tripleCrown"]["events"][0]["status"] = "in_progress"
+    _write(tmp_path / "new" / "invitationals.json", inv2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["invitationals.json"] and "邀请赛" in summary
+
+
 # ---------------------------------------------------------------------------
 # notify.py — policy + payload adapters
 # ---------------------------------------------------------------------------

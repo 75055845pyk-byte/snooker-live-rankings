@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/snooker-tracker/invitationals.schema.json",
+  "title": "invitationals.json",
+  "type": "object",
+  "required": ["schemaVersion", "season", "builtAtUtc", "attribution", "disclaimerZh", "tripleCrown", "invitationals"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "season": {
+      "type": "object",
+      "required": ["code", "label"],
+      "properties": { "code": { "type": "integer" }, "label": { "type": "string" } }
+    },
+    "builtAtUtc": { "type": "string" },
+    "attribution": { "type": "string" },
+    "disclaimerZh": { "type": "string" },
+    "errorZh": { "type": ["string", "null"] },
+    "tripleCrown": {
+      "type": "object",
+      "required": ["events", "players", "grandSlam"],
+      "properties": {
+        "seasonLabel": { "type": "string" },
+        "noteZh": { "type": "string" },
+        "grandSlamNoteZh": { "type": "string" },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "nameZh", "nameEn", "status"],
+            "properties": {
+              "key": { "enum": ["uk", "masters", "world"] },
+              "nameZh": { "type": "string" },
+              "nameEn": { "type": "string" },
+              "status": { "enum": ["upcoming", "in_progress", "completed"] },
+              "rounds": { "type": "array" }
+            }
+          }
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["nameEn", "uk", "masters", "world", "total", "status"],
+            "properties": {
+              "nameEn": { "type": "string" },
+              "nameZh": { "type": ["string", "null"] },
+              "uk": { "type": "array", "items": { "type": "integer" } },
+              "masters": { "type": "array", "items": { "type": "integer" } },
+              "world": { "type": "array", "items": { "type": "integer" } },
+              "total": { "type": "integer", "minimum": 0 },
+              "status": { "enum": ["grand_slam", "one_away", "two_away", "none"] }
+            }
+          }
+        },
+        "grandSlam": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["nameEn", "uk", "masters", "world", "total"],
+            "properties": {
+              "nameEn": { "type": "string" },
+              "nameZh": { "type": "string" },
+              "uk": { "type": "integer" },
+              "masters": { "type": "integer" },
+              "world": { "type": "integer" },
+              "total": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "invitationals": {
+      "type": "object",
+      "required": ["honours", "championshipLeague"],
+      "properties": {
+        "honours": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "nameZh", "status"],
+            "properties": {
+              "id": { "type": "integer" },
+              "nameZh": { "type": "string" },
+              "status": { "enum": ["upcoming", "in_progress", "completed"] }
+            }
+          }
+        },
+        "championshipLeague": {
+          "type": "object",
+          "required": ["stages"],
+          "properties": {
+            "stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "nameEn", "status"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "nameEn": { "type": "string" },
+                  "status": { "enum": ["upcoming", "in_progress", "completed"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

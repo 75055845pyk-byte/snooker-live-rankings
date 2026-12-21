@@ -5,11 +5,13 @@ Why: every snooker.org refresh moves page generation timestamps (and `meta.json`
 is nothing but build metadata), so a byte diff would report a "change" on every
 run.  The workflow only commits / deploys when the *business* content truly moved.
 
-Business files compared: rankings.json, one_year.json, schedule.json, history.json
+Business files compared: rankings.json, one_year.json, schedule.json, history.json, invitationals.json
   * rankings.json : ignore snapshot.generatedAtUtc / generatedAtBeijing / prevSnapshot
   * one_year.json : ignore generatedAtUtc
   * schedule.json : ignore today
   * history.json  : compare snapshots' {season, players} only (ignore per-snapshot timestamps)
+  * invitationals.json : ignore builtAtUtc / pageGeneratedAt (Masters bracket, CL winners,
+    honours board and Triple Crown lights DO trigger a refresh/deploy when they change)
   * meta.json     : ignored entirely
 
 Output contract (safe to append to $GITHUB_OUTPUT):
@@ -28,7 +30,7 @@ import json
 import sys
 from pathlib import Path
 
-BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json")
+BUSINESS_FILES = ("rankings.json", "one_year.json", "schedule.json", "history.json", "invitationals.json")
 
 
 def _load(path: Path):
@@ -65,6 +67,14 @@ def normalize(fname: str, doc):
             {"season": s.get("season"), "players": s.get("players")}
             for s in (doc.get("snapshots") or [])
         ]
+    if fname == "invitationals.json":
+        d = copy.deepcopy(doc)
+        d.pop("builtAtUtc", None)
+        for ev in (d.get("tripleCrown") or {}).get("events", []):
+            ev.pop("pageGeneratedAt", None)
+        for h in (d.get("invitationals") or {}).get("honours", []):
+            h.pop("pageGeneratedAt", None)
+        return d
     return doc
 
 
@@ -121,6 +131,9 @@ def _summarize(old_root: dict, new_root: dict, changed_files: list[str]) -> str:
         old_ev = {e["id"] for e in (old_root.get("schedule.json") or {}).get("remaining", [])}
         new_ev = {e["id"] for e in (new_root.get("schedule.json") or {}).get("remaining", [])}
         parts.append(f"赛程 +{len(new_ev - old_ev)}/-{len(old_ev - new_ev)} 站")
+
+    if "invitationals.json" in changed_files:
+        parts.append("邀请赛/三大赛数据更新")
 
     if not parts and changed_files:
         parts.append("变更文件：" + "、".join(changed_files))

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlaskConical, Plus, RotateCcw, Search, Trophy, X } from 'lucide-react'
-import type { Player, RankingsDoc } from '../types'
+import type { Player, RankingsDoc, RankMode } from '../types'
 import { cx, fmtBeijingShort, fmtMoney, fmtSignedMoney, playerName } from '../lib/format'
 import { matchesQuery } from '../lib/search'
 import { applyAssumptions, matchWinnerAssumption, type Assumption, type SimResult } from '../lib/simulate'
@@ -95,12 +95,15 @@ function PlayerPicker({
 
 function ImpactTable({
   rows,
+  mode,
   onOpenPlayer,
 }: {
   rows: { p: Player; sim: SimResult }[]
+  mode: RankMode
   onOpenPlayer: (id: number) => void
 }) {
   if (rows.length === 0) return null
+  const off = mode === 'official'
   return (
     <>
       <div className="card hidden overflow-hidden md:block">
@@ -109,14 +112,17 @@ function ImpactTable({
             <thead>
               <tr>
                 <th className="text-left">选手</th>
-                <th className="text-right">实时总分（原 → 新）</th>
-                <th className="text-right">实时位次</th>
+                <th className="text-right">{off ? '正式积分（原 → 新）' : '实时总分（原 → 新）'}</th>
+                <th className="text-right">{off ? '正式位次' : '实时位次'}</th>
                 <th className="text-right">赛季末底盘（原 → 新）</th>
                 <th className="text-right">赛季末位次</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ p, sim }) => (
+              {rows.map(({ p, sim }) => {
+                const baseTotal = off ? (p.officialTotal ?? p.liveTotal) : p.liveTotal
+                const baseRank = off ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank
+                return (
                 <tr key={p.id} className="row-hover" onClick={() => onOpenPlayer(p.id)}>
                   <td>
                     <div className="flex items-center gap-2">
@@ -127,7 +133,7 @@ function ImpactTable({
                   </td>
                   <td className="text-right">
                     <div className="num flex items-baseline justify-end gap-2">
-                      <span className="text-[11.5px] text-muted line-through decoration-muted/50">{fmtMoney(p.liveTotal)}</span>
+                      <span className="text-[11.5px] text-muted line-through decoration-muted/50">{fmtMoney(baseTotal)}</span>
                       <span className="text-[14px] font-extrabold text-ink">{fmtMoney(sim.liveTotal)}</span>
                     </div>
                     {sim.liveDelta !== 0 && (
@@ -139,7 +145,7 @@ function ImpactTable({
                       <span className="num text-[13px] font-extrabold text-ink">#{sim.liveRank}</span>
                       <RankDelta delta={sim.liveRankDelta} />
                     </div>
-                    {sim.liveRankDelta !== 0 && <div className="num text-[11px] text-muted">原 #{p.provisionalRank}</div>}
+                    {sim.liveRankDelta !== 0 && <div className="num text-[11px] text-muted">原 #{baseRank}</div>}
                   </td>
                   <td className="text-right">
                     <div className="num flex items-baseline justify-end gap-2">
@@ -158,7 +164,8 @@ function ImpactTable({
                     {sim.floorRankDelta !== 0 && <div className="num text-[11px] text-muted">原 #{p.floorRank}</div>}
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -174,13 +181,13 @@ function ImpactTable({
                   <span className="truncate font-bold text-ink">{playerName(p)}</span>
                 </span>
                 <span className="flex items-center gap-1 text-[12px] text-ink2">
-                  实时 <span className="num font-extrabold text-ink">#{sim.liveRank}</span>
+                  {off ? '正式' : '实时'} <span className="num font-extrabold text-ink">#{sim.liveRank}</span>
                   <RankDelta delta={sim.liveRankDelta} />
                 </span>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-[11.5px]">
                 <div className="rounded-lg bg-panel2/70 px-2.5 py-1.5">
-                  <div className="text-muted">实时总分</div>
+                  <div className="text-muted">{off ? '正式积分' : '实时总分'}</div>
                   <div className="num font-bold text-ink">{fmtMoney(sim.liveTotal)}</div>
                   {sim.liveDelta !== 0 && <div className={cx('num text-[11px] font-bold', sim.liveDelta > 0 ? 'text-accent' : 'text-danger')}>{fmtSignedMoney(sim.liveDelta)}</div>}
                 </div>
@@ -201,9 +208,10 @@ function ImpactTable({
   )
 }
 
-export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; onOpenPlayer: (id: number) => void }) {
+export function WhatIfView({ rankings, mode, onOpenPlayer }: { rankings: RankingsDoc; mode: RankMode; onOpenPlayer: (id: number) => void }) {
   const players = rankings.players
   const ce = rankings.currentEvent
+  const off = mode === 'official'
   const playersById = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
 
   const [autoPick, setAutoPick] = useState<{ matchIdx: number; side: 'player1' | 'player2' } | null>(null)
@@ -217,9 +225,12 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
         key: 'current',
         scope: 'current',
         slug: ce.slug,
-        label: ce.inProgress
-          ? `进行中 · ${ce.nameZh}（${ce.roundZh ?? '本站'} / 全部轮次）`
-          : `下一站 · ${ce.nameZh}（${ce.datesLabel}）`,
+        label:
+          mode === 'official'
+            ? `下一待扣 · ${ce.nameZh}（${ce.inProgress ? `${ce.roundZh ?? '进行中'} · ` : ''}正式口径未结算）`
+            : ce.inProgress
+              ? `进行中 · ${ce.nameZh}（${ce.roundZh ?? '本站'} / 全部轮次）`
+              : `下一站 · ${ce.nameZh}（${ce.datesLabel}）`,
         stages: ce.prizeTable,
       })
     }
@@ -230,7 +241,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
       opts.push({ key: ev.slug, scope: 'remaining', slug: ev.slug, label: `${ev.nameZh}（${ev.datesLabel}）`, stages: ev.prizeTable })
     }
     return opts
-  }, [ce, rankings.events])
+  }, [ce, rankings.events, mode])
 
   const [playerId, setPlayerId] = useState<number | null>(null)
   const [eventKey, setEventKey] = useState<string>(eventOptions[0]?.key ?? '')
@@ -260,18 +271,19 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
   }, [autoAssumption, manual])
 
   const sim = useMemo(
-    () => applyAssumptions(players, rankings.events, ce, assumptions),
-    [players, rankings.events, ce, assumptions],
+    () => applyAssumptions(players, rankings.events, ce, assumptions, mode),
+    [players, rankings.events, ce, assumptions, mode],
   )
 
   const [showAll, setShowAll] = useState(false)
   const impactRows = useMemo(() => {
+    const baseRank = (p: Player) => (mode === 'official' ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank)
     const rows = players
       .map((p) => ({ p, sim: sim.get(p.id)! }))
       .filter(({ p, sim: s }) => showAll || s.liveDelta !== 0 || s.floorDelta !== 0 || s.liveRankDelta !== 0 || s.floorRankDelta !== 0 || assumptions.some((a) => a.playerId === p.id))
-      .sort((a, b) => a.sim.liveRank - b.sim.liveRank || a.p.provisionalRank - b.p.provisionalRank)
+      .sort((a, b) => a.sim.liveRank - b.sim.liveRank || baseRank(a.p) - baseRank(b.p))
     return rows
-  }, [players, sim, showAll, assumptions])
+  }, [players, sim, showAll, assumptions, mode])
 
   const addManual = () => {
     if (!playerId || !selectedEvent || !selectedStage) {
@@ -300,6 +312,18 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
 
   return (
     <div className="space-y-4">
+      {/* ------------------------- baseline mode banner ------------------------- */}
+      <div className="card-soft flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink2" data-testid="whatif-baseline">
+        <span className={cx('pill border', off ? 'border-info/45 bg-info/10 text-info' : 'border-brand/45 bg-brand/15 text-brandtext')}>
+          基准：{off ? '当前正式（T31）' : '下站临时（T35）'}
+        </span>
+        <span className="text-muted">
+          {off
+            ? `${rankings.officialNote || '官方世界排名'}：下一站 ${ce?.nameZh ?? '下一站'} 尚未结算——假设该站成绩时，正式积分 = 正式积分 − 该站两年前同站待扣 + 预计所得；赛季末底盘 = 底盘 + 预计所得 − 该站已计保底（与下站临时最终结果一致）。`
+            : `已按下一站 ${ce?.nameZh ?? '下一站'} 预结算（扣两年前同站 + 计入本站资格赛保底/已得）：假设该站成绩只补「预计所得 − 已计入」差额；后续站假设按赛季末底盘口径（新得 − 已锁定保底）。`}
+        </span>
+      </div>
+
       {/* ------------------------- A. live match quick scenarios ------------------------- */}
       {ce && ce.pendingMatches.length > 0 && (
         <section className="card overflow-hidden">
@@ -332,6 +356,10 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
                       const pl = m[side]
                       const active = autoPick?.matchIdx === mi && autoPick.side === side
                       const full = playersById.get(pl.id)
+                      const gain = off ? m.winnerPrize - (full?.activeDefending ?? 0) : m.winDelta[side]
+                      const gainSub = off
+                        ? `冠军 ${fmtMoney(m.winnerPrize)} − 两年前同站待扣 ${fmtMoney(full?.activeDefending ?? 0)}`
+                        : `冠军 ${fmtMoney(m.winnerPrize)} − 已计保底 ${fmtMoney(m.currentPoints[side])}`
                       return (
                         <button
                           key={side}
@@ -350,25 +378,34 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
                             <span className="min-w-0">
                               <span className="block truncate text-[14.5px] font-extrabold text-ink">{playerName(pl)}</span>
                               <span className="block truncate text-[11px] text-muted">
-                                {pl.nameEn} · 当前临时 #{full?.provisionalRank ?? '—'} · 赛季末底盘 #{full?.floorRank ?? '—'}
+                                {pl.nameEn} · {off ? `当前正式 #${full?.officialRank ?? '—'}` : `当前临时 #${full?.provisionalRank ?? '—'}`} · 赛季末底盘 #{full?.floorRank ?? '—'}
                               </span>
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
                             <span className="flex items-center justify-end gap-1 text-[12.5px] font-extrabold text-accent">
                               <Trophy className="h-3.5 w-3.5" />
-                              夺冠 +{fmtMoney(m.winDelta[side])}
+                              夺冠 +{fmtMoney(gain)}
                             </span>
-                            <span className="block text-[10.5px] text-muted">冠军 {fmtMoney(m.winnerPrize)} − 已计保底 {fmtMoney(m.currentPoints[side])}</span>
+                            <span className="block text-[10.5px] text-muted">{gainSub}</span>
                           </span>
                         </button>
                       )
                     })}
                   </div>
                   <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                    两名决赛选手的实时总分与赛季末底盘均已计入亚军保底 {fmtMoney(m.loserPrize)}；选择夺冠只追加差额
-                    （{fmtMoney(m.winnerPrize)} − {fmtMoney(m.loserPrize)} = <span className="num font-bold text-accent">+{fmtMoney(m.winDelta.player1)}</span>），
-                    不重复累加。落败一方保持已计入的保底不变。
+                    {off ? (
+                      <>
+                        当前正式口径下，两名选手的正式积分尚未结算本站：假设夺冠时正式积分追加「冠军 {fmtMoney(m.winnerPrize)} − 两年前同站待扣」，
+                        赛季末底盘追加「冠军 {fmtMoney(m.winnerPrize)} − 已计保底」＝ <span className="num font-bold text-accent">+{fmtMoney(m.winDelta.player1)}</span>，与下站临时最终结果一致。
+                      </>
+                    ) : (
+                      <>
+                        两名决赛选手的实时总分与赛季末底盘均已计入亚军保底 {fmtMoney(m.loserPrize)}；选择夺冠只追加差额
+                        （{fmtMoney(m.winnerPrize)} − {fmtMoney(m.loserPrize)} = <span className="num font-bold text-accent">+{fmtMoney(m.winDelta.player1)}</span>），
+                        不重复累加。落败一方保持已计入的保底不变。
+                      </>
+                    )}
                   </p>
                 </div>
               )
@@ -430,7 +467,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
 
           {assumptions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
-              还没有假设。{ce && ce.pendingMatches.length > 0 ? '上方选择决赛胜者即可一键速算；也可以' : ''}在下面为任意球员设定某站成绩（默认已选「{ce ? `${ce.inProgress ? '进行中' : '下一站'} · ${ce.nameZh}` : 'T35 活跃站'}」，可切换任意后续站点），实时查看总分、位次与赛季末底盘的联动变化。
+              还没有假设。{ce && ce.pendingMatches.length > 0 ? '上方选择决赛胜者即可一键速算；也可以' : ''}在下面为任意球员设定某站成绩（默认已选「{ce ? `${off ? '下一待扣' : ce.inProgress ? '进行中' : '下一站'} · ${ce.nameZh}` : 'T35 活跃站'}」，可切换任意后续站点），实时查看总分、位次与赛季末底盘的联动变化。
               成绩选项按上届同站各轮奖金整理；<span className="text-warn">0*</span> 选项表示「种子/高排位首轮出局只拿奖金不计分」。
             </p>
           ) : (
@@ -480,7 +517,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
             {assumptions.length > 0 ? (
               <span className="text-[12px] text-muted">共 {assumptions.length} 条假设 · 受影响 {impactRows.filter((r) => r.sim.liveDelta !== 0 || r.sim.floorDelta !== 0 || r.sim.liveRankDelta !== 0 || r.sim.floorRankDelta !== 0).length} 人</span>
             ) : (
-              <span className="text-[12px] text-muted">尚未添加假设，显示当前基线（与「实时排名」一致）</span>
+              <span className="text-[12px] text-muted">尚未添加假设，显示当前基线（与「{off ? '当前正式' : '下站临时'}」一致）</span>
             )}
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-ink2">
@@ -494,15 +531,15 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
             选择决赛胜者或添加一条假设后，这里会列出受影响的球员及其总分 / 位次联动。
           </div>
         ) : (
-          <ImpactTable rows={impactRows} onOpenPlayer={onOpenPlayer} />
+          <ImpactTable rows={impactRows} mode={mode} onOpenPlayer={onOpenPlayer} />
         )}
       </section>
 
       {/* rules */}
       <section className="card-soft grid gap-2 px-4 py-3 text-[11.5px] leading-relaxed text-muted sm:grid-cols-3">
         <div>
-          <span className="font-bold text-ink2">① 活跃站（进行中/下一站）只补差额</span>
-          <br />本站已计入的积分/资格赛保底（如丁俊晖德国大师赛已计入 £5,400，或决赛保底 £45,000）同时存在于实时总分与赛季末底盘，模拟成绩只加「预计所得 − 已计入」，实时与底盘同步变化。
+          <span className="font-bold text-ink2">① 活跃站（进行中/下一站）：两种基准结果一致</span>
+          <br />下站临时下，本站已计入的积分/资格赛保底（如丁俊晖德国大师赛已计入 £5,400）同时存在于实时总分与赛季末底盘，假设只加「预计所得 − 已计入」；当前正式下，假设该站成绩 = 正式积分 − 两年前同站待扣 + 预计所得（底盘仍加「预计所得 − 已计保底」），最终总分与临时口径一致。
         </div>
         <div>
           <span className="font-bold text-ink2">② 后续待扣站：实时含待扣、底盘已剔除</span>
@@ -510,7 +547,7 @@ export function WhatIfView({ rankings, onOpenPlayer }: { rankings: RankingsDoc; 
         </div>
         <div>
           <span className="font-bold text-ink2">③ 同一球员同一站以最后一条为准</span>
-          <br />假设只改变该站成绩，其余各站仍按当前已锁定保底口径结算；清零假设即可恢复官方快照。
+          <br />假设只改变该站成绩，其余各站仍按当前已锁定保底口径结算；清零假设即可恢复当前快照。顶部切换「当前正式 / 下站临时」会同步切换本页基准与「原值」。
         </div>
       </section>
     </div>

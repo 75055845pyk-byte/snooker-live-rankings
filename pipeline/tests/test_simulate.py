@@ -100,3 +100,34 @@ def test_locked_player_wins_event_delta_and_identity(built_docs):
     def_rest = p["defendingTotal"] - 2500
     locked_rest = p["lockedGuaranteed"] - 5400
     assert beta["liveTotal"] - def_rest + locked_rest == beta["floorTotal"]
+
+
+def test_official_mode_baseline_and_active_event(built_docs):
+    """Official window (template=31) baseline = officialTotal/officialRank; the active cut-off
+    is still pending so an active-event assumption applies (newPoints - activeDefending) to the
+    live side and (newPoints - activeLocked) to the season-end floor — same final totals as
+    the temporary mode, different baseline numbers.
+    """
+    r = built_docs["rankings"]
+    ce = r["currentEvent"]
+    base_off = simulate.apply_assumptions(r["players"], r["events"], ce, [], mode="official")
+    base_tmp = simulate.apply_assumptions(r["players"], r["events"], ce, [])
+    for p in r["players"]:
+        o = base_off[p["id"]]
+        assert o["liveTotal"] == p["officialTotal"] and o["liveRank"] == p["officialRank"]
+        assert o["floorTotal"] == p["floorTotal"] and o["floorRank"] == p["floorRank"]
+        assert o["liveDelta"] == 0 and o["floorDelta"] == 0
+        assert base_tmp[p["id"]]["liveTotal"] == p["liveTotal"]
+        assert p["officialTotal"] - p["activeDefending"] + p["activeLocked"] == p["liveTotal"]
+    beta = next(p for p in r["players"] if p["id"] == 102)
+    # synthetic Beta: official £10,000, active SO defending £5,000, active SO counted £45,000 -> live £50,000
+    assert beta["officialTotal"] == 10000 and beta["activeDefending"] == 5000 and beta["activeLocked"] == 45000
+    off = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "current", "eventSlug": ce["slug"], "playerId": 102, "newPoints": 100000}], mode="official")[102]
+    tmp = simulate.apply_assumptions(r["players"], r["events"], ce, [
+        {"scope": "current", "eventSlug": ce["slug"], "playerId": 102, "newPoints": 100000}])[102]
+    assert off["liveTotal"] == tmp["liveTotal"] == 105000
+    assert off["floorTotal"] == tmp["floorTotal"] == 107900
+    assert off["liveDelta"] == 100000 - 5000 and off["floorDelta"] == 100000 - 45000
+    assert tmp["liveDelta"] == 55000 and tmp["floorDelta"] == 55000
+    assert off["liveRankDelta"] == beta["officialRank"] - off["liveRank"]

@@ -268,6 +268,7 @@ def reconcile_players(
     reset_players: list[int] = []
     overrides_applied: list[dict[str, Any]] = []
     live_cutoff_bad: list[dict[str, Any]] = []
+    official_window_bad: list[dict[str, Any]] = []
 
     for pid, r35 in rows35.items():
         r42 = rows42.get(pid)
@@ -376,18 +377,33 @@ def reconcile_players(
         # later events only if any; here there are none) — the deduction two years ago counts 0.
         cur_cell = r35["cells"][0] if r35["cells"] else None
         cur_points = _cell_points(cur_cell) if cur_cell else 0
+        prev_active_cell = None
         deducted_prev = 0
         if active_slug and active_slug in prev_cols:
-            deducted_prev = _player_prev_cell_points(rows42_prev.get(pid), prev_cols[active_slug]["eventId"])
+            r_prev_active = rows42_prev.get(pid)
+            prev_active_cell = cell_for_event(r_prev_active, prev_cols[active_slug]["eventId"]) if r_prev_active else None
+            deducted_prev = _cell_points(prev_active_cell)
         if not points_reset and deducted_prev > 0 and r35["pointsChange"] == cur_points:
             points_reset = True
             reset_players.append(pid)
+        active_def_kind = "reset" if points_reset else (
+            prev_active_cell["kind"] if (prev_active_cell and prev_active_cell["kind"] != "collapsed") else "blank"
+        )
         if points_reset:
             deducted_prev = 0
         if r35["pointsChange"] != cur_points - deducted_prev:
             live_cutoff_bad.append({
                 "playerId": pid, "name": r35["name"], "pointsChange": r35["pointsChange"],
                 "currentEventPoints": cur_points, "deductedPrevEvent": deducted_prev,
+            })
+        # official window identity (template=31): the official list has not yet applied the
+        # active cut-off, so officialTotal - activeDefending + activeLocked == liveTotal.
+        r31 = rows31.get(pid)
+        if r31 is not None and r31["total"] - deducted_prev + cur_points != live:
+            official_window_bad.append({
+                "playerId": pid, "name": r35["name"], "officialTotal": r31["total"],
+                "activeDefending": deducted_prev, "activeLocked": cur_points, "liveTotal": live,
+                "diff": live - (r31["total"] - deducted_prev + cur_points),
             })
 
         players[pid] = {
@@ -399,6 +415,9 @@ def reconcile_players(
             "lockedGuaranteed": locked_sum,
             "pointsReset": points_reset,
             "reconStatus": status,
+            "activeDefending": deducted_prev,
+            "activeDefendingKind": active_def_kind,
+            "activeLocked": cur_points,
             "currentEvent": {
                 "slug": active_slug,
                 "points": cur_points if cur_cell and cur_cell["kind"] != "blank" else None,
@@ -412,6 +431,11 @@ def reconcile_players(
         }
 
     add_check("live_cutoff_identity", not live_cutoff_bad, f"count={len(live_cutoff_bad)} sample={live_cutoff_bad[:5]}")
+    add_check(
+        "official_window_identity", not official_window_bad,
+        "officialTotal - activeDefending + activeLocked == liveTotal (template=31 window)" if not official_window_bad
+        else f"count={len(official_window_bad)} sample={official_window_bad[:5]}",
+    )
 
     # ---- group results (Top 20 / Top 64 / all) ----------------------------
     def group_stats(limit: int | None) -> dict[str, Any]:

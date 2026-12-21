@@ -127,6 +127,8 @@ export interface RankingEvent {
   lockedTotal: number
   prizeSourceSeason: string | null
   prizeTable: PrizeStage[]
+  /** synthetic marker: the template=31 active event prepended in 当前正式 matrix mode */
+  activeOfficial?: boolean
 }
 
 export interface NextSeasonEvent {
@@ -194,7 +196,14 @@ export interface Player {
   provisionalRank: number
   rankChange: number
   officialRank: number
+  officialRankChange?: number | null
   officialTotal: number | null
+  officialChange: number | null
+  /** two-years-ago points of the active event that template=31 has not deducted yet */
+  activeDefending: number
+  activeDefendingKind: string
+  /** active-event points / guarantees already counted in template=35 but not yet in template=31 */
+  activeLocked: number
   seeding: number | null
   liveTotal: number
   liveChange: number
@@ -222,10 +231,14 @@ export interface Player {
 export interface RankingsDoc {
   schemaVersion: number
   season: SeasonRef
+  officialUpdatedAt?: string | null
+  officialNote?: string | null
   snapshot: {
     generatedAtUtc: string | null
     generatedAtBeijing: string | null
     officialListUpdatedAfter: { eventId: number; nameEn: string; nameZh: string; generatedAtUtc?: string } | null
+    officialUpdatedAt?: string | null
+    officialNote?: string | null
     prevSnapshot?: { generatedAtUtc: string | null; generatedAtBeijing: string | null } | null
   }
   attribution: string
@@ -394,6 +407,8 @@ export interface GroupStat {
 export interface MetaDoc {
   schemaVersion: number
   season: SeasonRef
+  officialUpdatedAt?: string | null
+  officialNote?: string | null
   updatedAtUtc: string
   updatedAtBeijing: string
   snapshot: {
@@ -452,13 +467,175 @@ export interface HistoryDoc {
   snapshots: { generatedAtUtc: string; season: number; players: [number, number, number][] }[]
 }
 
+// ---------------------------------------------------------------------------
+// Invitationals / Triple Crown (strictly isolated from ranking points)
+// ---------------------------------------------------------------------------
+
+export interface TriplePlayerRef {
+  id?: number | null
+  nameEn: string
+  nameZh?: string | null
+  flag?: string | null
+}
+
+export interface BracketMatch {
+  round: string
+  roundZh: string
+  player1: (TriplePlayerRef & { seed?: number | null; inRankings?: boolean }) | null
+  player2: (TriplePlayerRef & { seed?: number | null; inRankings?: boolean }) | null
+  score1: number | null
+  score2: number | null
+  status: 'completed' | 'pending' | 'live' | 'unknown'
+  inProgress?: boolean
+  winnerId?: number | null
+  scheduledUtc?: string | null
+  scheduledBeijing?: string | null
+}
+
+export interface BracketRound {
+  name: string
+  nameZh: string
+  bestOf: number | null
+  matches: BracketMatch[]
+}
+
+export interface TripleCrownEvent {
+  key: 'uk' | 'masters' | 'world'
+  nameZh: string
+  nameEn: string
+  slug?: string
+  eventId?: number | null
+  start?: string | null
+  end?: string | null
+  datesLabel?: string
+  venue?: string
+  city?: string
+  countryZh?: string
+  status: 'upcoming' | 'in_progress' | 'completed'
+  winner?: TriplePlayerRef | null
+  runnerUp?: TriplePlayerRef | null
+  score?: string | null
+  noteZh?: string
+  prizePool?: number | null
+  prizeWinner?: number | null
+  prizeRunnerUp?: number | null
+  formatZh?: string
+  sourceUrl?: string | null
+  parsed?: boolean
+  pageGeneratedAt?: string | null
+  rounds?: BracketRound[]
+  fieldIds?: number[]
+  defendingChampion?: { nameEn: string; nameZh: string; year: number } | null
+}
+
+export interface TripleCrownPlayer {
+  pid: number
+  nameEn: string
+  nameZh: string | null
+  flag: string | null
+  fieldOrder?: number
+  uk: number[]
+  masters: number[]
+  world: number[]
+  counts: { uk: number; masters: number; world: number }
+  total: number
+  missing: string[]
+  status: 'grand_slam' | 'one_away' | 'two_away' | 'none'
+  hasGrandSlam: boolean
+  inCurrentRankings?: boolean
+}
+
+export interface GrandSlamEntry {
+  nameEn: string
+  nameZh: string
+  uk: number
+  masters: number
+  world: number
+  total: number
+}
+
+export interface InvitationalHonour {
+  id: number
+  slug?: string | null
+  nameEn: string
+  nameZh: string
+  start?: string
+  end?: string
+  datesLabel?: string
+  venue?: string
+  city?: string
+  countryZh?: string
+  status: 'upcoming' | 'in_progress' | 'completed'
+  parsed?: boolean
+  winner?: TriplePlayerRef | null
+  runnerUp?: TriplePlayerRef | null
+  score?: string | null
+  prizeWinner?: number | null
+  prizeRunnerUp?: number | null
+  sourceUrl?: string | null
+  pageGeneratedAt?: string | null
+}
+
+export interface ChampionshipLeagueStage {
+  id: number
+  nameEn: string
+  nameZh: string
+  stageZh?: string
+  start?: string
+  end?: string
+  datesLabel?: string
+  venue?: string
+  city?: string
+  countryZh?: string
+  status: 'upcoming' | 'in_progress' | 'completed'
+  parsed?: boolean
+  winner?: TriplePlayerRef | null
+  runnerUp?: TriplePlayerRef | null
+  score?: string | null
+  sourceUrl?: string | null
+  isFinalStage?: boolean
+}
+
+export interface InvitationalsDoc {
+  schemaVersion: number
+  season: SeasonRef
+  builtAtUtc: string
+  attribution: string
+  disclaimerZh: string
+  errorZh?: string | null
+  tripleCrown: {
+    seasonLabel?: string
+    noteZh?: string
+    grandSlamNoteZh?: string
+    events: TripleCrownEvent[]
+    players: TripleCrownPlayer[]
+    grandSlam: GrandSlamEntry[]
+  }
+  invitationals: {
+    honours: InvitationalHonour[]
+    championshipLeague: {
+      nameZh: string
+      nameEn?: string
+      start?: string | null
+      end?: string | null
+      datesLabel?: string
+      noteZh?: string
+      stages: ChampionshipLeagueStage[]
+    }
+    masters?: { eventId?: number | null; nameZh?: string; nameEn?: string; sourceUrl?: string | null; noteZh?: string } | null
+  }
+}
+
 export interface AppData {
   rankings: RankingsDoc
   oneYear: OneYearDoc
   schedule: ScheduleDoc
   meta: MetaDoc
   history: HistoryDoc
+  invitationals: InvitationalsDoc
 }
 
+export type RankMode = 'official' | 'temporary'
+
 export type FilterKey = 'top20' | 'top32' | 'top64' | 'all' | 'china' | 'watch'
-export type ViewKey = 'rankings' | 'matrix' | 'whatif' | 'oneyear' | 'schedule'
+export type ViewKey = 'rankings' | 'matrix' | 'whatif' | 'oneyear' | 'schedule' | 'invitational'

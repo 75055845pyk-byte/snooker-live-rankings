@@ -27,6 +27,7 @@ from typing import Any
 from pypinyin import Style, lazy_pinyin
 
 from . import config, parse, reconcile
+from .invitationals import build_invitationals, fallback_invitationals
 from .catalog import (
     EVENT_CATALOG,
     EVENT_DISCONTINUED,
@@ -777,7 +778,12 @@ def build_rankings(
             "provisionalRank": r35["provisionalRank"],
             "rankChange": r35["rankChange"],
             "officialRank": r35["officialRank"],
+            "officialRankChange": r31["rankChange"] if r31 else None,
             "officialTotal": r31["total"] if r31 else None,
+            "officialChange": r31["pointsChange"] if r31 else None,
+            "activeDefending": rp["activeDefending"],
+            "activeDefendingKind": rp["activeDefendingKind"],
+            "activeLocked": rp["activeLocked"],
             "seeding": r35["seeding"],
             "liveTotal": live,
             "liveChange": r35["pointsChange"],
@@ -831,14 +837,21 @@ def build_rankings(
         }
 
     china_count = sum(1 for p in players_raw if p["country"] == "China")
+    official_updated_at = official.get("generatedAt")
+    official_note_raw = (official.get("updatedAfterText") or "").strip()
+    official_note = f"Updated after {official_note_raw}" if official_note_raw else ""
 
     return {
         "schemaVersion": 1,
         "season": {"code": season, "label": season_label(season), "labelZh": f"{season_label(season)} 赛季"},
+        "officialUpdatedAt": official_updated_at,
+        "officialNote": official_note,
         "snapshot": {
             "generatedAtUtc": gen,
             "generatedAtBeijing": beijing_from_utc(gen) if gen else None,
             "officialListUpdatedAfter": updated_after,
+            "officialUpdatedAt": official_updated_at,
+            "officialNote": official_note,
         },
         "attribution": "Data source: snooker.org",
         "currentEvent": current_event,
@@ -1302,12 +1315,16 @@ def build_meta(
     return {
         "schemaVersion": 1,
         "season": {"code": bundle.season, "label": season_label(bundle.season)},
+        "officialUpdatedAt": rankings.get("officialUpdatedAt"),
+        "officialNote": rankings.get("officialNote"),
         "updatedAtUtc": iso_z(now),
         "updatedAtBeijing": beijing_iso(now),
         "snapshot": {
             "generatedAtUtc": gen,
             "generatedAtBeijing": beijing_from_utc(gen) if gen else None,
             "officialListUpdatedAfter": rankings["snapshot"].get("officialListUpdatedAfter"),
+            "officialUpdatedAt": rankings.get("officialUpdatedAt"),
+            "officialNote": rankings.get("officialNote"),
             "prevSnapshotAtUtc": ctx.get("prev_snapshot_at"),
         },
         "dataSource": {
@@ -1347,6 +1364,7 @@ def build_meta(
             "nextSeasonEvents": len(rankings["nextSeason"]["events"]),
             "nextSeasonDiscontinued": sum(1 for e in rankings["nextSeason"]["events"] if e.get("discontinued")),
             "nextSeasonRenamed": sum(1 for e in rankings["nextSeason"]["events"] if e.get("renamed")),
+            "invitationalPages": len(getattr(bundle, "invitational_events", {}) or {}),
             "chinaPlayers": rankings["summary"]["chinaCount"],
         },
         "names": {
@@ -1577,6 +1595,7 @@ def run(args: argparse.Namespace) -> int:
         "remaining_cal": remaining_cal,
         "plan": plan,
         "built_at": built_at,
+        "built_at_iso": iso_z(built_at),
         "build_mode": "offline-fixtures" if offline else "live",
     }
     try:
@@ -1587,6 +1606,14 @@ def run(args: argparse.Namespace) -> int:
         return 2
     one_year = build_one_year(bundle, ctx)
     schedule = build_schedule(bundle, recon, ctx)
+
+    # Invitationals / Triple Crown: strictly isolated from ranking maths; any unexpected
+    # error degrades to a minimal valid document instead of blocking the refresh.
+    try:
+        invitationals_doc = build_invitationals(bundle, rankings, ctx)
+    except Exception as exc:  # noqa: BLE001 - invitations must never break the ranking refresh
+        print(f"[WARN] invitationals build failed, using minimal fallback: {exc}", file=sys.stderr)
+        invitationals_doc = fallback_invitationals(bundle, ctx, str(exc))
 
     # ---- history -------------------------------------------------------------
     history_path = out_dir / "history.json"
@@ -1641,6 +1668,7 @@ def run(args: argparse.Namespace) -> int:
         "schedule.json": schedule,
         "meta.json": meta,
         "history.json": history,
+        "invitationals.json": invitationals_doc,
     }
     for fname, doc in outputs.items():
         (staging_dir / fname).write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -1692,7 +1720,8 @@ def validate_outputs(directory: Path) -> list[str]:
     except ImportError:  # pragma: no cover - dev dependency only
         return errors
     pairs = [("rankings.json", "rankings.schema.json"), ("one_year.json", "one_year.schema.json"),
-             ("schedule.json", "schedule.schema.json"), ("meta.json", "meta.schema.json")]
+             ("schedule.json", "schedule.schema.json"), ("meta.json", "meta.schema.json"),
+             ("invitationals.json", "invitationals.schema.json")]
     for data_name, schema_name in pairs:
         schema_path = config.SCHEMAS_DIR / schema_name
         if not schema_path.exists():

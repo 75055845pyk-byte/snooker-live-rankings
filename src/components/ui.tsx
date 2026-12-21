@@ -62,7 +62,7 @@ export function Pill({
   title,
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'green' | 'gold' | 'red' | 'amber' | 'blue' | 'violet'
+  tone?: 'neutral' | 'green' | 'gold' | 'red' | 'amber' | 'blue' | 'violet' | 'brand'
   className?: string
   title?: string
 }) {

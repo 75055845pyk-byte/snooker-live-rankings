@@ -1,0 +1,1252 @@
+{
+ "schemaVersion": 1,
+ "season": {
+  "code": 2026,
+  "label": "2026/27"
+ },
+ "builtAtUtc": "2026-12-21T04:20:02Z",
+ "attribution": "Data source: snooker.org",
+ "disclaimerZh": "邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。",
+ "errorZh": null,
+ "tripleCrown": {
+  "seasonLabel": "2026/27",
+  "noteZh": "三大赛 = 英锦赛 + 大师赛 + 世锦赛；仅作荣誉展示，不计入/不扣减世界排名积分（英锦赛/世锦赛本身是排名赛，积分按常规排名体系另行结算；大师赛为邀请赛不计积分）。",
+  "grandSlamNoteZh": "满贯 = 生涯集齐英锦赛、大师赛、世锦赛三项冠军（1975 大师赛、1977 英锦赛/克鲁斯堡世锦赛以来的现代三大赛口径）。",
+  "events": [
+   {
+    "key": "uk",
+    "nameZh": "英锦赛",
+    "nameEn": "UK Championship",
+    "slug": "uk-championship",
+    "start": "2026-11-28",
+    "end": "2026-12-06",
+    "datesLabel": "2026-11-28 ~ 12-06",
+    "venue": "York Barbican",
+    "city": "York",
+    "countryZh": "英格兰",
+    "status": "completed",
+    "winner": {
+     "nameEn": "Judd Trump",
+     "nameZh": "贾德·特鲁姆普"
+    },
+    "runnerUp": {
+     "nameEn": "Wu Yize",
+     "nameZh": "吴宜泽"
+    },
+    "score": "10-6",
+    "noteZh": "已完赛：决赛 贾德·特鲁姆普 10–6 吴宜泽（snooker.org event=2561）",
+    "prizeWinner": 312500,
+    "prizeRunnerUp": 125000
+   },
+   {
+    "key": "masters",
+    "nameZh": "大师赛",
+    "nameEn": "Masters",
+    "slug": "masters",
+    "eventId": 2560,
+    "start": "2027-01-10",
+    "end": "2027-01-17",
+    "datesLabel": "2027-01-10 ~ 01-17",
+    "venue": "Alexandra Palace",
+    "city": "London",
+    "countryZh": "英格兰",
+    "prizePool": 1015000,
+    "prizeWinner": 350000,
+    "formatZh": "首轮至半决赛 11 局 6 胜（Best of 11），决赛 19 局 10 胜（Best of 19）",
+    "noteZh": "16 强邀请赛（不计世界排名积分）；总奖金 £1,015,000，冠军 £350,000（WST 公布）；签表随运行时抓取更新",
+    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2560",
+    "status": "upcoming",
+    "winner": null,
+    "runnerUp": null,
+    "score": null,
+    "parsed": true,
+    "pageGeneratedAt": "2026-12-09T21:27:00Z",
+    "rounds": [
+     {
+      "name": "Round 1",
+      "nameZh": "16 强（首轮）",
+      "bestOf": 11,
+      "matches": [
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 39,
+         "nameEn": "Kyren Wilson",
+         "nameZh": "凯伦·威尔逊",
+         "flag": "gb-eng",
+         "seed": 1,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 5,
+         "nameEn": "Ronnie O'Sullivan",
+         "nameZh": "罗尼·奥沙利文",
+         "flag": "gb-eng",
+         "seed": 11,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-13T19:00:00Z",
+        "scheduledBeijing": "2027-01-14 03:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 97,
+         "nameEn": "Shaun Murphy",
+         "nameZh": "肖恩·墨菲",
+         "flag": "gb-eng",
+         "seed": 8,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 202,
+         "nameEn": "Mark Allen",
+         "nameZh": "马克·艾伦",
+         "flag": "gb-nir",
+         "seed": 12,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-13T13:00:00Z",
+        "scheduledBeijing": "2027-01-13 21:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 154,
+         "nameEn": "Neil Robertson",
+         "nameZh": "尼尔·罗伯逊",
+         "flag": "au",
+         "seed": 5,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 1044,
+         "nameEn": "Chris Wakelin",
+         "nameZh": "克里斯·韦克林",
+         "flag": "gb-eng",
+         "seed": 13,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-12T19:00:00Z",
+        "scheduledBeijing": "2027-01-13 03:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 12,
+         "nameEn": "Judd Trump",
+         "nameZh": "贾德·特鲁姆普",
+         "flag": "gb-eng",
+         "seed": 4,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 1,
+         "nameEn": "Mark J Williams",
+         "nameZh": "马克·威廉姆斯",
+         "flag": "gb-wls",
+         "seed": 9,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-11T13:00:00Z",
+        "scheduledBeijing": "2027-01-11 21:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 946,
+         "nameEn": "Zhao Xintong",
+         "nameZh": "赵心童",
+         "flag": "cn",
+         "seed": 3,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 24,
+         "nameEn": "Xiao Guodong",
+         "nameZh": "肖国栋",
+         "flag": "cn",
+         "seed": 14,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-11T19:00:00Z",
+        "scheduledBeijing": "2027-01-12 03:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 17,
+         "nameEn": "Mark Selby",
+         "nameZh": "马克·塞尔比",
+         "flag": "gb-eng",
+         "seed": 6,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 16,
+         "nameEn": "Barry Hawkins",
+         "nameZh": "巴里·霍金斯",
+         "flag": "gb-eng",
+         "seed": 10,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-12T13:00:00Z",
+        "scheduledBeijing": "2027-01-12 21:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 237,
+         "nameEn": "John Higgins",
+         "nameZh": "约翰·希金斯",
+         "flag": "gb-sct",
+         "seed": 7,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 1981,
+         "nameEn": "Chang Bingyu",
+         "nameZh": "常冰玉",
+         "flag": "cn",
+         "seed": 15,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-10T19:00:00Z",
+        "scheduledBeijing": "2027-01-11 03:00"
+       },
+       {
+        "round": "Round 1",
+        "roundZh": "16 强（首轮）",
+        "player1": {
+         "id": 2469,
+         "nameEn": "Wu Yize",
+         "nameZh": "吴宜泽",
+         "flag": "cn",
+         "seed": 2,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 158,
+         "nameEn": "Ali Carter",
+         "nameZh": "阿里·卡特",
+         "flag": "gb-eng",
+         "seed": 16,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-10T13:00:00Z",
+        "scheduledBeijing": "2027-01-10 21:00"
+       }
+      ]
+     },
+     {
+      "name": "Quarterfinals",
+      "nameZh": "1/4 决赛",
+      "bestOf": 11,
+      "matches": [
+       {
+        "round": "Quarterfinals",
+        "roundZh": "1/4 决赛",
+        "player1": {
+         "id": 39,
+         "nameEn": "Kyren Wilson",
+         "nameZh": "凯伦·威尔逊",
+         "flag": "gb-eng",
+         "seed": null,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 97,
+         "nameEn": "Shaun Murphy",
+         "nameZh": "肖恩·墨菲",
+         "flag": "gb-eng",
+         "seed": null,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-15T19:00:00Z",
+        "scheduledBeijing": "2027-01-16 03:00"
+       },
+       {
+        "round": "Quarterfinals",
+        "roundZh": "1/4 决赛",
+        "player1": {
+         "id": 154,
+         "nameEn": "Neil Robertson",
+         "nameZh": "尼尔·罗伯逊",
+         "flag": "au",
+         "seed": null,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 12,
+         "nameEn": "Judd Trump",
+         "nameZh": "贾德·特鲁姆普",
+         "flag": "gb-eng",
+         "seed": null,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-15T13:00:00Z",
+        "scheduledBeijing": "2027-01-15 21:00"
+       },
+       {
+        "round": "Quarterfinals",
+        "roundZh": "1/4 决赛",
+        "player1": {
+         "id": 946,
+         "nameEn": "Zhao Xintong",
+         "nameZh": "赵心童",
+         "flag": "cn",
+         "seed": null,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 17,
+         "nameEn": "Mark Selby",
+         "nameZh": "马克·塞尔比",
+         "flag": "gb-eng",
+         "seed": null,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-14T13:00:00Z",
+        "scheduledBeijing": "2027-01-14 21:00"
+       },
+       {
+        "round": "Quarterfinals",
+        "roundZh": "1/4 决赛",
+        "player1": {
+         "id": 237,
+         "nameEn": "John Higgins",
+         "nameZh": "约翰·希金斯",
+         "flag": "gb-sct",
+         "seed": null,
+         "inRankings": true
+        },
+        "player2": {
+         "id": 2469,
+         "nameEn": "Wu Yize",
+         "nameZh": "吴宜泽",
+         "flag": "cn",
+         "seed": null,
+         "inRankings": true
+        },
+        "score1": null,
+        "score2": null,
+        "status": "pending",
+        "inProgress": false,
+        "winnerId": null,
+        "scheduledUtc": "2027-01-14T19:00:00Z",
+        "scheduledBeijing": "2027-01-15 03:00"
+       }
+      ]
+     },
+     {
+      "name": "Semifinals",
+      "nameZh": "半决赛",
+      "bestOf": 11,
+      "matches": []
+     },
+     {
+      "name": "Final",
+      "nameZh": "决赛",
+      "bestOf": 19,
+      "matches": []
+     }
+    ],
+    "fieldIds": [
+     39,
+     5,
+     97,
+     202,
+     154,
+     1044,
+     12,
+     1,
+     946,
+     24,
+     17,
+     16,
+     237,
+     1981,
+     2469,
+     158
+    ],
+    "winnerPrize": null
+   },
+   {
+    "key": "world",
+    "nameZh": "世锦赛",
+    "nameEn": "World Championship",
+    "slug": "world-championship",
+    "start": "2027-04-17",
+    "end": "2027-05-03",
+    "datesLabel": "2027-04-17 ~ 05-03",
+    "venue": "Crucible Theatre",
+    "city": "Sheffield",
+    "countryZh": "英格兰",
+    "status": "upcoming",
+    "defendingChampion": {
+     "nameEn": "Wu Yize",
+     "nameZh": "吴宜泽",
+     "year": 2026
+    },
+    "noteZh": "克鲁斯堡正赛（排名赛，计入世界排名）；卫冕冠军：吴宜泽（2026，18–17 肖恩·墨菲）",
+    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2652"
+   }
+  ],
+  "players": [
+   {
+    "pid": 5,
+    "nameEn": "Ronnie O'Sullivan",
+    "nameZh": "罗尼·奥沙利文",
+    "flag": "gb-eng",
+    "fieldOrder": 1,
+    "uk": [
+     1993,
+     1997,
+     2001,
+     2007,
+     2014,
+     2017,
+     2018,
+     2023
+    ],
+    "masters": [
+     1995,
+     2005,
+     2007,
+     2009,
+     2014,
+     2016,
+     2017,
+     2024
+    ],
+    "world": [
+     2001,
+     2004,
+     2008,
+     2012,
+     2013,
+     2020,
+     2022
+    ],
+    "counts": {
+     "uk": 8,
+     "masters": 8,
+     "world": 7
+    },
+    "total": 23,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 17,
+    "nameEn": "Mark Selby",
+    "nameZh": "马克·塞尔比",
+    "flag": "gb-eng",
+    "fieldOrder": 10,
+    "uk": [
+     2012,
+     2016,
+     2025
+    ],
+    "masters": [
+     2008,
+     2010,
+     2013
+    ],
+    "world": [
+     2014,
+     2016,
+     2017,
+     2021
+    ],
+    "counts": {
+     "uk": 3,
+     "masters": 3,
+     "world": 4
+    },
+    "total": 10,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 237,
+    "nameEn": "John Higgins",
+    "nameZh": "约翰·希金斯",
+    "flag": "gb-sct",
+    "fieldOrder": 12,
+    "uk": [
+     1998,
+     2000,
+     2010
+    ],
+    "masters": [
+     1999,
+     2006
+    ],
+    "world": [
+     1998,
+     2007,
+     2009,
+     2011
+    ],
+    "counts": {
+     "uk": 3,
+     "masters": 2,
+     "world": 4
+    },
+    "total": 9,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 1,
+    "nameEn": "Mark J Williams",
+    "nameZh": "马克·威廉姆斯",
+    "flag": "gb-wls",
+    "fieldOrder": 7,
+    "uk": [
+     1999,
+     2002
+    ],
+    "masters": [
+     1998,
+     2003
+    ],
+    "world": [
+     2000,
+     2003,
+     2018
+    ],
+    "counts": {
+     "uk": 2,
+     "masters": 2,
+     "world": 3
+    },
+    "total": 7,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 154,
+    "nameEn": "Neil Robertson",
+    "nameZh": "尼尔·罗伯逊",
+    "flag": "au",
+    "fieldOrder": 4,
+    "uk": [
+     2013,
+     2015,
+     2020
+    ],
+    "masters": [
+     2012,
+     2022
+    ],
+    "world": [
+     2010
+    ],
+    "counts": {
+     "uk": 3,
+     "masters": 2,
+     "world": 1
+    },
+    "total": 6,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 12,
+    "nameEn": "Judd Trump",
+    "nameZh": "贾德·特鲁姆普",
+    "flag": "gb-eng",
+    "fieldOrder": 6,
+    "uk": [
+     2011,
+     2024,
+     2026
+    ],
+    "masters": [
+     2019,
+     2023
+    ],
+    "world": [
+     2019
+    ],
+    "counts": {
+     "uk": 3,
+     "masters": 2,
+     "world": 1
+    },
+    "total": 6,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 97,
+    "nameEn": "Shaun Murphy",
+    "nameZh": "肖恩·墨菲",
+    "flag": "gb-eng",
+    "fieldOrder": 2,
+    "uk": [
+     2008
+    ],
+    "masters": [
+     2015,
+     2025
+    ],
+    "world": [
+     2005
+    ],
+    "counts": {
+     "uk": 1,
+     "masters": 2,
+     "world": 1
+    },
+    "total": 4,
+    "missing": [],
+    "status": "grand_slam",
+    "hasGrandSlam": true,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 39,
+    "nameEn": "Kyren Wilson",
+    "nameZh": "凯伦·威尔逊",
+    "flag": "gb-eng",
+    "fieldOrder": 0,
+    "uk": [],
+    "masters": [
+     2026
+    ],
+    "world": [
+     2024
+    ],
+    "counts": {
+     "uk": 0,
+     "masters": 1,
+     "world": 1
+    },
+    "total": 2,
+    "missing": [
+     "uk"
+    ],
+    "status": "one_away",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 202,
+    "nameEn": "Mark Allen",
+    "nameZh": "马克·艾伦",
+    "flag": "gb-nir",
+    "fieldOrder": 3,
+    "uk": [
+     2022
+    ],
+    "masters": [
+     2018
+    ],
+    "world": [],
+    "counts": {
+     "uk": 1,
+     "masters": 1,
+     "world": 0
+    },
+    "total": 2,
+    "missing": [
+     "world"
+    ],
+    "status": "one_away",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 946,
+    "nameEn": "Zhao Xintong",
+    "nameZh": "赵心童",
+    "flag": "cn",
+    "fieldOrder": 8,
+    "uk": [
+     2021
+    ],
+    "masters": [],
+    "world": [
+     2025
+    ],
+    "counts": {
+     "uk": 1,
+     "masters": 0,
+     "world": 1
+    },
+    "total": 2,
+    "missing": [
+     "masters"
+    ],
+    "status": "one_away",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 2469,
+    "nameEn": "Wu Yize",
+    "nameZh": "吴宜泽",
+    "flag": "cn",
+    "fieldOrder": 14,
+    "uk": [],
+    "masters": [],
+    "world": [
+     2026
+    ],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 1
+    },
+    "total": 1,
+    "missing": [
+     "uk",
+     "masters"
+    ],
+    "status": "two_away",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 1044,
+    "nameEn": "Chris Wakelin",
+    "nameZh": "克里斯·韦克林",
+    "flag": "gb-eng",
+    "fieldOrder": 5,
+    "uk": [],
+    "masters": [],
+    "world": [],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 0
+    },
+    "total": 0,
+    "missing": [
+     "uk",
+     "masters",
+     "world"
+    ],
+    "status": "none",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 24,
+    "nameEn": "Xiao Guodong",
+    "nameZh": "肖国栋",
+    "flag": "cn",
+    "fieldOrder": 9,
+    "uk": [],
+    "masters": [],
+    "world": [],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 0
+    },
+    "total": 0,
+    "missing": [
+     "uk",
+     "masters",
+     "world"
+    ],
+    "status": "none",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 16,
+    "nameEn": "Barry Hawkins",
+    "nameZh": "巴里·霍金斯",
+    "flag": "gb-eng",
+    "fieldOrder": 11,
+    "uk": [],
+    "masters": [],
+    "world": [],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 0
+    },
+    "total": 0,
+    "missing": [
+     "uk",
+     "masters",
+     "world"
+    ],
+    "status": "none",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 1981,
+    "nameEn": "Chang Bingyu",
+    "nameZh": "常冰玉",
+    "flag": "cn",
+    "fieldOrder": 13,
+    "uk": [],
+    "masters": [],
+    "world": [],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 0
+    },
+    "total": 0,
+    "missing": [
+     "uk",
+     "masters",
+     "world"
+    ],
+    "status": "none",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   },
+   {
+    "pid": 158,
+    "nameEn": "Ali Carter",
+    "nameZh": "阿里·卡特",
+    "flag": "gb-eng",
+    "fieldOrder": 15,
+    "uk": [],
+    "masters": [],
+    "world": [],
+    "counts": {
+     "uk": 0,
+     "masters": 0,
+     "world": 0
+    },
+    "total": 0,
+    "missing": [
+     "uk",
+     "masters",
+     "world"
+    ],
+    "status": "none",
+    "hasGrandSlam": false,
+    "inCurrentRankings": true
+   }
+  ],
+  "grandSlam": [
+   {
+    "nameEn": "Ronnie O'Sullivan",
+    "nameZh": "罗尼·奥沙利文",
+    "uk": 8,
+    "masters": 8,
+    "world": 7,
+    "total": 23
+   },
+   {
+    "nameEn": "Stephen Hendry",
+    "nameZh": "斯蒂芬·亨德利",
+    "uk": 5,
+    "masters": 6,
+    "world": 7,
+    "total": 18
+   },
+   {
+    "nameEn": "Steve Davis",
+    "nameZh": "史蒂夫·戴维斯",
+    "uk": 6,
+    "masters": 3,
+    "world": 6,
+    "total": 15
+   },
+   {
+    "nameEn": "Mark Selby",
+    "nameZh": "马克·塞尔比",
+    "uk": 3,
+    "masters": 3,
+    "world": 4,
+    "total": 10
+   },
+   {
+    "nameEn": "John Higgins",
+    "nameZh": "约翰·希金斯",
+    "uk": 3,
+    "masters": 2,
+    "world": 4,
+    "total": 9
+   },
+   {
+    "nameEn": "Mark J Williams",
+    "nameZh": "马克·威廉姆斯",
+    "uk": 2,
+    "masters": 2,
+    "world": 3,
+    "total": 7
+   },
+   {
+    "nameEn": "Judd Trump",
+    "nameZh": "贾德·特鲁姆普",
+    "uk": 3,
+    "masters": 2,
+    "world": 1,
+    "total": 6
+   },
+   {
+    "nameEn": "Neil Robertson",
+    "nameZh": "尼尔·罗伯逊",
+    "uk": 3,
+    "masters": 2,
+    "world": 1,
+    "total": 6
+   },
+   {
+    "nameEn": "Alex Higgins",
+    "nameZh": "亚历克斯·希金斯",
+    "uk": 1,
+    "masters": 2,
+    "world": 1,
+    "total": 4
+   },
+   {
+    "nameEn": "Shaun Murphy",
+    "nameZh": "肖恩·墨菲",
+    "uk": 1,
+    "masters": 2,
+    "world": 1,
+    "total": 4
+   },
+   {
+    "nameEn": "Terry Griffiths",
+    "nameZh": "特里·格里菲斯",
+    "uk": 1,
+    "masters": 1,
+    "world": 1,
+    "total": 3
+   }
+  ]
+ },
+ "invitationals": {
+  "honours": [
+   {
+    "id": 2764,
+    "slug": "shanghai-masters",
+    "nameEn": "Shanghai Masters",
+    "nameZh": "上海大师赛",
+    "shortZh": "上海大师赛",
+    "start": "2026-07-27",
+    "end": "2026-08-02",
+    "datesLabel": "2026年7月27日–8月2日",
+    "venue": "Luwan Gymnasium",
+    "city": "Shanghai",
+    "countryZh": "中国",
+    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2764",
+    "status": "completed",
+    "parsed": true,
+    "winner": {
+     "id": 12,
+     "nameEn": "Judd Trump",
+     "nameZh": "贾德·特鲁姆普",
+     "flag": "gb-eng"
+    },
+    "runnerUp": {
+     "id": 39,
+     "nameEn": "Kyren Wilson",
+     "nameZh": "凯伦·威尔逊",
+     "flag": "gb-eng"
+    },
+    "score": "11-6",
+    "prizeWinner": 210000,
+    "prizeRunnerUp": 105000,
+    "pageGeneratedAt": "2026-08-15T20:12:00Z"
+   },
+   {
+    "id": 2723,
+    "slug": "champion-of-champions",
+    "nameEn": "Champion of Champions",
+    "nameZh": "冠中冠",
+    "shortZh": "冠中冠",
+    "start": "2026-11-09",
+    "end": "2026-11-15",
+    "datesLabel": "2026年11月9日–15日",
+    "venue": "Mattioli Arena",
+    "city": "Leicester",
+    "countryZh": "英格兰",
+    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2723",
+    "status": "completed",
+    "parsed": true,
+    "winner": {
+     "id": 39,
+     "nameEn": "Kyren Wilson",
+     "nameZh": "凯伦·威尔逊",
+     "flag": "gb-eng"
+    },
+    "runnerUp": {
+     "id": 1044,
+     "nameEn": "Chris Wakelin",
+     "nameZh": "克里斯·韦克林",
+     "flag": "gb-eng"
+    },
+    "score": "10-8",
+    "prizeWinner": 150000,
+    "prizeRunnerUp": 60000,
+    "pageGeneratedAt": "2026-11-18T22:41:00Z"
+   }
+  ],
+  "championshipLeague": {
+   "nameZh": "冠军联赛（邀请赛版）",
+   "nameEn": "Championship League (Invitational)",
+   "start": "2026-12-21",
+   "end": "2027-01-23",
+   "datesLabel": "2026年12月21日–2027年1月23日",
+   "noteZh": "邀请赛 · 不计世界排名积分 / 不参与扣分。赛制：第 1–7 组依次进行，各组胜者晋级冠军组；赛果随赛事页更新，未能解析时仅显示赛程与外链。",
+   "stages": [
+    {
+     "id": 2794,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 1",
+     "nameZh": "冠军联赛（邀请赛版）第 1 组",
+     "shortZh": "冠军联赛",
+     "start": "2026-12-21",
+     "end": "2026-12-22",
+     "datesLabel": "2026年12月21日–22日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2794",
+     "stageZh": "第 1 组",
+     "status": "in_progress",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2795,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 2",
+     "nameZh": "冠军联赛（邀请赛版）第 2 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-02",
+     "end": "2027-01-03",
+     "datesLabel": "2027年1月2日–3日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2795",
+     "stageZh": "第 2 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2796,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 3",
+     "nameZh": "冠军联赛（邀请赛版）第 3 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-04",
+     "end": "2027-01-05",
+     "datesLabel": "2027年1月4日–5日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2796",
+     "stageZh": "第 3 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2797,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 4",
+     "nameZh": "冠军联赛（邀请赛版）第 4 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-06",
+     "end": "2027-01-07",
+     "datesLabel": "2027年1月6日–7日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2797",
+     "stageZh": "第 4 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2798,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 5",
+     "nameZh": "冠军联赛（邀请赛版）第 5 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-08",
+     "end": "2027-01-09",
+     "datesLabel": "2027年1月8日–9日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2798",
+     "stageZh": "第 5 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2799,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 6",
+     "nameZh": "冠军联赛（邀请赛版）第 6 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-18",
+     "end": "2027-01-19",
+     "datesLabel": "2027年1月18日–19日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2799",
+     "stageZh": "第 6 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2800,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Group 7",
+     "nameZh": "冠军联赛（邀请赛版）第 7 组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-20",
+     "end": "2027-01-21",
+     "datesLabel": "2027年1月20日–21日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2800",
+     "stageZh": "第 7 组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": false
+    },
+    {
+     "id": 2793,
+     "slug": "championship-league",
+     "nameEn": "Championship League - Winners Group",
+     "nameZh": "冠军联赛（邀请赛版）冠军组",
+     "shortZh": "冠军联赛",
+     "start": "2027-01-22",
+     "end": "2027-01-23",
+     "datesLabel": "2027年1月22日–23日",
+     "venue": "Mattioli Arena",
+     "city": "Leicester",
+     "countryZh": "英格兰",
+     "sourceUrl": "https://www.snooker.org/res/index.asp?event=2793",
+     "stageZh": "冠军组",
+     "status": "upcoming",
+     "parsed": false,
+     "winner": null,
+     "runnerUp": null,
+     "score": null,
+     "isFinalStage": true
+    }
+   ]
+  },
+  "masters": {
+   "eventId": 2560,
+   "nameZh": "大师赛",
+   "nameEn": "Masters",
+   "sourceUrl": "https://www.snooker.org/res/index.asp?event=2560",
+   "noteZh": "签表与场次见「三大赛 · 大师赛签表」卡片（同一赛事页解析）。"
+  }
+ }
+}

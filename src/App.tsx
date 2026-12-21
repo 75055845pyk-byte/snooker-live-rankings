@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
-import type { AppData, FilterKey, ViewKey } from './types'
+import { AlertTriangle, CalendarDays, Loader2, RefreshCw, Trophy } from 'lucide-react'
+import type { AppData, FilterKey, RankMode, ViewKey } from './types'
 import { loadData } from './lib/data'
 import { fmtBeijing } from './lib/format'
 import { matchesQuery } from './lib/search'
@@ -10,15 +10,27 @@ import { BottomTabBar, StatusStrip, TopBar } from './components/Header'
 import { BrandMark, TrianglePattern } from './components/Brand'
 import { CurrentEventBanner } from './components/CurrentEventBanner'
 import { FilterBar } from './components/FilterBar'
+import { RankModeBar } from './components/RankModeBar'
 import { RankingsView } from './components/RankingsView'
 import { MatrixView } from './components/MatrixView'
 import { WhatIfView } from './components/WhatIfView'
 import { OneYearView } from './components/OneYearView'
 import { ScheduleView } from './components/ScheduleView'
+import { InvitationalsView } from './components/InvitationalsView'
 import { PlayerDrawer } from './components/PlayerDrawer'
 import { ReconcileModal } from './components/ReconcileModal'
 
-const VIEW_KEYS: ViewKey[] = ['rankings', 'matrix', 'whatif', 'oneyear', 'schedule']
+const VIEW_KEYS: ViewKey[] = ['rankings', 'matrix', 'whatif', 'oneyear', 'schedule', 'invitational']
+const RANK_MODE_KEY = 'snooker-tracker:rank-mode'
+
+function readModePref(): RankMode | null {
+  try {
+    const v = window.localStorage.getItem(RANK_MODE_KEY)
+    return v === 'official' || v === 'temporary' ? v : null
+  } catch {
+    return null
+  }
+}
 
 function viewFromHash(): ViewKey {
   const h = window.location.hash.replace(/^#/, '') as ViewKey
@@ -43,11 +55,11 @@ function Footer({ data }: { data: AppData | null }) {
         </div>
         <div>
           <span className="font-semibold text-ink2">口径说明：</span>
-          实时积分取 template=35（临时世界排名，自动跟随其活跃列按“当前站结算”口径：扣除两年前同站积分并计入本站所得/资格赛保底）；
-          赛季末底盘取 template=42（扣完后续各站两年前积分 + 后续站已提前锁定的资格赛保底）；
-          单赛季榜取 template=43；对账公式：实时 − 后续待扣 + 已锁定保底 = 赛季末底盘（容差 £0，Top 20 / Top 64 / 全部球员逐人校验）。
+          顶部可在「当前正式（template=31，官方世界排名；下一站尚未开打不提前扣/加）」与「下站临时（template=35，官网临时世界排名；已按下一站结算口径预扣两年前同站分并计入本站所得/资格赛保底）」间切换，手动选择保存在本机，可一键「跟随当前窗口」恢复自动（排名赛进行中用下站临时，否则用当前正式）。
+          两者恒等：正式 − 下一站待扣 + 下一站已计 = 临时（£0 对账，Top 20 / Top 64 / 全部球员逐人校验）；
+          实时积分取 template=35；赛季末底盘取 template=42（扣完后续各站两年前积分 + 已提前锁定的资格赛保底）；单赛季榜取 template=43；对账公式：实时 − 后续待扣 + 已锁定保底 = 赛季末底盘（容差 £0）。
           <span className="text-warn"> 0*</span> = 种子/高排位选手首轮出局只拿奖金、不计排名积分，因此后续不会扣除；
-          邀请赛（冠军联赛邀请赛版、大师赛等）不计/不扣排名积分，仅在「赛程」中作为日历提醒。
+          邀请赛 / 三大赛（大师赛、冠军联赛邀请赛版、上海大师赛、冠中冠、英锦赛、世锦赛）不计入排名积分、不参与扣分，仅在「三大赛 / 邀请赛」专区作荣誉与赛程展示。
           {data?.meta?.dataSource?.buildMode === 'offline-fixtures' ? ' 当前为离线夹具构建快照。' : ''}
         </div>
         <div>
@@ -134,6 +146,27 @@ export default function App() {
   const [theme, toggleTheme] = useTheme()
   const [drawerId, setDrawerId] = useState<number | null>(null)
   const [reconcileOpen, setReconcileOpen] = useState(false)
+
+  // dual ranking window: 当前正式 (T31) vs 下站临时 (T35)
+  const [modePref, setModePref] = useState<RankMode | null>(readModePref)
+  const selectMode = useCallback((m: RankMode) => {
+    setModePref(m)
+    try {
+      window.localStorage.setItem(RANK_MODE_KEY, m)
+    } catch {
+      /* private mode: in-memory only */
+    }
+  }, [])
+  const followAuto = useCallback(() => {
+    setModePref(null)
+    try {
+      window.localStorage.removeItem(RANK_MODE_KEY)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+  const autoMode: RankMode = data?.rankings.currentEvent?.inProgress ? 'temporary' : 'official'
+  const mode: RankMode = modePref ?? autoMode
 
   const toggleWatch = useCallback(
     (id: number) => {
@@ -249,11 +282,49 @@ export default function App() {
               </button>
             )}
 
+            <RankModeBar
+              mode={mode}
+              autoMode={autoMode}
+              pref={modePref}
+              currentEvent={data.rankings.currentEvent}
+              rankings={data.rankings}
+              meta={data.meta}
+              onSelect={selectMode}
+              onFollow={followAuto}
+            />
+
             <CurrentEventBanner
               currentEvent={data.rankings.currentEvent}
               playersById={playersById}
               onSimulate={() => setView('whatif')}
             />
+
+            {(view === 'schedule' || view === 'invitational') && (
+              <div className="segmented self-start" role="tablist" aria-label="赛程与邀请赛切换" data-testid="schedule-inv-segmented">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'schedule'}
+                  data-active={view === 'schedule'}
+                  data-testid="subtab-schedule"
+                  onClick={() => setView('schedule')}
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  赛程日历
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'invitational'}
+                  data-active={view === 'invitational'}
+                  data-testid="subtab-invitational"
+                  onClick={() => setView('invitational')}
+                >
+                  <Trophy className="h-3.5 w-3.5" />
+                  三大赛 / 邀请赛
+                </button>
+              </div>
+            )}
 
             {(view === 'rankings' || view === 'matrix' || view === 'oneyear') && (
               <FilterBar
@@ -274,6 +345,7 @@ export default function App() {
                 filter={filter}
                 query={query}
                 watchlist={watchlist}
+                mode={mode}
                 onOpenPlayer={setDrawerId}
                 onResetFilters={resetFilters}
               />
@@ -282,11 +354,12 @@ export default function App() {
               <MatrixView
                 rankings={data.rankings}
                 players={filteredRankings}
+                mode={mode}
                 onOpenPlayer={setDrawerId}
                 onResetFilters={resetFilters}
               />
             )}
-            {view === 'whatif' && <WhatIfView rankings={data.rankings} onOpenPlayer={setDrawerId} />}
+            {view === 'whatif' && <WhatIfView rankings={data.rankings} mode={mode} onOpenPlayer={setDrawerId} />}
             {view === 'oneyear' && (
               <OneYearView
                 oneYear={data.oneYear}
@@ -296,6 +369,7 @@ export default function App() {
               />
             )}
             {view === 'schedule' && <ScheduleView schedule={data.schedule} onGoMatrix={() => setView('matrix')} />}
+            {view === 'invitational' && <InvitationalsView data={data.invitationals} onOpenPlayer={setDrawerId} />}
           </>
         )}
       </main>
@@ -312,6 +386,7 @@ export default function App() {
           meta={data.meta}
           history={data.history}
           watchlist={watchlist}
+          mode={mode}
           onToggleWatch={toggleWatch}
           onClose={() => setDrawerId(null)}
         />

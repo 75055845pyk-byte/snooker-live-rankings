@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { HelpCircle, Lock } from 'lucide-react'
-import type { DefendingCell, RankingsDoc, Player } from '../types'
+import type { DefendingCell, RankingsDoc, Player, RankMode } from '../types'
 import { cx, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, heatLevel, playerName, rankDeltaMeta } from '../lib/format'
-import { nodeProjection } from '../lib/simulate'
+import { cellDefending, cellLocked, modeEvents, nodeProjection } from '../lib/simulate'
 import { showToast } from '../lib/toast'
 import { EmptyState, Flag, RankDelta } from './ui'
 
@@ -18,17 +18,20 @@ interface DefEv {
   status?: string
   cutoffDate?: string
   noteZh?: string | null
+  activeOfficial?: boolean
 }
 
 function cellTitle(cell: DefendingCell, ev: DefEv): string {
   const label = ev.deducts?.labelZh ?? '两年前同站赛事'
-  const when = ev.discontinued
-    ? '按原结束日 + 2 年 ~预估到期扣出（停办 · 纯扣无补）'
-    : ev.estimated
-      ? ev.renamed
-        ? `按更名后档期 ~预估到期扣出（更名续办${ev.successor?.nameZh ? `：${ev.successor.nameZh}` : ''}，待赛历确认）`
-        : '按原结束日 + 2 年 ~预估到期扣出（待赛历确认）'
-      : '两年前同站所得，本站结束后扣出'
+  const when = ev.activeOfficial
+    ? '下一站两年前同站所得，开打结算后扣出（当前正式榜尚未扣除）'
+    : ev.discontinued
+      ? '按原结束日 + 2 年 ~预估到期扣出（停办 · 纯扣无补）'
+      : ev.estimated
+        ? ev.renamed
+          ? `按更名后档期 ~预估到期扣出（更名续办${ev.successor?.nameZh ? `：${ev.successor.nameZh}` : ''}，待赛历确认）`
+          : '按原结束日 + 2 年 ~预估到期扣出（待赛历确认）'
+        : '两年前同站所得，本站结束后扣出'
   switch (cell.kind) {
     case 'points':
       return `扣除 ${label}：£${cell.points.toLocaleString('en-US')}（${when}）`
@@ -143,26 +146,41 @@ function statusBadge(ev: {
 export function MatrixView({
   rankings,
   players,
+  mode,
   onOpenPlayer,
   onResetFilters,
 }: {
   rankings: RankingsDoc
   players: Player[]
+  mode: RankMode
   onOpenPlayer: (id: number) => void
   onResetFilters: () => void
 }) {
-  const events = rankings.events
+  const baseEvents = rankings.events
+  const ce = rankings.currentEvent
+  const events = useMemo(() => modeEvents(baseEvents, ce, rankings.players, mode), [baseEvents, ce, rankings.players, mode])
+  const totalNodes = events.length
   const [scope, setScope] = useState<'current' | 'next'>('current')
   const [node, setNode] = useState(0)
+  const activeNode = Math.min(node, totalNodes)
+  const off = mode === 'official'
+  // the node index means different things in the two modes (0 = 当前正式 vs 当前临时)
+  useEffect(() => {
+    setNode(0)
+  }, [mode])
 
-  const projection = useMemo(() => nodeProjection(rankings.players, events, node), [rankings.players, events, node])
+  const projection = useMemo(
+    () => nodeProjection(rankings.players, baseEvents, activeNode, mode),
+    [rankings.players, baseEvents, activeNode, mode],
+  )
 
   const rows = useMemo(() => {
     const ids = new Set(players.map((p) => p.id))
+    const baseRank = (p: Player) => (mode === 'official' ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank)
     return rankings.players
       .filter((p) => ids.has(p.id))
-      .sort((a, b) => (node === 0 ? a.provisionalRank - b.provisionalRank : (projection.get(a.id)?.rank ?? 0) - (projection.get(b.id)?.rank ?? 0) || a.provisionalRank - b.provisionalRank))
-  }, [players, rankings.players, projection, node])
+      .sort((a, b) => (activeNode === 0 ? baseRank(a) - baseRank(b) : (projection.get(a.id)?.rank ?? 0) - (projection.get(b.id)?.rank ?? 0) || baseRank(a) - baseRank(b)))
+  }, [players, rankings.players, projection, activeNode, mode])
 
   const nodeStats = useMemo(() => {
     let moved = 0
@@ -178,8 +196,7 @@ export function MatrixView({
     return { moved, riser, faller }
   }, [projection, rankings.players])
 
-  const atEnd = node === events.length
-  const ce = rankings.currentEvent
+  const atEnd = activeNode === totalNodes
   const endConsistent = useMemo(() => {
     if (!atEnd) return true
     return rankings.players.every((p) => (projection.get(p.id)?.total ?? -1) === p.floorTotal)
@@ -187,13 +204,18 @@ export function MatrixView({
 
   const nodeLabel = (k: number): string => {
     if (k === 0) return '当前'
-    if (k === events.length) return '赛季末'
+    if (k === totalNodes) return '赛季末'
     const ev = events[k - 1]
     if (ev.discontinued || ev.estimated) return `${ev.shortZh}到期`
     return NODE_AFTER[ev.shortZh] ?? `${ev.shortZh}后`
   }
   const nodeTitle = (k: number): string => {
     if (k === 0) {
+      if (off) {
+        return ce
+          ? `当前：当前正式（template=31 · ${officialNote}）—— 下一站 ${ce.nameZh} 尚未开打：未扣两年前同站分、未加本站保底；节点「${nodeLabel(1)}」= 下站临时（template=35）口径`
+          : '当前：当前正式（template=31 官方世界排名）'
+      }
       if (ce) {
         return ce.inProgress
           ? `当前：${ce.nameZh}进行中（template=35 实时口径，已按本站结算：扣两年前同站 + 计入本站所得/保底）`
@@ -201,8 +223,11 @@ export function MatrixView({
       }
       return '当前：template=35 实时口径'
     }
-    if (k === events.length) return '赛季末：世锦赛结束后（= template=42 赛季末底盘，已用 £0 校验）'
+    if (k === totalNodes) return '赛季末：世锦赛结束后（= template=42 赛季末底盘，已用 £0 校验）'
     const ev = events[k - 1]
+    if (ev.activeOfficial && ce) {
+      return `扣至「${ev.nameZh}」开打结算后：= 下站临时（template=35）口径（扣两年前同站 + 计入本站已得/保底）`
+    }
     if (ev.discontinued || ev.estimated) {
       return `扣至「${ev.nameZh}」~预估到期（${ev.cutoffDate}）：停办/未公布站只扣两年前积分、无新赛事可补分`
     }
@@ -211,16 +236,29 @@ export function MatrixView({
 
   const nextEvents = rankings.nextSeason.events
   const discCount = events.filter((e) => e.discontinued).length
+  const officialNote = rankings.officialNote || '官方世界排名'
   const activeNote = ce ? (
-    <>
-      <span className="font-bold text-ink">{ce.nameZh}</span>
-      <span className="text-muted">
-        {ce.datesLabel}
-        {ce.deductedFrom ? ` · 已扣 ${ce.deductedFrom.labelZh}` : ''}
-        {' '}· 本站已得/资格赛保底已计入实时总分，不再列作待扣列；下方 {events.length} 站为后续待扣
-        {discCount > 0 ? `（含 ${discCount} 站停办 · 纯扣无补）` : ''}。
-      </span>
-    </>
+    off ? (
+      <>
+        <span className="font-bold text-ink">{ce.nameZh}</span>
+        <span className="text-muted">
+          {ce.datesLabel}
+          {ce.deductedFrom ? ` · 待扣 ${ce.deductedFrom.labelZh}` : ''}
+          {' '}· 当前正式（template=31）：下一站尚未开打，首列即「下一待扣」，显示两年前同站真实待扣与本站资格赛保底/已得（后者已在临时口径计入）；
+          切到「下站临时」查看已预结算的后续 {baseEvents.length} 站。终点均为 template=42 底盘。
+        </span>
+      </>
+    ) : (
+      <>
+        <span className="font-bold text-ink">{ce.nameZh}</span>
+        <span className="text-muted">
+          {ce.datesLabel}
+          {ce.deductedFrom ? ` · 已扣 ${ce.deductedFrom.labelZh}` : ''}
+          {' '}· 本站已得/资格赛保底已计入实时总分，不再列作待扣列；下方 {baseEvents.length} 站为后续待扣
+          {discCount > 0 ? `（含 ${discCount} 站停办 · 纯扣无补）` : ''}。
+        </span>
+      </>
+    )
   ) : null
 
   return (
@@ -244,18 +282,18 @@ export function MatrixView({
             <>
               <div className="card-soft hidden flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink2 md:flex" data-testid="active-event-note">
                 <span className="pill border border-brand/45 bg-brand/15 text-brandtext">
-                  T35 活跃站{ce.inProgress ? ' · 进行中' : ' · 下一站'}
+                  {off ? 'T31 当前正式 · 下一待扣' : `T35 活跃站${ce.inProgress ? ' · 进行中' : ' · 下一站'}`}
                 </span>
                 {activeNote}
               </div>
               <details className="card-soft px-3.5 py-2 text-[12px] text-ink2 md:hidden" data-testid="active-event-note-mobile">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] font-semibold text-ink2">
                   <HelpCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
-                  口径说明 · T35 活跃站已结算（{ce.nameZh}）
+                  {off ? `口径说明 · 当前正式：首列 ${ce.shortZh} 为「下一待扣」` : `口径说明 · T35 活跃站已结算（${ce.nameZh}）`}
                 </summary>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 leading-relaxed text-muted">
                   <span className="pill border border-brand/45 bg-brand/15 text-brandtext">
-                    T35 活跃站{ce.inProgress ? ' · 进行中' : ' · 下一站'}
+                    {off ? 'T31 当前正式 · 下一待扣' : `T35 活跃站${ce.inProgress ? ' · 进行中' : ' · 下一站'}`}
                   </span>
                   {activeNote}
                 </div>
@@ -268,15 +306,15 @@ export function MatrixView({
               <span className="font-display text-[13px] font-bold uppercase tracking-[0.1em] text-ink2">时间节点 · 扣至</span>
               <div className="relative min-w-0 flex-1">
                 <div className="node-scroller scroll-thin -mx-1 flex items-center gap-1 overflow-x-auto px-1 py-0.5">
-                  {Array.from({ length: events.length + 1 }, (_, k) => k).map((k) => (
+                  {Array.from({ length: totalNodes + 1 }, (_, k) => k).map((k) => (
                     <button
                       key={k}
                       type="button"
                       title={nodeTitle(k)}
                       onClick={() => setNode(k)}
-                      data-active={node === k}
+                      data-active={activeNode === k}
                       data-testid={`node-chip-${k}`}
-                      className={cx('chip node-chip shrink-0', k === events.length && 'border-gold/40')}
+                      className={cx('chip node-chip shrink-0', k === totalNodes && 'border-gold/40')}
                     >
                       {nodeLabel(k)}
                     </button>
@@ -287,14 +325,14 @@ export function MatrixView({
             </div>
             {/* desktop: full explanatory line */}
             <div className="mt-2 hidden flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-ink2 md:flex">
-              <span className="font-bold text-ink">{nodeTitle(node)}</span>
+              <span className="font-bold text-ink">{nodeTitle(activeNode)}</span>
               {atEnd ? (
                 <span className={cx('pill border', endConsistent ? 'border-accent/40 bg-accent/12 text-accent' : 'border-danger/50 bg-danger/12 text-danger')}>
                   {endConsistent ? `✓ 与 template=42 赛季末底盘 £0 误差一致（${rankings.players.length} 人）` : '⚠ 与 template=42 底盘存在差异，请查看对账明细'}
                 </span>
               ) : (
                 <span className="text-muted">
-                  较当前实时口径：{nodeStats.moved} 人位次变化
+                  较当前{off ? '正式' : '实时'}口径：{nodeStats.moved} 人位次变化
                   {nodeStats.riser ? ` · 最大升幅 ${playerName(nodeStats.riser.p)} ▲${nodeStats.riser.d}` : ''}
                   {nodeStats.faller ? ` · 最大降幅 ${playerName(nodeStats.faller.p)} ▼${-nodeStats.faller.d}` : ''}
                 </span>
@@ -308,7 +346,7 @@ export function MatrixView({
                     {endConsistent ? '✓ 与 template=42 底盘 £0 一致' : '⚠ 与 template=42 底盘有差异'}
                   </span>
                 ) : (
-                  <span className="text-[11.5px] text-muted">较当前实时口径：{nodeStats.moved} 人位次变化</span>
+                  <span className="text-[11.5px] text-muted">较当前{off ? '正式' : '实时'}口径：{nodeStats.moved} 人位次变化</span>
                 )}
               </div>
               <details className="node-help">
@@ -317,7 +355,7 @@ export function MatrixView({
                   口径说明
                 </summary>
                 <div className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                  {nodeTitle(node)}；色块 = 两年前同站待扣，<b className="text-ink2">0</b> = 参赛 0 分，<b className="text-ink2">—</b> = 未参赛 / 无积分，
+                  {nodeTitle(activeNode)}；色块 = 两年前同站待扣，<b className="text-ink2">0</b> = 参赛 0 分，<b className="text-ink2">—</b> = 未参赛 / 无积分，
                   <b className="text-warn">0*</b> = 种子首轮出局只拿奖金不计分（后续不扣）。
                 </div>
               </details>
@@ -342,27 +380,32 @@ export function MatrixView({
                 <table className="tbl matrix-table border-collapse text-[12.5px]" data-testid="matrix-table">
                   <thead>
                     <tr>
-                      <th data-sticky="rank" className="sticky-col sticky-col-rank text-center font-display text-[13px] font-bold uppercase tracking-[0.08em]" title="按当前节点重算的模拟位次（较实时临时排名升降）">
+                      <th data-sticky="rank" className="sticky-col sticky-col-rank text-center font-display text-[13px] font-bold uppercase tracking-[0.08em]" title={`按当前节点重算的模拟位次（较当前${off ? '正式' : '临时'}排名升降）`}>
                         位次
                       </th>
                       <th data-sticky="name" className="sticky-col sticky-col-name text-left font-display text-[13px] font-bold uppercase tracking-[0.08em]">选手</th>
-                      <th className="hidden min-w-[84px] text-right md:table-cell" title={`节点总积分（${nodeTitle(node)}）`}>
+                      <th className="hidden min-w-[84px] text-right md:table-cell" title={`节点总积分（${nodeTitle(activeNode)}）`}>
                         节点总分
                       </th>
-                      <th className="hidden min-w-[72px] text-right md:table-cell" title="节点总分 − 当前实时积分（保底口径下的变化）">
-                        较实时
+                      <th className="hidden min-w-[72px] text-right md:table-cell" title={`节点总分 − 当前${off ? '正式' : '实时'}积分（保底口径下的变化）`}>
+                        {off ? '较正式' : '较实时'}
                       </th>
                       {events.map((ev, j) => (
                         <th
                           key={ev.slug}
                           data-col={ev.slug}
-                          className={cx('matrix-ev-th min-w-[94px] text-center align-bottom', j === node && 'border-b-2 border-b-accent')}
-                          title={`${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.renamed ? `更名续办（${ev.successor?.nameZh ?? '新赛事'}，待下季赛历确认）` : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue}, ${ev.city}, ${ev.countryZh}`}\n扣除：${ev.deducts?.labelZh ?? '—'}（两年前同站）\n${j < node ? '已按保底口径结算（已扣除）' : j === node ? '下一待扣' : '待扣'}`}
+                          data-active-official={ev.activeOfficial || undefined}
+                          className={cx('matrix-ev-th min-w-[94px] text-center align-bottom', j === activeNode && 'border-b-2 border-b-accent')}
+                          title={
+                            ev.activeOfficial
+                              ? `${ev.nameZh} ${ev.datesLabel}\n下一站尚未开打（当前正式 template=31）：首列为「下一待扣」\n待扣：${ev.deducts?.labelZh ?? '—'}（两年前同站）\n${j < activeNode ? '已结算' : '下一待扣'}`
+                              : `${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.renamed ? `更名续办（${ev.successor?.nameZh ?? '新赛事'}，待下季赛历确认）` : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue}, ${ev.city}, ${ev.countryZh}`}\n扣除：${ev.deducts?.labelZh ?? '—'}（两年前同站）\n${j < activeNode ? '已按保底口径结算（已扣除）' : j === activeNode ? '下一待扣' : '待扣'}`
+                          }
                         >
                           <div className="flex flex-col items-center gap-0.5 leading-tight">
                             <span className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[12px] font-extrabold text-ink">
                               {ev.shortZh}
-                              {j === node && <span className="rounded bg-brand px-1 py-px text-[9px] font-bold tracking-wide text-white">下一待扣</span>}
+                              {j === activeNode && <span className="rounded bg-brand px-1 py-px text-[9px] font-bold tracking-wide text-white">下一待扣</span>}
                             </span>
                             <span className="num text-[10px] font-medium text-muted">
                               {ev.discontinued || ev.estimated ? `~${fmtMonthDay(ev.cutoffDate || ev.end)} 到期` : `${fmtMonthDay(ev.start)}–${fmtMonthDay(ev.end)}`}
@@ -371,11 +414,18 @@ export function MatrixView({
                               <span className="truncate text-[10px] font-medium text-muted">{ev.city}</span>
                             )}
                             <span className="th-deduct text-[10px] font-semibold text-gold/90">扣 {ev.deducts ? `${ev.deducts.editionYear} ${ev.shortZh}` : '—'}</span>
-                            {ev.lockedPlayers > 0 && (
+                            {ev.lockedPlayers > 0 && (ev.activeOfficial ? (
+                              <span
+                                className="pill border border-gold/40 bg-gold/10 text-[9px] text-gold"
+                                title={`${ev.lockedPlayers} 人已在「下站临时」口径计入本站 ${ev.start.slice(0, 4)} 资格赛保底/已得，合计 ${fmtMoney(ev.lockedTotal)}（当前正式榜 template=31 尚未计入；开打结算时加入）`}
+                              >
+                                <Lock className="h-2.5 w-2.5" />已含 {ev.lockedPlayers}
+                              </span>
+                            ) : (
                               <span className="pill border border-gold/40 bg-gold/10 text-[9px] text-gold" title={`${ev.lockedPlayers} 人已提前锁定本站 ${ev.start.slice(0, 4)} 保底，合计 ${fmtMoney(ev.lockedTotal)}（已计入赛季末底盘，尚未计入实时总分）`}>
                                 <Lock className="h-2.5 w-2.5" />锁定 {ev.lockedPlayers}
                               </span>
-                            )}
+                            ))}
                           </div>
                         </th>
                       ))}
@@ -391,7 +441,7 @@ export function MatrixView({
                       const rd = rankDeltaMeta(row.rankDelta)
                       return (
                         <tr key={p.id} className="row-hover" onClick={() => onOpenPlayer(p.id)}>
-                          <td className="sticky-col sticky-col-rank text-center" title={`节点位次 #${row.rank} · 当前临时 #${p.provisionalRank}（${rd.dir === 'up' ? '上升' : rd.dir === 'down' ? '下降' : '不变'}）`}>
+                          <td className="sticky-col sticky-col-rank text-center" title={`节点位次 #${row.rank} · 当前${off ? `正式 #${p.officialRank}` : `临时 #${p.provisionalRank}`}（${rd.dir === 'up' ? '上升' : rd.dir === 'down' ? '下降' : '不变'}）`}>
                             <div className="num text-[13px] font-extrabold leading-none text-ink md:text-[15px]">{row.rank}</div>
                             <RankDelta delta={row.rankDelta} className="mt-0.5 md:mt-1" />
                           </td>
@@ -426,15 +476,20 @@ export function MatrixView({
                             {row.deltaVsLive === 0 ? '—' : fmtSignedMoney(row.deltaVsLive)}
                           </td>
                           {events.map((ev, j) => {
-                            const locked = p.locked[j]
+                            const locked = cellLocked(p, j, mode)
+                            const defCell = cellDefending(p, j, mode)
                             return (
-                              <td key={ev.slug} className={cx('text-center', j < node && 'bg-panel2/30')}>
+                              <td key={ev.slug} className={cx('text-center', j < activeNode && 'bg-panel2/30')}>
                                 <div className="flex flex-col items-center gap-0.5">
-                                  <DefCell cell={p.defending[j]} ev={ev} settled={j < node} />
+                                  <DefCell cell={defCell} ev={ev} settled={j < activeNode} />
                                   {locked && locked.points > 0 && (
                                     <span
                                       className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-gold"
-                                      title={`已提前锁定 ${ev.nameZh} ${ev.start.slice(0, 4)} 保底 ${fmtMoney(locked.points)}（${locked.status === 'still_in' ? '仍在签表内' : '资格赛已锁定'}）\n已计入赛季末底盘 ✓ · 尚未计入实时总分 ✗`}
+                                      title={
+                                        ev.activeOfficial
+                                          ? `已在「下站临时」口径计入 ${ev.nameZh} ${ev.start.slice(0, 4)} 保底/已得 ${fmtMoney(locked.points)}（${locked.status === 'still_in' ? '仍在签表内' : '资格赛已锁定'}）\n已计入下站临时实时总分 ✓ · 当前正式榜（template=31）尚未计入 ✗`
+                                          : `已提前锁定 ${ev.nameZh} ${ev.start.slice(0, 4)} 保底 ${fmtMoney(locked.points)}（${locked.status === 'still_in' ? '仍在签表内' : '资格赛已锁定'}）\n已计入赛季末底盘 ✓ · 尚未计入实时总分 ✗`
+                                      }
                                     >
                                       <Lock className="h-2.5 w-2.5" />
                                       {fmtCompact(locked.points)}
@@ -566,7 +621,11 @@ export function MatrixView({
         <span className={cx('pill border text-[10px]', 'cell-disc-badge')}>停办 · 纯扣无补</span>
         <span>确认停办的历史列：按原结束日 + 2 年 ~预估到期，只扣不补（What-If 不参与加分）</span>
         <span><span className="pill border border-info/45 bg-info/10 text-[10px] text-info">更名续办（深圳公开赛）</span> 迁址/更名：按新赛事当前档期 ~预估到期，下季赛历公布后自动并入新赛事列</span>
-        <span className="text-muted/90">「下一待扣」= 当前节点之后最近要扣的列（T35 活跃站已单独结算）；已结算列的色块会淡出；锁定数标在对应待扣格下方。</span>
+        <span className="text-muted/90">
+          {off
+            ? '「下一待扣」= 当前节点之后最近要扣的列；当前正式口径下首列即下一站（重新纳入矩阵），节点 1 起与下站临时一致；已结算列的色块会淡出；锁定数标在对应待扣格下方。'
+            : '「下一待扣」= 当前节点之后最近要扣的列（T35 活跃站已单独结算）；已结算列的色块会淡出；锁定数标在对应待扣格下方。'}
+        </span>
       </div>
     </div>
   )
