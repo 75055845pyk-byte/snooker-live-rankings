@@ -95,6 +95,16 @@ jobs:
           cp -f data/*.json tmp/prev-data/ 2>/dev/null || true
           ls -la tmp/prev-data
 
+      # 上次成功抓取的原始 HTML（tmp/cache）会作为可选历史页（template=42&season=S-1、事件页）的
+      # 瞬态失败回退缓存：站点偶发抖动时不阻断实时排名刷新，也不会让 historical_columns_covered 误报警
+      - name: Restore snooker.org fetch cache (transient-failure fallback)
+        uses: actions/cache@v4
+        with:
+          path: tmp/cache
+          key: snooker-cache-${{ github.run_id }}
+          restore-keys: |
+            snooker-cache-
+
       - name: Fetch snooker.org, reconcile at £0 and write data
         working-directory: pipeline
         env:

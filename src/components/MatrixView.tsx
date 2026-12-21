@@ -12,6 +12,9 @@ interface DefEv {
   deducts: { labelZh: string; editionYear?: number } | null
   discontinued?: boolean
   estimated?: boolean
+  renamed?: boolean
+  renamedFrom?: { slug?: string; nameZh?: string; shortZh?: string } | null
+  successor?: { nameZh?: string } | null
   status?: string
   cutoffDate?: string
   noteZh?: string | null
@@ -19,9 +22,13 @@ interface DefEv {
 
 function cellTitle(cell: DefendingCell, ev: DefEv): string {
   const label = ev.deducts?.labelZh ?? '两年前同站赛事'
-  const when = ev.discontinued || ev.estimated
+  const when = ev.discontinued
     ? '按原结束日 + 2 年 ~预估到期扣出（停办 · 纯扣无补）'
-    : '两年前同站所得，本站结束后扣出'
+    : ev.estimated
+      ? ev.renamed
+        ? `按更名后档期 ~预估到期扣出（更名续办${ev.successor?.nameZh ? `：${ev.successor.nameZh}` : ''}，待赛历确认）`
+        : '按原结束日 + 2 年 ~预估到期扣出（待赛历确认）'
+      : '两年前同站所得，本站结束后扣出'
   switch (cell.kind) {
     case 'points':
       return `扣除 ${label}：£${cell.points.toLocaleString('en-US')}（${when}）`
@@ -102,13 +109,35 @@ const NODE_AFTER: Record<string, string> = {
   '德国赛': '德国后',
 }
 
-function statusBadge(ev: { discontinued?: boolean; estimated?: boolean; badgeZh?: string | null }) {
-  if (!ev.discontinued && !ev.estimated) return null
-  return (
-    <span className={cx('pill border text-[9px]', ev.discontinued ? 'cell-disc-badge' : 'border-gold/45 bg-gold/10 text-gold')}>
-      {ev.badgeZh ?? (ev.discontinued ? '停办 · 纯扣无补' : '待确认到期')}
-    </span>
-  )
+function statusBadge(ev: {
+  discontinued?: boolean
+  estimated?: boolean
+  renamed?: boolean
+  renamedFrom?: { nameZh?: string; shortZh?: string } | null
+  successor?: { nameZh?: string } | null
+  badgeZh?: string | null
+}) {
+  if (ev.discontinued) {
+    return <span className="pill cell-disc-badge border text-[9px]">{ev.badgeZh ?? '停办 · 纯扣无补'}</span>
+  }
+  if (ev.estimated && ev.renamed) {
+    return (
+      <span className="pill border border-info/45 bg-info/10 text-[9px] text-info">
+        {ev.badgeZh ?? `更名续办（${ev.successor?.nameZh ?? '新赛事'}）`}
+      </span>
+    )
+  }
+  if (ev.estimated) {
+    return <span className="pill border border-gold/45 bg-gold/10 text-[9px] text-gold">{ev.badgeZh ?? '待确认到期'}</span>
+  }
+  if (ev.renamed && ev.renamedFrom) {
+    return (
+      <span className="pill border border-info/45 bg-info/10 text-[9px] text-info">
+        含{ev.renamedFrom.shortZh || ev.renamedFrom.nameZh}更名续办
+      </span>
+    )
+  }
+  return null
 }
 
 export function MatrixView({
@@ -328,7 +357,7 @@ export function MatrixView({
                           key={ev.slug}
                           data-col={ev.slug}
                           className={cx('matrix-ev-th min-w-[94px] text-center align-bottom', j === node && 'border-b-2 border-b-accent')}
-                          title={`${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue}, ${ev.city}, ${ev.countryZh}`}\n扣除：${ev.deducts?.labelZh ?? '—'}（两年前同站）\n${j < node ? '已按保底口径结算（已扣除）' : j === node ? '下一待扣' : '待扣'}`}
+                          title={`${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.renamed ? `更名续办（${ev.successor?.nameZh ?? '新赛事'}，待下季赛历确认）` : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue}, ${ev.city}, ${ev.countryZh}`}\n扣除：${ev.deducts?.labelZh ?? '—'}（两年前同站）\n${j < node ? '已按保底口径结算（已扣除）' : j === node ? '下一待扣' : '待扣'}`}
                         >
                           <div className="flex flex-col items-center gap-0.5 leading-tight">
                             <span className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[12px] font-extrabold text-ink">
@@ -459,7 +488,7 @@ export function MatrixView({
                           key={ev.slug}
                           data-col={ev.slug}
                           className="matrix-ev-th min-w-[104px] text-center align-bottom"
-                          title={`${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue ?? ''}, ${ev.city}, ${ev.countryZh}`}\n届时扣除：${ev.deducts?.labelZh ?? '—'}（2025/26 同站积分）${ev.noteZh ? `\n${ev.noteZh}` : ''}`}
+                          title={`${ev.nameZh} ${ev.datesLabel}\n${ev.discontinued ? '停办 · 纯扣无补（不在赛历）' : ev.renamed ? `更名续办（${ev.successor?.nameZh ?? '新赛事'}，待下季赛历确认）` : ev.estimated ? '待确认到期（赛历未列出）' : `${ev.venue ?? ''}, ${ev.city}, ${ev.countryZh}`}\n届时扣除：${ev.deducts?.labelZh ?? '—'}（2025/26 同站积分）${ev.noteZh ? `\n${ev.noteZh}` : ''}`}
                         >
                           <div className="flex flex-col items-center gap-0.5 leading-tight">
                             <span className="text-[12px] font-extrabold text-ink">{ev.shortZh}</span>
@@ -535,7 +564,8 @@ export function MatrixView({
         <span><span className="text-muted underline decoration-dotted">–</span> 积分重置（旧积分不再计入）</span>
         <span><Lock className="inline h-3 w-3 text-gold" /> 已提前锁定的资格赛保底（计入赛季末底盘，未计入实时总分；仅晚于 T35 活跃列的赛事）</span>
         <span className={cx('pill border text-[10px]', 'cell-disc-badge')}>停办 · 纯扣无补</span>
-        <span>已不在赛历的历史列：按原结束日 + 2 年 ~预估到期，只扣不补（What-If 不参与加分）</span>
+        <span>确认停办的历史列：按原结束日 + 2 年 ~预估到期，只扣不补（What-If 不参与加分）</span>
+        <span><span className="pill border border-info/45 bg-info/10 text-[10px] text-info">更名续办（深圳公开赛）</span> 迁址/更名：按新赛事当前档期 ~预估到期，下季赛历公布后自动并入新赛事列</span>
         <span className="text-muted/90">「下一待扣」= 当前节点之后最近要扣的列（T35 活跃站已单独结算）；已结算列的色块会淡出；锁定数标在对应待扣格下方。</span>
       </div>
     </div>

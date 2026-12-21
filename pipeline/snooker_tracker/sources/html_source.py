@@ -28,11 +28,13 @@ class HtmlSource(DataSource):
         docs: list[dict] = []
         offline = fetcher.offline_dir is not None
 
-        def get(key: str, url: str, offline_name: str | None = None):
+        def get(key: str, url: str, offline_name: str | None = None, allow_cache_fallback: bool = False):
             if offline and offline_name:
                 fetcher.offline_names[key] = offline_name
-            doc = fetcher.get(key, url)
+            doc = fetcher.get(key, url, allow_cache_fallback=allow_cache_fallback)
             docs.append(doc.meta())
+            if doc.from_cache:
+                self.notes.append(f"{key}: live fetch failed, served from last successful cache (last fetched {doc.fetched_at_utc})")
             return doc.read_html()
 
         # 1) current season is discovered from the provisional page itself
@@ -64,7 +66,10 @@ class HtmlSource(DataSource):
         prev1_eos = None
         try:
             prev1_eos = parse.parse_rank_list(
-                get("prev1_end_of_season", res_url(template=42, season=season - 1), f"t42_s{season - 1}.html"),
+                get(
+                    "prev1_end_of_season", res_url(template=42, season=season - 1), f"t42_s{season - 1}.html",
+                    allow_cache_fallback=True,
+                ),
                 "provisionalmoneyseedings",
             )
         except FetchError as exc:
@@ -84,7 +89,8 @@ class HtmlSource(DataSource):
             current_event_id = int(cur["id"])
             try:
                 current_event = parse.parse_event(
-                    get(f"event_{current_event_id}", res_url(event=current_event_id), f"event{current_event_id}.html")
+                    get(f"event_{current_event_id}", res_url(event=current_event_id), f"event{current_event_id}.html",
+                        allow_cache_fallback=True)
                 )
             except FetchError as exc:  # the event page is nice-to-have; ranking data must not fail because of it
                 self.notes.append(f"event page {current_event_id} unavailable: {exc}")

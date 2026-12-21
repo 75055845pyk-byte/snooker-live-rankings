@@ -97,7 +97,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "slug", "nameEn", "nameZh", "shortZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "cutoffDate", "deducts", "lockedPlayers", "lockedTotal", "prizeTable"],
+        "required": ["id", "slug", "nameEn", "nameZh", "shortZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "renamed", "cutoffDate", "deducts", "lockedPlayers", "lockedTotal", "prizeTable"],
         "properties": {
           "id": { "type": "integer" },
           "slug": { "type": "string" },
@@ -116,6 +116,9 @@
           "status": { "enum": ["upcoming", "unmatched"] },
           "discontinued": { "type": "boolean" },
           "estimated": { "type": "boolean" },
+          "renamed": { "type": "boolean" },
+          "renamedFrom": { "type": ["object", "null"] },
+          "successor": { "type": ["object", "null"] },
           "cutoffDate": { "type": "string" },
           "badgeZh": { "type": ["string", "null"] },
           "noteZh": { "type": ["string", "null"] },
@@ -142,7 +145,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "cutoffDate", "deducts"],
+            "required": ["id", "slug", "nameEn", "nameZh", "start", "end", "datesLabel", "status", "discontinued", "estimated", "renamed", "cutoffDate", "deducts"],
             "properties": {
               "id": { "type": "integer" },
               "slug": { "type": "string" },
@@ -161,6 +164,9 @@
               "status": { "enum": ["upcoming", "unmatched"] },
               "discontinued": { "type": "boolean" },
               "estimated": { "type": "boolean" },
+              "renamed": { "type": "boolean" },
+              "renamedFrom": { "type": ["object", "null"] },
+              "successor": { "type": ["object", "null"] },
               "cutoffDate": { "type": "string" },
               "badgeZh": { "type": ["string", "null"] },
               "noteZh": { "type": ["string", "null"] },

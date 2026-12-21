@@ -289,6 +289,13 @@ def test_update_workflow_jobs_and_chaining():
     assert upload["if"] == "failure()"
     assert upload["with"]["path"] == "tmp/failed-build"
     assert upload["with"]["if-no-files-found"] == "warn"
+    # fetch cache restored across runs so optional historical pages (template=42&season=S-1)
+    # can fall back to the last successful copy on a transient snooker.org failure
+    cache_step = next((s for s in steps if str(s.get("uses", "")).startswith("actions/cache")), None)
+    assert cache_step is not None
+    assert cache_step["with"]["path"] == "tmp/cache"
+    assert cache_step["with"]["key"].startswith("snooker-cache-")
+    assert "snooker-cache-" in cache_step["with"]["restore-keys"]
 
 
 def test_deploy_workflow_supports_push_dispatch_and_workflow_call():

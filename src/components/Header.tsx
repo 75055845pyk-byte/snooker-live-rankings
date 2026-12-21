@@ -30,10 +30,10 @@ export function TopBar({
 }) {
   const current = VIEWS.find((v) => v.key === view) ?? VIEWS[0]
   return (
-    <header
-      className="sticky top-0 z-40 border-b border-line bg-[var(--c-glass)] backdrop-blur-xl"
-      style={{ paddingTop: 'env(safe-area-inset-top)' }}
-    >
+    <header className="sticky top-0 z-40 border-b border-line bg-[var(--c-glass)] backdrop-blur-xl">
+      {/* iOS standalone (black-translucent): keep the status-bar strip deep crimson in BOTH
+          themes so the white status-bar glyphs stay readable even when the light Cream theme is active */}
+      <div className="safe-top" aria-hidden="true" />
       <div className="wst-strip" />
       <div className="relative mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:gap-4 sm:px-5">
         <TrianglePattern className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[440px] text-brand opacity-[0.11] lg:block" />

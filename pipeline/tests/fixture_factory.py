@@ -27,11 +27,14 @@ EV_WC_PREV = 8003
 EV_WO_PREV = 8004
 EV_SAM_PREV = 8005   # discontinued high-prize event (still inside the 2-year window)
 EV_SAM_NEXT = 8501   # 2025/26 historical edition of the discontinued Saudi Arabia Masters
-EV_XGP_NEXT = 8503   # 2025/26 historical edition of the discontinued Xi'an Grand Prix
+EV_XGP_NEXT = 8503   # 2025/26 historical edition of the relocated/renamed Xi'an Grand Prix
+EV_MO_NEXT = 8504    # unknown/unregistered event (must stay tentative, never auto-"停办")
 EV_BO_PREV1 = 8210
 EV_GM_PREV1 = 8302
 EV_WC_PREV1 = 8303
 EV_BO_NEXT = 9101
+EV_SZO = 9012       # 2026/27 Shenzhen Open (successor of Xi'an Grand Prix, 2026-09-28..10-04)
+EV_SZO_NEXT = 9212  # 2027/28 Shenzhen Open (only used in the renamed-folding test)
 GEN = "2026-12-20 09:18:00Z"
 GEN_ROLLOVER = "2026-12-21 02:20:00Z"
 
@@ -577,31 +580,45 @@ def t31_rollover_html(season: int = SEASON, generated: str = "2026-12-21 01:10:0
 
 def calendar_rollover_s2026_html(generated: str = "2026-12-21 01:05:00Z") -> str:
     rows = [
-        _cal_row(1, "2026.11.01", "2026.11.07", "1-7 Nov 2026", 8901, "Autumn Championship", "Ranking", "Hall", "Leeds", "England", 100000, "gradeA former"),
-        _cal_row(2, "2026.12.14", "2026.12.20", "14-20 Dec 2026", EV_SO, "Scottish Open", "Ranking", "Meadowbank", "Edinburgh", "Scotland", 100000, "gradeA former"),
-        _cal_row(3, "2026.12.20", "2026.12.21", "20-21 Dec 2026", 9010, "Masters", "Invitational", "Alexandra Palace", "London", "England", 0, "gradeA former"),
-        _cal_row(4, "2027.01.25", "2027.01.31", "25-31 Jan 2027", EV_GM, "German Masters", "Ranking", "Tempodrom", "Berlin", "Germany", 100000, "gradeA upcoming"),
-        _cal_row(5, "2027.02.08", "2027.02.14", "8-14 Feb 2027", EV_WO, "Welsh Open", "Ranking", "Venue Cymru", "Llandudno", "Wales", 100000, "gradeA upcoming"),
-        _cal_row(6, "2027.04.05", "2027.04.14", "5-14 Apr 2027", 9011, "World Championship Qualifiers", "Qualifying", "EIS", "Sheffield", "England", 0, "gradeA upcoming"),
-        _cal_row(7, "2027.04.17", "2027.05.03", "17 Apr - 3 May 2027", EV_WC, "World Championship", "Ranking", "Crucible Theatre", "Sheffield", "England", 500000, "gradeA upcoming"),
+        _cal_row(1, "2026.09.28", "2026.10.04", "28 Sep - 4 Oct 2026", EV_SZO, "Shenzhen Open", "Ranking", "Shenzhen Bay Sports Center", "Shenzhen", "China", 177000, "gradeA former"),
+        _cal_row(2, "2026.11.01", "2026.11.07", "1-7 Nov 2026", 8901, "Autumn Championship", "Ranking", "Hall", "Leeds", "England", 100000, "gradeA former"),
+        _cal_row(3, "2026.12.14", "2026.12.20", "14-20 Dec 2026", EV_SO, "Scottish Open", "Ranking", "Meadowbank", "Edinburgh", "Scotland", 100000, "gradeA former"),
+        _cal_row(4, "2026.12.20", "2026.12.21", "20-21 Dec 2026", 9010, "Masters", "Invitational", "Alexandra Palace", "London", "England", 0, "gradeA former"),
+        _cal_row(5, "2027.01.25", "2027.01.31", "25-31 Jan 2027", EV_GM, "German Masters", "Ranking", "Tempodrom", "Berlin", "Germany", 100000, "gradeA upcoming"),
+        _cal_row(6, "2027.02.08", "2027.02.14", "8-14 Feb 2027", EV_WO, "Welsh Open", "Ranking", "Venue Cymru", "Llandudno", "Wales", 100000, "gradeA upcoming"),
+        _cal_row(7, "2027.04.05", "2027.04.14", "5-14 Apr 2027", 9011, "World Championship Qualifiers", "Qualifying", "EIS", "Sheffield", "England", 0, "gradeA upcoming"),
+        _cal_row(8, "2027.04.17", "2027.05.03", "17 Apr - 3 May 2027", EV_WC, "World Championship", "Ranking", "Crucible Theatre", "Sheffield", "England", 500000, "gradeA upcoming"),
     ]
     return table_shell("Calendar 2026/2027 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
 
 
+def calendar_rollover_s2027_html(include_shenzhen: bool = False, generated: str = "2026-12-13 20:29:00Z") -> str:
+    """2027/28 calendar: British Open only by default; optionally includes the Shenzhen Open
+    successor (used to test folding a renamed historical column into a matched event)."""
+    rows = [
+        _cal_row(1, "2027.08.30", "2027.09.05", "30 Aug - 5 Sep 2027", EV_BO_NEXT, "British Open", "Ranking", "The Centaur", "Cheltenham", "England", 100000, "gradeA upcoming"),
+    ]
+    if include_shenzhen:
+        rows.append(_cal_row(2, "2027.09.27", "2027.10.03", "27 Sep - 3 Oct 2027", EV_SZO_NEXT, "Shenzhen Open", "Ranking", "Shenzhen Bay Sports Center", "Shenzhen", "China", 177000, "gradeA upcoming"))
+    return table_shell("Calendar 2027/2028 - snooker.org", "diary", CAL_HEAD, "\n".join(rows), generated)
+
+
 def t43_prev1_rollover_html(generated: str = "2025-12-21 21:17:00Z") -> str:
-    """Season 2025/26 one-year snapshot: includes the discontinued SAM / XGP columns."""
+    """Season 2025/26 one-year snapshot: SAM (discontinued), XGP (renamed to Shenzhen Open),
+    BO (matched to the 2027/28 calendar) and an unregistered 'Malta Open' (tentative only)."""
     events = [
         ("SAM", "Saudi Arabia Masters (8-16 Aug 2025)", EV_SAM_NEXT),
         ("BO", "British Open (22-28 Sep 2025)", EV_BO_PREV1),
         ("XGP", "Xi'an Grand Prix (7-13 Oct 2025)", EV_XGP_NEXT),
+        ("MO", "Malta Open (1-5 Nov 2025)", EV_MO_NEXT),
     ]
     rows = [
-        (101, "Alpha One", "eng", "England", {"SAM": "100000", "BO": "0", "XGP": "0"}, 100000),
-        (102, "Beta Two", "cn", "China", {"SAM": "50000", "BO": "3000", "XGP": "0"}, 53000),
-        (106, "Zeta Six", "au", "Australia", {"SAM": "", "BO": "", "XGP": "20000"}, 20000),
-        (103, "Gamma Three", "sco", "Scotland", {"SAM": "0", "BO": "0", "XGP": "0"}, 0),
-        (104, "Delta Four", "wal", "Wales", {"SAM": "", "BO": "", "XGP": ""}, 0),
-        (105, "Epsilon Five", "ie", "Ireland", {"SAM": "", "BO": "0", "XGP": ""}, 0),
+        (101, "Alpha One", "eng", "England", {"SAM": "100000", "BO": "0", "XGP": "0", "MO": ""}, 100000),
+        (102, "Beta Two", "cn", "China", {"SAM": "50000", "BO": "3000", "XGP": "0", "MO": ""}, 53000),
+        (106, "Zeta Six", "au", "Australia", {"SAM": "", "BO": "", "XGP": "20000", "MO": "1500"}, 21500),
+        (103, "Gamma Three", "sco", "Scotland", {"SAM": "0", "BO": "0", "XGP": "0", "MO": ""}, 0),
+        (104, "Delta Four", "wal", "Wales", {"SAM": "", "BO": "", "XGP": "", "MO": ""}, 0),
+        (105, "Epsilon Five", "ie", "Ireland", {"SAM": "", "BO": "0", "XGP": "", "MO": ""}, 0),
     ]
     return _simple_rank_html("World Grand Prix Rankings 2025/2026 - snooker.org", "provisionalmoneyrankings", events, rows, generated)
 

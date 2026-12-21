@@ -20,7 +20,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from snooker_tracker import build, parse, reconcile, simulate
+import pytest
+
+from snooker_tracker import build, catalog, parse, reconcile, simulate
+from snooker_tracker.fetch import Fetcher, FetchError
 from tests import fixture_factory as ff
 
 TODAY = "2027-01-02"
@@ -205,37 +208,57 @@ def test_rollover_build_publishes_valid_docs(tmp_path):
     assert rec["remainingSlugs"] == REMAINING
     assert meta["stats"]["remainingEvents"] == 3 and meta["stats"]["discontinuedEvents"] == 1
     assert meta["stats"]["rankingEventsRemaining"] == 3
-    assert meta["stats"]["nextSeasonEvents"] == 5 and meta["stats"]["nextSeasonDiscontinued"] == 2
+    assert meta["stats"]["nextSeasonEvents"] == 6 and meta["stats"]["nextSeasonDiscontinued"] == 1
+    assert meta["stats"]["nextSeasonRenamed"] == 1
     assert meta["dataSource"]["buildMode"] == "offline-fixtures"
     assert len(meta["dataSource"]["docs"]) == 9
 
     # next-season matrix: historical 2025/26 columns LEFT JOIN the 2027/28 calendar
     ns = r["nextSeason"]
     assert [e["slug"] for e in ns["events"]] == [
-        "saudi-arabia-masters", "british-open", "xian-grand-prix", "german-masters", "world-championship",
+        "saudi-arabia-masters", "british-open", "xian-grand-prix", "col-mo", "german-masters", "world-championship",
     ]
-    ns_sam, ns_bo, ns_xgp, ns_gm, ns_wc = ns["events"]
-    assert ns_sam["discontinued"] is True and ns_sam["status"] == "unmatched" and ns_sam["estimated"] is True
+    ns_sam, ns_bo, ns_xgp, ns_mo, ns_gm, ns_wc = ns["events"]
+    # Saudi Arabia Masters: explicitly registered discontinued -> 停办 · 纯扣无补
+    assert ns_sam["discontinued"] is True and ns_sam["renamed"] is False
+    assert ns_sam["status"] == "unmatched" and ns_sam["estimated"] is True
     assert ns_sam["badgeZh"] == "停办 · 纯扣无补" and ns_sam["cutoffDate"] == "2027-08-16"
     assert ns_sam["nameZh"] == "沙特大师赛" and ns_sam["start"] == "2027-08-08" and ns_sam["end"] == "2027-08-16"
     assert ns_sam["deducts"]["labelZh"] == "2025 沙特大师赛" and ns_sam["originalDatesLabel"] == "8-16 Aug 2025"
+    assert "中国公开赛" in ns_sam["noteZh"] and "停办" in ns_sam["noteZh"]
+    # British Open: published on the 2027/28 calendar -> matched normally
     assert ns_bo["status"] == "upcoming" and ns_bo["discontinued"] is False and ns_bo["estimated"] is False
     assert ns_bo["cutoffDate"] == "2027-08-30" and ns_bo["deducts"]["labelZh"] == "2025 英国公开赛"
-    assert ns_xgp["discontinued"] is True and ns_xgp["badgeZh"] == "停办 · 纯扣无补"
-    assert ns_xgp["nameZh"] == "西安大奖赛" and ns_xgp["cutoffDate"] == "2027-10-13"
+    # Xi'an Grand Prix: relocated/renamed to Shenzhen Open (successor still on the current
+    # calendar, not yet published for 2027/28) -> 更名续办（深圳公开赛）, NOT discontinued
+    assert ns_xgp["status"] == "unmatched" and ns_xgp["discontinued"] is False and ns_xgp["renamed"] is True
+    assert ns_xgp["estimated"] is True and ns_xgp["badgeZh"] == "更名续办（深圳公开赛）"
+    assert ns_xgp["nameZh"] == "西安大奖赛" and ns_xgp["deducts"]["labelZh"] == "2025 西安大奖赛"
+    assert ns_xgp["start"] == "2027-09-28" and ns_xgp["end"] == "2027-10-04" and ns_xgp["cutoffDate"] == "2027-10-04"
+    assert ns_xgp["successor"]["slug"] == "shenzhen-open" and ns_xgp["successor"]["nameZh"] == "深圳公开赛"
+    assert ns_xgp["successor"]["currentStart"] == "2026-09-28" and ns_xgp["successor"]["currentEnd"] == "2026-10-04"
+    assert "待 2027/28 赛历确认" in ns_xgp["noteZh"]
+    # Unknown / unregistered event: NEVER auto-labelled 停办 — stays tentative
+    assert ns_mo["slug"] == "col-mo" and ns_mo["status"] == "unmatched"
+    assert ns_mo["discontinued"] is False and ns_mo["renamed"] is False and ns_mo["estimated"] is True
+    assert ns_mo["badgeZh"] == "待确认到期" and ns_mo["cutoffDate"] == "2027-11-05"
+    assert "EVENT_DISCONTINUED" in ns_mo["noteZh"]
+    # German Masters / World Championship: still on the current calendar, next season not published yet
     assert ns_gm["status"] == "unmatched" and ns_gm["discontinued"] is False and ns_gm["badgeZh"] == "待确认到期"
     assert ns_gm["cutoffDate"] == "2028-02-01" and ns_wc["cutoffDate"] == "2028-05-04"
     assert [e["cutoffDate"] for e in ns["events"]] == sorted(e["cutoffDate"] for e in ns["events"])
-    # historical defending points survive the left join (incl. discontinued columns)
+    # historical defending points survive the left join (incl. discontinued / renamed columns)
     assert by[101]["nextDefending"] == [
         {"points": 100000, "kind": "points"}, {"points": 0, "kind": "zero"}, {"points": 0, "kind": "zero"},
-        {"points": 30000, "kind": "points"}, {"points": 20000, "kind": "points"},
+        {"points": 0, "kind": "blank"}, {"points": 30000, "kind": "points"}, {"points": 20000, "kind": "points"},
     ]
     assert by[102]["nextDefending"] == [
         {"points": 50000, "kind": "points"}, {"points": 3000, "kind": "points"}, {"points": 0, "kind": "zero"},
-        {"points": 5400, "kind": "points"}, {"points": 8000, "kind": "points"},
+        {"points": 0, "kind": "blank"}, {"points": 5400, "kind": "points"}, {"points": 8000, "kind": "points"},
     ]
-    assert by[106]["nextDefending"][0]["kind"] == "blank" and by[106]["nextDefending"][2] == {"points": 20000, "kind": "points"}
+    assert by[106]["nextDefending"][0]["kind"] == "blank"
+    assert by[106]["nextDefending"][2] == {"points": 20000, "kind": "points"}   # XGP (renamed)
+    assert by[106]["nextDefending"][3] == {"points": 1500, "kind": "points"}    # unregistered tentative column
 
     # schedule: Scottish Open moved to finished, German Masters highlighted as the next stop
     assert s["current"] == []
@@ -355,3 +378,90 @@ def test_uncovered_historical_column_warns_and_writes_meta(tmp_path, monkeypatch
     assert cov["uncovered"][0]["points"] == 110000 and cov["uncovered"][0]["players"] == 2
     check = next(c for c in meta["reconciliation"]["checks"] if c["name"] == "historical_columns_covered")
     assert check["ok"] is False
+
+
+def test_catalog_renamed_and_discontinued_registries():
+    """Renamed/relocated events (XGP -> Shenzhen Open) are separated from discontinued ones (SAM)."""
+    assert catalog.successor_slug("xian-grand-prix") == "shenzhen-open"
+    assert catalog.event_slug("Shenzhen Open") == "shenzhen-open"
+    assert catalog.EVENT_CATALOG["shenzhen-open"]["nameZh"] == "深圳公开赛"
+    # SAM is explicitly discontinued, XGP is NOT
+    sam_note = catalog.discontinued_reason("saudi-arabia-masters")
+    assert sam_note and "中国公开赛" in sam_note and "替代" in sam_note
+    assert catalog.discontinued_reason("xian-grand-prix") is None
+    # "Saudi Arabia Masters" must not suffix-match the invitational "masters"
+    assert catalog.event_slug("Saudi Arabia Masters") == "saudi-arabia-masters"
+    assert catalog.event_slug("Xi'an Grand Prix") == "xian-grand-prix"
+    assert catalog.event_slug("Xi\u2019an Grand Prix") == "xian-grand-prix"
+
+
+def test_next_season_folds_renamed_column_into_published_successor(tmp_path):
+    """When the 2027/28 calendar publishes the successor (Shenzhen Open), the 2025/26 XGP
+    column folds into that matched event instead of staying a separate renamed column."""
+    fx = tmp_path / "fx"
+    ff.write_rollover_fixture_set(fx)
+    (fx / "calendar_s2027.html").write_text(ff.calendar_rollover_s2027_html(include_shenzhen=True), encoding="utf-8")
+    out = tmp_path / "data"
+    rc = build.main(_args(fx, out, tmp_path / "failed"))
+    assert rc == 0
+    r = json.loads((out / "rankings.json").read_text(encoding="utf-8"))
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+    ns = r["nextSeason"]
+    slugs = [e["slug"] for e in ns["events"]]
+    assert "xian-grand-prix" not in slugs
+    assert "shenzhen-open" in slugs and slugs.count("shenzhen-open") == 1
+    assert slugs == ["saudi-arabia-masters", "british-open", "shenzhen-open", "col-mo", "german-masters", "world-championship"]
+    ev = ns["events"][slugs.index("shenzhen-open")]
+    assert ev["status"] == "upcoming" and ev["discontinued"] is False and ev["estimated"] is False
+    assert ev["renamed"] is True and ev["renamedFrom"]["slug"] == "xian-grand-prix" and ev["renamedFrom"]["nameZh"] == "西安大奖赛"
+    assert ev["nameZh"] == "深圳公开赛" and ev["start"] == "2027-09-27" and ev["cutoffDate"] == "2027-09-27"
+    assert ev["deducts"]["labelZh"] == "2025 西安大奖赛"
+    assert "更名续办" in ev["noteZh"]
+    by = {p["id"]: p for p in r["players"]}
+    idx = slugs.index("shenzhen-open")
+    assert by[106]["nextDefending"][idx] == {"points": 20000, "kind": "points"}   # Zeta: 2025 XGP points folded in
+    assert by[101]["nextDefending"][idx] == {"points": 0, "kind": "zero"}
+    assert meta["stats"]["nextSeasonRenamed"] == 1 and meta["stats"]["nextSeasonDiscontinued"] == 1
+
+
+def test_prev1_eos_missing_degrades_without_blocking(tmp_path):
+    """Transient failure of template=42&season=S-1 must not block or break the £0 reconciliation.
+
+    The late-season historical columns for the next-season preview simply disappear from
+    that preview; current-season reconciliation / historical coverage stay green.
+    """
+    fx = tmp_path / "fx"
+    ff.write_rollover_fixture_set(fx)
+    (fx / "t42_s2025.html").unlink()
+    out = tmp_path / "data"
+    rc = build.main(_args(fx, out, tmp_path / "failed"))
+    assert rc == 0
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+    assert meta["reconciliation"]["ok"] is True
+    assert meta["reconciliation"]["historicalCoverage"]["ok"] is True
+    assert any("prev1 end-of-season" in n for n in meta["dataSource"]["notes"])
+    r = json.loads((out / "rankings.json").read_text(encoding="utf-8"))
+    slugs = [e["slug"] for e in r["nextSeason"]["events"]]
+    # early-season snapshot (t43) still supplies SAM / BO / XGP / tentative col-mo
+    assert slugs == ["saudi-arabia-masters", "british-open", "xian-grand-prix", "col-mo"]
+    assert "german-masters" not in slugs and "world-championship" not in slugs
+
+
+def test_fetcher_cache_fallback_on_transient_failure(tmp_path, monkeypatch):
+    """Optional historical pages fall back to the last successful cache on a flaky fetch."""
+    f = Fetcher(cache_dir=tmp_path, offline_dir=None)
+    (tmp_path / "prev1_end_of_season.html").write_text("<html>cached copy</html>", encoding="utf-8")
+
+    def boom(url: str):
+        raise FetchError("HTTP 503 transient")
+
+    monkeypatch.setattr(f, "_download", boom)
+    with pytest.raises(FetchError):
+        f.get("prev1_end_of_season", "https://example.invalid/x")
+    doc = f.get("prev1_end_of_season", "https://example.invalid/x", allow_cache_fallback=True)
+    assert doc.from_cache is True
+    assert doc.read_html() == "<html>cached copy</html>"
+    assert doc.meta().get("fromCache") is True
+    # nothing cached yet -> still raises
+    with pytest.raises(FetchError):
+        f.get("never_fetched", "https://example.invalid/y", allow_cache_fallback=True)

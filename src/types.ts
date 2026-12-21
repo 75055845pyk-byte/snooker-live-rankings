@@ -75,6 +75,24 @@ export interface CurrentEvent {
   prizeTable: PrizeStage[]
 }
 
+export interface RenamedEventRef {
+  slug: string
+  nameEn: string
+  nameZh: string
+  shortZh?: string
+}
+
+export interface SuccessorInfo {
+  slug: string
+  nameEn: string
+  nameZh: string
+  shortZh?: string
+  start?: string
+  end?: string
+  currentStart?: string | null
+  currentEnd?: string | null
+}
+
 export interface RankingEvent {
   id: number
   slug: string
@@ -94,8 +112,12 @@ export interface RankingEvent {
   status: 'upcoming' | 'unmatched'
   /** true = event no longer on the calendar (pure deduction, no new event to earn points) */
   discontinued: boolean
-  /** true = dates estimated from original end + 2 years (~预估到期) */
+  /** true = dates estimated from original end + 2 years (or the renamed successor's slot) */
   estimated: boolean
+  /** true = historical column whose event was relocated / renamed (e.g. Xi'an GP -> Shenzhen Open) */
+  renamed?: boolean
+  renamedFrom?: RenamedEventRef | null
+  successor?: SuccessorInfo | null
   cutoffDate: string
   badgeZh: string | null
   noteZh?: string | null
@@ -125,6 +147,9 @@ export interface NextSeasonEvent {
   status: 'upcoming' | 'unmatched'
   discontinued: boolean
   estimated: boolean
+  renamed?: boolean
+  renamedFrom?: RenamedEventRef | null
+  successor?: SuccessorInfo | null
   cutoffDate: string
   badgeZh: string | null
   noteZh?: string | null

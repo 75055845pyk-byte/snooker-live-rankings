@@ -50,6 +50,33 @@ REMAINING_RANKING_SLUGS = [
 # Next-season early events whose two-years-prior points are visible on the WGP one-year list.
 NEXT_SEASON_PREVIEW_SLUGS = ["british-open", "northern-ireland-open", "uk-championship"]
 
+# Historical ranking event -> current successor (relocated / renamed, NOT discontinued).
+# 2026/27: Xi'an Grand Prix moved to Shenzhen and was renamed Shenzhen Open
+# (2026-09-28 ~ 2026-10-04, winner prize unchanged at £177,000).
+EVENT_RENAMED: dict[str, str] = {
+    "xian-grand-prix": "shenzhen-open",
+}
+
+# Ranking events explicitly confirmed as discontinued (no successor).  An unmatched historical
+# column is only labelled "停办 · 纯扣无补" when its slug is listed here — missing from the
+# current calendar alone is not enough (calendar may be incomplete or the event renamed).
+EVENT_DISCONTINUED: dict[str, str] = {
+    "saudi-arabia-masters": (
+        "2026/27 同档期已由中国公开赛（China Open，2026-08-08 ~ 08-16，冠军 £250,000）替代，"
+        "奖金低于沙特大师赛（冠军 £500,000）且无历史同档列可补。"
+    ),
+}
+
+
+def successor_slug(historical_slug: str | None) -> str | None:
+    """Current slug of a relocated/renamed event, or None when it was not renamed."""
+    return EVENT_RENAMED.get(historical_slug or "")
+
+
+def discontinued_reason(historical_slug: str | None) -> str | None:
+    """Explicit discontinued note; None means the event is not registered as discontinued."""
+    return EVENT_DISCONTINUED.get(historical_slug or "")
+
 
 def event_slug(name_en: str) -> str | None:
     """Resolve a free-form event name (e.g. calendar / table header) to a catalog slug."""

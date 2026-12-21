@@ -158,6 +158,14 @@ try {
       nsDisc.map((e) => `${e.shortZh}@${e.cutoffDate}`).join(' '),
     )
   }
+  const nsRen = rankings.nextSeason.events.filter((e) => e.renamed && e.status === 'unmatched')
+  if (nsRen.length > 0) {
+    check(
+      `next-season matrix flags ${nsRen.length} renamed column(s) as 更名续办（…） instead of 停办`,
+      nsRen.every((e) => e.badgeZh && e.badgeZh.startsWith('更名续办（') && nextHead.includes(e.badgeZh) && nextHead.includes(e.shortZh)),
+      nsRen.map((e) => `${e.shortZh}:${e.badgeZh}`).join(' '),
+    )
+  }
 
   // what-if: active event (T35 column) — counted points are already in live & floor -> only the difference is added
   await page.getByRole('button', { name: '情景模拟', exact: true }).click()
@@ -326,6 +334,35 @@ try {
       pwa.statuses.every((st) => st === 200),
     JSON.stringify(pwa),
   )
+
+  // iOS PWA metas + safe-area strip keeps brand crimson in both themes (readable white status bar)
+  const iosMeta = await page.evaluate(() => {
+    const q = (n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') || null
+    const st = document.querySelector('.safe-top')
+    return {
+      capable: q('apple-mobile-web-app-capable'),
+      title: q('apple-mobile-web-app-title'),
+      statusBar: q('apple-mobile-web-app-status-bar-style'),
+      format: q('format-detection'),
+      safeBg: st ? getComputedStyle(st).backgroundColor : null,
+      theme: document.documentElement.getAttribute('data-theme'),
+    }
+  })
+  check(
+    'iOS PWA metas set (capable / short title / status-bar-style / format-detection)',
+    iosMeta.capable === 'yes' && iosMeta.title === '斯诺克排名' && iosMeta.statusBar === 'black-translucent' && iosMeta.format === 'telephone=no',
+    JSON.stringify(iosMeta),
+  )
+  check('iOS safe-area strip is brand crimson #d30038 in dark theme', iosMeta.safeBg === 'rgb(211, 0, 56)' && iosMeta.theme === 'dark', JSON.stringify(iosMeta))
+  await page.getByRole('button', { name: '切换深浅色主题' }).click()
+  await page.waitForTimeout(250)
+  const lightInfo = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute('data-theme'),
+    safeBg: getComputedStyle(document.querySelector('.safe-top')).backgroundColor,
+  }))
+  check('iOS safe-area strip stays crimson #d30038 in light (Cream) theme too', lightInfo.theme === 'light' && lightInfo.safeBg === 'rgb(211, 0, 56)', JSON.stringify(lightInfo))
+  await page.getByRole('button', { name: '切换深浅色主题' }).click()
+  await page.waitForTimeout(250)
 
   // footer disclaimer
   const footer = await page.locator('footer').innerText()
@@ -521,8 +558,8 @@ try {
     }
   })
   check(
-    'mobile next-season matrix keeps discontinued columns (沙特赛 / 西安赛 · 停办 · 纯扣无补)',
-    !!nsInfo && nsInfo.hasSam && nsInfo.hasXgp && nsInfo.text.includes('停办 · 纯扣无补') &&
+    'mobile next-season matrix shows SAM 停办 · 纯扣无补 and XGP 更名续办（深圳公开赛）',
+    !!nsInfo && nsInfo.hasSam && nsInfo.hasXgp && nsInfo.text.includes('停办 · 纯扣无补') && nsInfo.text.includes('更名续办（深圳公开赛）') &&
       nsInfo.colCount === rankings.nextSeason.events.length && nsInfo.clipped === 0 && !nsInfo.overflowPage,
     JSON.stringify(nsInfo && { hasSam: nsInfo.hasSam, hasXgp: nsInfo.hasXgp, colCount: nsInfo.colCount, clipped: nsInfo.clipped, overflow: nsInfo.overflowPage }),
   )

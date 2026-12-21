@@ -23,7 +23,18 @@ function TimelineChart({ rankings, p }: { rankings: RankingsDoc; p: Player }) {
     for (let k = 0; k <= events.length; k++) {
       const proj = nodeProjection(rankings.players, events, k).get(p.id)
       const label = k === 0 ? labels[0] : k === events.length ? '赛季末' : events[k - 1].shortZh
-      const title = k === 0 ? '当前实时总分' : k === events.length ? '赛季末底盘（template 42）' : events[k - 1].discontinued || events[k - 1].estimated ? `${events[k - 1].nameZh} ~预估到期（停办 · 纯扣无补）` : `${events[k - 1].nameZh}结束后（保底口径）`
+      const evK = k > 0 && k < events.length ? events[k - 1] : null
+      const title = k === 0
+        ? '当前实时总分'
+        : k === events.length
+          ? '赛季末底盘（template 42）'
+          : evK?.discontinued
+            ? `${evK.nameZh} ~预估到期（停办 · 纯扣无补）`
+            : evK?.renamed && evK?.status === 'unmatched'
+              ? `${evK.nameZh} ~预估到期（更名续办${evK.successor?.nameZh ? `：${evK.successor.nameZh}` : ''}）`
+              : evK?.estimated
+                ? `${evK.nameZh} ~预估到期（待确认）`
+                : `${events[k - 1].nameZh}结束后（保底口径）`
       vals.push({ label, total: proj?.total ?? p.liveTotal, title })
     }
     return vals
@@ -305,14 +316,26 @@ export function PlayerDrawer({
                           {ev.discontinued && (
                             <span className="pill cell-disc-badge border text-[9px]" title={ev.noteZh ?? undefined}>停办 · 纯扣无补</span>
                           )}
-                          {!ev.discontinued && ev.estimated && (
+                          {!ev.discontinued && ev.renamed && ev.status === 'unmatched' && (
+                            <span className="pill border border-info/45 bg-info/10 text-[9px] text-info" title={ev.noteZh ?? undefined}>
+                              {ev.badgeZh ?? '更名续办'}
+                            </span>
+                          )}
+                          {!ev.discontinued && ev.renamed && ev.status === 'upcoming' && (
+                            <span className="pill border border-info/45 bg-info/10 text-[9px] text-info" title={ev.noteZh ?? undefined}>
+                              含{ev.renamedFrom?.shortZh || ev.renamedFrom?.nameZh || '历史'}更名续办
+                            </span>
+                          )}
+                          {!ev.discontinued && !ev.renamed && ev.estimated && (
                             <span className="pill border border-gold/45 bg-gold/10 text-[9px] text-gold" title={ev.noteZh ?? undefined}>待确认到期</span>
                           )}
                           {isCarry && <Pill tone="gold">† 遗留特例</Pill>}
                         </div>
                         <div className="text-[10.5px] text-muted">
                           扣 {ev.deducts?.labelZh ?? '两年前同站赛事'}
-                          {ev.originalDatesLabel && (ev.discontinued || ev.estimated) ? `（原 ${ev.originalDatesLabel}，两年前 + 2 年 ~预估）` : ''}
+                          {ev.originalDatesLabel && (ev.discontinued || ev.estimated)
+                            ? `（原 ${ev.originalDatesLabel}，${ev.renamed ? '按更名后档期 ~预估，待下季赛历确认' : '两年前 + 2 年 ~预估'}）`
+                            : ''}
                           {d?.note && isCarry ? ' · 见说明' : ''}
                         </div>
                       </div>

@@ -604,6 +604,14 @@ details.node-help[open] > summary {
   background: linear-gradient(90deg, var(--c-brand) 0%, var(--c-brand-hot) 55%, var(--c-gold) 100%);
 }
 
+/* iOS standalone status-bar safe area: always deep crimson so white glyphs of
+   apple-mobile-web-app-status-bar-style=black-translucent stay readable in both themes */
+.safe-top {
+  height: env(safe-area-inset-top);
+  width: 100%;
+  background: #d30038;
+}
+
 /* animations */
 @keyframes fade-in {
   from { opacity: 0; }

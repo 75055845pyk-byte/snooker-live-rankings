@@ -131,6 +131,7 @@ def reconcile_players(
     overrides: dict[str, Any] | None = None,
     season: int | None = None,
     expired_slugs: list[str] | None = None,
+    renamed_aliases: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Derive per-event defending points for every player and run the £0 checks.
 
@@ -170,6 +171,18 @@ def reconcile_players(
     prev_cols = map_prev_columns(t42_prev)
     cur_cols = map_current_columns(t42)
 
+    # renamed / relocated events: expose the historical column under the successor's slug so
+    # the normal identity / coverage logic treats it as a regular pending site
+    renamed_aliases = dict(renamed_aliases or {})
+    alias_covered: set[str] = set()
+    for succ_key, hist_key in renamed_aliases.items():
+        if hist_key in prev_cols and succ_key not in prev_cols:
+            entry = dict(prev_cols[hist_key])
+            entry["key"] = succ_key
+            entry["renamedFrom"] = hist_key
+            prev_cols[succ_key] = entry
+            alias_covered.add(hist_key)
+
     rows35 = {r["pid"]: r for r in t35["rows"]}
     rows42 = {r["pid"]: r for r in t42["rows"]}
     rows42_prev = {r["pid"]: r for r in t42_prev["rows"]}
@@ -204,7 +217,7 @@ def reconcile_players(
     pending_set = set(remaining_slugs)
     uncovered: list[dict[str, Any]] = []
     for key, col in prev_cols.items():
-        if key == active_slug or key in pending_set or key in expired_set:
+        if key == active_slug or key in pending_set or key in expired_set or key in alias_covered:
             continue
         eid = col.get("eventId")
         nz_players = 0
@@ -430,6 +443,7 @@ def reconcile_players(
             "active": active_slug,
             "pending": list(remaining_slugs),
             "expired": sorted(expired_set),
+            "renamed": dict(renamed_aliases),
         },
         "groups": groups,
         "mismatches": mismatches,

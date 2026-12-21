@@ -43,6 +43,7 @@ class FetchedDoc:
     sha256: str
     generated_at_utc: str | None
     from_offline: bool = False
+    from_cache: bool = False
 
     def read_bytes(self) -> bytes:
         return self.path.read_bytes()
@@ -51,7 +52,7 @@ class FetchedDoc:
         return self.read_bytes().decode("utf-8", errors="replace")
 
     def meta(self) -> dict:
-        return {
+        out = {
             "key": self.key,
             "url": self.url,
             "fetchedAtUtc": self.fetched_at_utc,
@@ -59,6 +60,9 @@ class FetchedDoc:
             "bytes": self.bytes_len,
             "sha256": self.sha256,
         }
+        if self.from_cache:
+            out["fromCache"] = True
+        return out
 
 
 @dataclass
@@ -130,12 +134,29 @@ class Fetcher:
             raise FetchError(f"Empty response for {url}")
         return raw
 
-    def get(self, key: str, url: str) -> FetchedDoc:
+    def get(self, key: str, url: str, allow_cache_fallback: bool = False) -> FetchedDoc:
+        """Fetch a document into the cache.
+
+        With ``allow_cache_fallback`` (used for optional historical pages) a transient
+        download failure falls back to the last successful cache file instead of raising,
+        so a brief snooker.org hiccup cannot block or distort the live refresh.
+        """
         if self.offline_dir is not None:
             return self._load_offline(key, url)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        raw = self._download(url)
         path = self.cache_dir / f"{key}.html"
+        try:
+            raw = self._download(url)
+        except FetchError:
+            if allow_cache_fallback and path.exists():
+                raw = path.read_bytes()
+                now = utc_now()
+                return FetchedDoc(
+                    key=key, url=url, path=path, fetched_at_utc=iso_z(now),
+                    bytes_len=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                    generated_at_utc=generated_at(raw), from_cache=True,
+                )
+            raise
         path.write_bytes(raw)
         now = utc_now()
         return FetchedDoc(
