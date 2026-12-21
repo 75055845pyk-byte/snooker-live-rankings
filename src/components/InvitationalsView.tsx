@@ -11,17 +11,29 @@ import type {
   TriplePlayerRef,
 } from '../types'
 import { cx, fmtBeijingShort, fmtMonthDayZh, fmtMoney } from '../lib/format'
-import { Flag, Pill } from './ui'
+import { Flag } from './ui'
+import { TrianglePattern } from './Brand'
 
 function refName(p: TriplePlayerRef | null | undefined): string {
   if (!p) return '待定'
   return p.nameZh || p.nameEn
 }
 
-function statusPill(status: 'upcoming' | 'in_progress' | 'completed') {
-  if (status === 'completed') return <Pill tone="green">已完赛</Pill>
-  if (status === 'in_progress') return <Pill tone="brand" className="anim-pulse">进行中</Pill>
-  return <Pill tone="neutral">未开赛</Pill>
+function missingLabel(keys: string[]): string {
+  return keys.map((k) => (k === 'uk' ? '英锦赛' : k === 'masters' ? '大师赛' : '世锦赛')).join('、')
+}
+
+function StatusPill({ status }: { status: 'upcoming' | 'in_progress' | 'completed' }) {
+  if (status === 'completed') return <span className="pill border border-accent/30 bg-accent/10 text-accent">已完赛</span>
+  if (status === 'in_progress') {
+    return (
+      <span className="pill border border-danger/30 bg-danger/10 text-danger">
+        <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
+        进行中
+      </span>
+    )
+  }
+  return <span className="pill border border-line bg-panel2 text-muted">未开赛</span>
 }
 
 function SourceLink({ href, label = 'snooker.org 赛事页' }: { href?: string | null; label?: string }) {
@@ -31,10 +43,10 @@ function SourceLink({ href, label = 'snooker.org 赛事页' }: { href?: string |
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-brandtext underline decoration-dotted underline-offset-2 hover:text-brand"
+      className="inline-flex items-center gap-1 text-[11px] font-medium text-muted underline decoration-line2 decoration-dotted underline-offset-2 transition hover:text-ink"
     >
       {label}
-      <ExternalLink className="h-3 w-3" />
+      <ExternalLink className="h-2.5 w-2.5" />
     </a>
   )
 }
@@ -53,84 +65,69 @@ function PlayerInline({ p, onOpenPlayer }: { p: TriplePlayerRef | null | undefin
       <button
         type="button"
         onClick={() => onOpenPlayer(pid)}
-        className="min-w-0 text-left font-bold text-ink underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext"
+        className="min-w-0 text-left font-semibold text-ink underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext"
         title={`查看 ${refName(p)} 排名详情`}
       >
         {inner}
       </button>
     )
   }
-  return <span className="min-w-0 font-bold text-ink">{inner}</span>
+  return <span className="min-w-0 font-semibold text-ink">{inner}</span>
 }
 
 function TripleCard({ ev, onOpenPlayer }: { ev: TripleCrownEvent; onOpenPlayer?: (id: number) => void }) {
   const isMasters = ev.key === 'masters'
   const isWorld = ev.key === 'world'
   return (
-    <div className="card flex flex-col gap-1.5 px-3.5 py-3" data-testid={`triple-card-${ev.key}`}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-display text-[17px] font-extrabold leading-none text-ink">{ev.nameZh}</span>
-        <span className="truncate text-[11px] text-muted">{ev.nameEn}</span>
-        <span className="ml-auto">{statusPill(ev.status)}</span>
+    <div className="flex flex-col gap-1 border-t-2 border-line px-1 pt-2.5 first:border-t-0 sm:first:border-t-2" data-testid={`triple-card-${ev.key}`}>
+      <div className="flex items-center gap-1.5">
+        <span className="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{ev.nameEn}</span>
+        <span className="ml-auto"><StatusPill status={ev.status} /></span>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-ink2">
-        <span className="inline-flex items-center gap-1">
-          <CalendarDays className="h-3 w-3 text-muted" />
+      <div className="flex items-baseline gap-2">
+        <h3 className="text-[17px] font-bold tracking-[-0.01em] text-ink">{ev.nameZh}</h3>
+        <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted">
+          <CalendarDays className="h-3 w-3 shrink-0" />
           {ev.datesLabel || (ev.start && ev.end ? `${fmtMonthDayZh(ev.start)}–${fmtMonthDayZh(ev.end)}` : '日期待定')}
         </span>
-        {ev.venue && (
-          <span className="truncate text-muted">
-            · {ev.venue}
-            {ev.city ? `，${ev.city}` : ''}
-          </span>
-        )}
       </div>
 
-      {ev.status === 'completed' && ev.winner && (
-        <div className="rounded-xl border border-gold/35 bg-gold/8 px-2.5 py-2 text-[12px] leading-relaxed">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <Trophy className="h-3.5 w-3.5 shrink-0 text-gold" />
-            <PlayerInline p={ev.winner} onOpenPlayer={onOpenPlayer} />
-            {ev.score && <span className="num font-extrabold text-ink">{ev.score}</span>}
-            <PlayerInline p={ev.runnerUp} onOpenPlayer={onOpenPlayer} />
-          </div>
-          <div className="mt-0.5 text-[11px] text-muted">
-            冠军 {refName(ev.winner)}
-            {ev.prizeWinner ? ` · 奖金 ${fmtMoney(ev.prizeWinner)}` : ''}
-            {ev.runnerUp ? ` · 亚军 ${refName(ev.runnerUp)}` : ''}
-          </div>
+      {ev.status === 'completed' && ev.winner ? (
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px]">
+          <Trophy className="h-3.5 w-3.5 shrink-0 text-gold" />
+          <PlayerInline p={ev.winner} onOpenPlayer={onOpenPlayer} />
+          {ev.score && <span className="num font-bold text-ink">{ev.score}</span>}
+          <PlayerInline p={ev.runnerUp} onOpenPlayer={onOpenPlayer} />
+        </div>
+      ) : (
+        <div className="mt-0.5 text-[12px] leading-relaxed text-ink2">
+          {ev.venue && <span>{ev.venue}{ev.city ? `，${ev.city}` : ''}</span>}
+          {ev.venue && (isMasters || isWorld) && <span className="text-muted"> · </span>}
+          {isMasters && ev.prizePool && (
+            <span className="whitespace-nowrap">
+              <span className="num font-semibold text-ink">{fmtMoney(ev.prizePool)}</span>
+              <span className="text-muted"> 总奖金</span>
+            </span>
+          )}
+          {isMasters && ev.prizeWinner && <span className="num whitespace-nowrap font-semibold text-gold"> · {fmtMoney(ev.prizeWinner)} 冠军</span>}
+          {isMasters && ev.formatZh && <div className="mt-0.5 text-[11px] text-muted">{ev.formatZh}</div>}
+          {isWorld && ev.defendingChampion && (
+            <div className="mt-0.5 text-[11.5px] text-muted">
+              卫冕冠军 <span className="font-semibold text-ink">{ev.defendingChampion.nameZh || ev.defendingChampion.nameEn}</span>（{ev.defendingChampion.year}）
+            </div>
+          )}
         </div>
       )}
-
-      {isMasters && (
-        <div className="text-[11.5px] leading-relaxed text-ink2">
-          {ev.prizePool ? <span className="font-bold text-ink">{fmtMoney(ev.prizePool)}</span> : null}
-          {ev.prizePool ? <span className="text-muted"> 总奖金 · </span> : null}
-          {ev.prizeWinner ? <span className="font-bold text-ink">{fmtMoney(ev.prizeWinner)}</span> : null}
-          {ev.prizeWinner ? <span className="text-muted"> 冠军 · 16 强单败淘汰</span> : null}
-          {ev.formatZh && <div className="text-muted">{ev.formatZh}</div>}
-        </div>
-      )}
-
-      {isWorld && ev.defendingChampion && (
-        <div className="text-[11.5px] leading-relaxed text-ink2">
-          卫冕冠军：
-          <span className="font-bold text-ink">{ev.defendingChampion.nameZh || ev.defendingChampion.nameEn}</span>
-          <span className="text-muted">（{ev.defendingChampion.year} · 克鲁斯堡）</span>
-        </div>
-      )}
-
-      {ev.noteZh && <div className="text-[11px] leading-snug text-muted">{ev.noteZh}</div>}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
-        <span className="text-[10.5px] text-muted">不计世界排名积分</span>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        <span className="text-[10px] text-muted">不计世界排名积分</span>
         <SourceLink href={ev.sourceUrl} />
       </div>
     </div>
   )
 }
 
-const BRACKET_CARD_W = 204
-const BRACKET_LINE_STYLE = { backgroundColor: 'var(--c-line2)' }
+const BRACKET_CARD_W = 196
+const BRACKET_LINE_CLS = 'bracket-line'
 
 function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: BracketRound; onOpenPlayer?: (id: number) => void }) {
   const tbd = !!m.tbd || (!m.player1 && !m.player2)
@@ -143,8 +140,8 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
   return (
     <div
       className={cx(
-        'shrink-0 rounded-xl border bg-panel px-2.5 py-2',
-        live ? 'border-brand/60 shadow-[0_0_0_1px_color-mix(in_srgb,var(--c-brand)_25%,transparent)]' : tbd ? 'border-line/90' : 'border-line',
+        'shrink-0 rounded-[11px] border bg-panel px-2.5 py-2',
+        live ? 'border-danger/45' : tbd ? 'border-line bg-panel2/25' : 'border-line',
       )}
       style={{ width: BRACKET_CARD_W }}
       data-testid={m.slot ? `bracket-match-${m.slot}` : undefined}
@@ -152,16 +149,18 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
       data-tbd={tbd ? 'true' : 'false'}
       data-match-status={m.status}
     >
-      <div className="mb-1 flex items-center justify-between gap-2 text-[10.5px] font-bold leading-none text-ink2">
+      <div className="mb-0.5 flex items-center justify-between gap-2 text-[10px] font-semibold leading-none text-muted">
         <span className="num truncate">{m.slot || m.roundZh}</span>
         {live ? (
-          <span className="anim-pulse shrink-0 text-brandtext">进行中</span>
+          <span className="inline-flex items-center gap-1 font-bold text-danger">
+            <i className="live-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />进行中
+          </span>
         ) : m.status === 'completed' && !tbd ? (
-          <span className="shrink-0 text-accent">已完赛</span>
+          <span className="font-semibold text-accent">已完赛</span>
         ) : tbd ? (
-          <span className="shrink-0 text-gold">待定</span>
+          <span className="font-semibold text-gold">待定</span>
         ) : (
-          <span className="shrink-0 text-muted">未开赛</span>
+          <span>未开赛</span>
         )}
       </div>
       {(['player1', 'player2'] as const).map((side) => {
@@ -179,7 +178,7 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
             <span className="flex min-w-0 items-center gap-1.5">
               {p ? (
                 <>
-                  {p.seed != null && <span className="num w-5 shrink-0 text-right text-[10.5px] font-semibold text-muted">#{p.seed}</span>}
+                  {p.seed != null && <span className="num w-4 shrink-0 text-right text-[10px] font-semibold text-muted">{p.seed}</span>}
                   <Flag code={p.flag || ''} size="sm" />
                   {p.id != null && onOpenPlayer ? (
                     <button
@@ -188,25 +187,25 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
                         if (p.id != null) onOpenPlayer(p.id)
                       }}
                       className={cx(
-                        'truncate text-left text-[12.5px] underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext',
-                        win ? 'font-extrabold text-accent' : 'font-bold text-ink',
+                        'truncate text-left text-[12px] underline decoration-line2 decoration-dotted underline-offset-2 hover:text-brandtext',
+                        win ? 'font-bold text-accent' : 'font-semibold text-ink',
                       )}
                       title={`查看 ${refName(p)} 排名详情`}
                     >
                       {refName(p)}
                     </button>
                   ) : (
-                    <span className={cx('truncate text-[12.5px]', win ? 'font-extrabold text-accent' : 'font-bold text-ink')}>{refName(p)}</span>
+                    <span className={cx('truncate text-[12px]', win ? 'font-bold text-accent' : 'font-semibold text-ink')}>{refName(p)}</span>
                   )}
                 </>
               ) : (
                 <>
                   <span
-                    className="inline-block h-3 w-3.5 shrink-0 rounded-[2px] border border-dashed border-line2 bg-panel2/50"
+                    className="inline-block h-3 w-3.5 shrink-0 rounded-[2px] border border-dashed border-line2 bg-panel2/40"
                     aria-hidden="true"
                     data-testid="tbd-marker"
                   />
-                  <span className="truncate text-[12px] font-medium italic text-ink2" title={label || '待定'}>
+                  <span className="truncate text-[11.5px] font-medium italic text-ink2" title={label || '待定'}>
                     {label || '待定'}
                   </span>
                 </>
@@ -214,41 +213,39 @@ function BracketMatchCard({ m, round, onOpenPlayer }: { m: BracketMatch; round: 
               {win && <Trophy className="h-3 w-3 shrink-0 text-gold" aria-label="胜者" />}
             </span>
             {hasScore && (
-              <span className={cx('num shrink-0 text-[13px]', win ? 'font-extrabold text-accent' : 'font-bold text-ink2')}>{score}</span>
+              <span className={cx('num shrink-0 text-[12.5px]', win ? 'font-bold text-accent' : 'font-semibold text-ink2')}>{score}</span>
             )}
           </div>
         )
       })}
-      <div className="mt-1.5 space-y-1 border-t border-line/80 pt-1.5 leading-none">
-        <div className="num whitespace-nowrap text-[11.5px] font-semibold text-ink2">{timeText}</div>
-        <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-ink2">
+      <div className="mt-1 space-y-0.5 border-t border-line pt-1 leading-none">
+        <div className="num whitespace-nowrap text-[11px] font-semibold text-ink2">{timeText}</div>
+        <div className="flex items-center justify-between gap-2 text-[10px] font-medium text-muted">
           <span className="truncate">{round.nameZh || m.roundZh}</span>
-          <span className="num whitespace-nowrap text-ink2">{formatLabel}</span>
+          <span className="num whitespace-nowrap">{formatLabel}</span>
         </div>
       </div>
     </div>
   )
 }
 
-/** One binary bracket junction: two feeders on the left, one receiver centered on the right,
- *  joined by subtle thin lines (stub → vertical → stub → receiver). */
 function BracketPair({ top, bottom, node }: { top: ReactNode; bottom: ReactNode; node: ReactNode }) {
   return (
     <div className="flex items-stretch" data-bracket-pair="">
       <div className="flex flex-col">
         <div className="relative flex items-center py-1 pr-3">
           {top}
-          <span className="pointer-events-none absolute right-0 top-1/2 h-px w-3" style={BRACKET_LINE_STYLE} aria-hidden="true" />
-          <span className="pointer-events-none absolute bottom-0 right-0 top-1/2 w-px" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+          <span className={cx('pointer-events-none absolute right-0 top-1/2 h-px w-3', BRACKET_LINE_CLS)} aria-hidden="true" />
+          <span className={cx('pointer-events-none absolute bottom-0 right-0 top-1/2 w-px', BRACKET_LINE_CLS)} aria-hidden="true" />
         </div>
         <div className="relative flex items-center py-1 pr-3">
           {bottom}
-          <span className="pointer-events-none absolute right-0 top-1/2 h-px w-3" style={BRACKET_LINE_STYLE} aria-hidden="true" />
-          <span className="pointer-events-none absolute right-0 top-0 h-1/2 w-px" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+          <span className={cx('pointer-events-none absolute right-0 top-1/2 h-px w-3', BRACKET_LINE_CLS)} aria-hidden="true" />
+          <span className={cx('pointer-events-none absolute right-0 top-0 h-1/2 w-px', BRACKET_LINE_CLS)} aria-hidden="true" />
         </div>
       </div>
       <div className="relative w-4 shrink-0 self-stretch" aria-hidden="true" data-testid="bracket-join">
-        <span className="pointer-events-none absolute left-0 right-0 top-1/2 h-px" style={BRACKET_LINE_STYLE} />
+        <span className={cx('pointer-events-none absolute left-0 right-0 top-1/2 h-px', BRACKET_LINE_CLS)} />
       </div>
       <div className="flex items-center">{node}</div>
     </div>
@@ -257,16 +254,12 @@ function BracketPair({ top, bottom, node }: { top: ReactNode; bottom: ReactNode;
 
 function HalfBlock({ half, children }: { half: 'upper' | 'lower'; children: ReactNode }) {
   return (
-    <div
-      data-testid={`bracket-half-${half}`}
-      data-half={half}
-      className="flex flex-col"
-    >
-      <div className="mb-1.5 flex items-center gap-2 pl-0.5 pr-7">
-        <span className="pill shrink-0 border border-line bg-panel2 text-[10px] font-bold text-ink2">
+    <div data-testid={`bracket-half-${half}`} data-half={half} className="flex flex-col">
+      <div className="mb-1 flex items-center gap-2 pl-0.5 pr-7">
+        <span className="shrink-0 text-[10px] font-semibold tracking-[0.12em] text-muted">
           {half === 'upper' ? '上半区' : '下半区'}
         </span>
-        <span className="h-px flex-1" style={BRACKET_LINE_STYLE} aria-hidden="true" />
+        <span className={cx('h-px flex-1', BRACKET_LINE_CLS)} aria-hidden="true" />
       </div>
       {children}
     </div>
@@ -307,7 +300,6 @@ function BracketTree({ rounds, onOpenPlayer }: { rounds: BracketRound[]; onOpenP
     )
   }
   if (fits) return branch(n - 1, 0)
-  // fallback for non-binary / partial draws: independent columns
   return (
     <div className="flex items-start gap-2.5">
       {rounds.map((round) => (
@@ -321,165 +313,127 @@ function BracketTree({ rounds, onOpenPlayer }: { rounds: BracketRound[]; onOpenP
   )
 }
 
-function LightBadge({ label, years, tone }: { label: string; years: number[]; tone: 'uk' | 'masters' | 'world' }) {
-  const lit = years.length > 0
-  const toneCls =
-    tone === 'uk'
-      ? 'border-info/45 bg-info/12 text-info'
-      : tone === 'masters'
-        ? 'border-gold/50 bg-gold/12 text-gold'
-        : 'border-brand/50 bg-brand/12 text-brandtext'
-  return (
-    <span
-      className={cx(
-        'inline-flex min-w-0 flex-1 flex-col items-center rounded-lg border px-1.5 py-1 leading-tight',
-        lit ? toneCls : 'border-dashed border-line bg-panel2/40 text-muted/70',
-      )}
-      title={`${label}：${lit ? `${years.length} 次（${years.join('、')}）` : '尚未夺冠'}`}
-      data-lit={lit}
-    >
-      <span className="text-[10px] font-semibold">{label}</span>
-      <span className={cx('num text-[12.5px] font-extrabold', lit ? '' : 'opacity-50')}>{lit ? years.length : '—'}</span>
-      <span className="num max-w-full truncate text-[9px] font-medium opacity-80">
-        {lit ? years.slice(-2).join('·') : '未夺冠'}
-      </span>
-    </span>
-  )
-}
-
 function GrandSlamCard({ p, onOpenPlayer }: { p: TripleCrownPlayer; onOpenPlayer?: (id: number) => void }) {
   const away = p.status === 'one_away'
   const gs = p.status === 'grand_slam'
-  const missingLabel = p.missing.map((k) => (k === 'uk' ? '英锦赛' : k === 'masters' ? '大师赛' : '世锦赛')).join('、')
+  const missing = missingLabel(p.missing)
   const Wrapper = p.inCurrentRankings && onOpenPlayer ? 'button' : 'div'
   const wrapperProps =
     Wrapper === 'button'
       ? { type: 'button' as const, onClick: () => onOpenPlayer?.(p.pid), title: `查看 ${p.nameZh || p.nameEn} 排名详情` }
       : {}
+  const badges: { key: 'uk' | 'masters' | 'world'; label: string; years: number[] }[] = [
+    { key: 'uk', label: '英锦', years: p.uk },
+    { key: 'masters', label: '大师', years: p.masters },
+    { key: 'world', label: '世锦', years: p.world },
+  ]
   return (
     <Wrapper
       {...wrapperProps}
-      className={cx(
-        'block w-full rounded-xl border px-2.5 py-2 text-left transition',
-        gs
-          ? 'border-gold/55 bg-gradient-to-br from-gold/12 via-panel to-panel'
-          : away
-            ? 'border-brand/50 bg-gradient-to-br from-brand/10 via-panel to-panel'
-            : 'border-line bg-panel',
-        p.inCurrentRankings && onOpenPlayer ? 'hover:border-brand/60' : '',
-      )}
+      className="gs-card"
       data-testid={`gs-player-${p.pid}`}
       data-status={p.status}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5">
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           {p.flag && <Flag code={p.flag} />}
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate text-[13.5px] font-extrabold text-ink">{p.nameZh || p.nameEn}</span>
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="truncate text-[13px] font-semibold text-ink">{p.nameZh || p.nameEn}</span>
               {gs && (
-                <span className="pill inline-flex shrink-0 items-center gap-0.5 border border-gold/55 bg-gold/15 text-[9.5px] font-bold text-gold">
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-gold">
                   <Sparkles className="h-2.5 w-2.5" />满贯
                 </span>
               )}
-              {away && (
-                <span className="pill shrink-0 border border-brand/55 bg-brand/15 text-[9.5px] font-extrabold text-brandtext">
-                  差 1 冠听牌
-                </span>
-              )}
+              {away && <span className="text-[10px] font-bold text-brandtext">差 1 冠听牌</span>}
             </span>
             <span className="block truncate text-[10.5px] text-muted">
-              {p.nameEn}
-              {p.fieldOrder ? ` · 2027 大师赛 #${p.fieldOrder} 种子序` : ''}
+              {p.nameEn}{p.fieldOrder ? ` · 2027 大师赛 #${p.fieldOrder} 种子序` : ''}
             </span>
           </span>
         </span>
-        <span className="shrink-0 text-right">
-          <span className="num block text-[17px] font-extrabold leading-none text-ink" title={`三大赛总冠数 ${p.total}（英锦 ${p.counts.uk} / 大师 ${p.counts.masters} / 世锦 ${p.counts.world}）`}>
-            {p.total}
-          </span>
-          <span className="text-[9.5px] text-muted">三大赛冠军</span>
+        <span className="shrink-0 text-right" title={`三大赛总冠数 ${p.total}（英锦 ${p.counts.uk} / 大师 ${p.counts.masters} / 世锦 ${p.counts.world}）`}>
+          <span className="num block text-[17px] font-bold leading-none text-ink">{p.total}</span>
+          <span className="text-[9px] text-muted">三大赛</span>
         </span>
       </div>
-      <div className="mt-1.5 flex items-stretch gap-1.5">
-        <LightBadge label="英锦" years={p.uk} tone="uk" />
-        <LightBadge label="大师" years={p.masters} tone="masters" />
-        <LightBadge label="世锦" years={p.world} tone="world" />
+      <div className="gs-dots">
+        {badges.map((b) => {
+          const lit = b.years.length > 0
+          return (
+            <span
+              key={b.key}
+              className="gs-dot-wrap"
+              data-lit={lit}
+              data-testid={`gs-badge-${p.pid}-${b.key}`}
+              title={`${b.label}：${lit ? `${b.years.length} 次（${b.years.join('、')}）` : '尚未夺冠'}`}
+            >
+              <i className="gs-dot" aria-hidden="true" />
+              <span>{b.label}</span>
+              <span className="gs-dot-year">{lit ? b.years.length : '—'}</span>
+            </span>
+          )
+        })}
       </div>
       {p.missing.length > 0 && (
-        <div className={cx('mt-1.5 text-[11px] font-semibold', away ? 'text-brandtext' : 'text-muted')}>
-          {away ? `听牌：只差${missingLabel}即可达成大满贯` : `还差 ${p.missing.length} 项：缺${missingLabel}`}
+        <div className={cx('text-[11px] font-medium', away ? 'text-brandtext' : 'text-muted')}>
+          {away ? `听牌：只差${missing}即可达成大满贯` : `还差 ${p.missing.length} 项：缺${missing}`}
         </div>
       )}
-      {gs && <div className="mt-1.5 text-[11px] font-semibold text-gold">大满贯达成 · 英锦 / 大师 / 世锦均曾夺冠</div>}
+      {gs && <div className="text-[11px] font-semibold text-gold">大满贯达成 · 英锦 / 大师 / 世锦均曾夺冠</div>}
     </Wrapper>
   )
 }
 
 function HonourCard({ h, onOpenPlayer }: { h: InvitationalHonour; onOpenPlayer?: (id: number) => void }) {
   return (
-    <div className="card px-3.5 py-3" data-testid={`honour-${h.slug ?? h.id}`}>
+    <div className="border-t border-line px-1 pt-3 first:border-t-0 sm:first:border-t" data-testid={`honour-${h.slug ?? h.id}`}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <Award className="h-4 w-4 shrink-0 text-gold" />
-        <span className="font-display text-[15px] font-extrabold leading-none text-ink">{h.nameZh}</span>
+        <Award className="h-3.5 w-3.5 shrink-0 text-gold" />
+        <span className="text-[14px] font-bold text-ink">{h.nameZh}</span>
         <span className="truncate text-[10.5px] text-muted">{h.nameEn}</span>
-        <span className="ml-auto">{statusPill(h.status)}</span>
+        <span className="ml-auto"><StatusPill status={h.status} /></span>
       </div>
-      <div className="mt-1 text-[11.5px] text-ink2">
+      <div className="mt-0.5 text-[11px] text-ink2">
         {h.datesLabel || (h.start && h.end ? `${fmtMonthDayZh(h.start)}–${fmtMonthDayZh(h.end)}` : '')}
-        {h.venue ? ` · ${h.venue}` : ''}
-        {h.city ? `，${h.city}` : ''}
-        {h.countryZh ? `（${h.countryZh}）` : ''}
+        {h.venue ? ` · ${h.venue}` : ''}{h.city ? `，${h.city}` : ''}
       </div>
       {h.parsed && h.winner ? (
-        <div className="mt-1.5 rounded-lg border border-gold/30 bg-gold/8 px-2.5 py-1.5 text-[12px]">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <Trophy className="h-3.5 w-3.5 shrink-0 text-gold" />
-            <PlayerInline p={h.winner} onOpenPlayer={onOpenPlayer} />
-            {h.score && <span className="num font-extrabold text-ink">{h.score}</span>}
-            <PlayerInline p={h.runnerUp} onOpenPlayer={onOpenPlayer} />
-          </div>
-          <div className="mt-0.5 text-[11px] text-muted">
-            冠军 {refName(h.winner)}
-            {h.prizeWinner ? ` · ${fmtMoney(h.prizeWinner)}` : ''}
-            {h.runnerUp ? ` · 亚军 ${refName(h.runnerUp)}` : ''}
-          </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px]">
+          <Trophy className="h-3.5 w-3.5 shrink-0 text-gold" />
+          <PlayerInline p={h.winner} onOpenPlayer={onOpenPlayer} />
+          {h.score && <span className="num font-bold text-ink">{h.score}</span>}
+          <PlayerInline p={h.runnerUp} onOpenPlayer={onOpenPlayer} />
+          {h.prizeWinner && <span className="num ml-auto text-[11px] text-gold">{fmtMoney(h.prizeWinner)}</span>}
         </div>
       ) : (
-        <div className="mt-1.5 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[11.5px] text-muted">
-          {h.status === 'completed' ? '赛果页面暂无可解析数据，请看赛事页。' : '尚未完赛 / 签表待公布。'}
+        <div className="mt-1.5 text-[11.5px] text-muted">
+          {h.status === 'completed' ? '赛果页面暂无可解析数据，请查看赛事页。' : '尚未完赛 / 签表待公布。'}
         </div>
       )}
-      <div className="mt-1.5 flex justify-end">
-        <SourceLink href={h.sourceUrl} />
-      </div>
+      <div className="mt-1 flex justify-end"><SourceLink href={h.sourceUrl} /></div>
     </div>
   )
 }
 
 function ClStageCard({ st }: { st: ChampionshipLeagueStage }) {
   return (
-    <div className="rounded-xl border border-line bg-panel px-2.5 py-2" data-testid={`cl-stage-${st.id}`}>
+    <div className="rounded-xl border border-line bg-panel px-3 py-2" data-testid={`cl-stage-${st.id}`}>
       <div className="flex items-center justify-between gap-1.5">
-        <span className="truncate text-[12.5px] font-extrabold text-ink">{st.stageZh || st.nameZh}</span>
-        {statusPill(st.status)}
+        <span className="truncate text-[12px] font-semibold text-ink">{st.stageZh || st.nameZh}</span>
+        <StatusPill status={st.status} />
       </div>
-      <div className="num mt-0.5 text-[11px] text-muted">{st.datesLabel || (st.start ? `${fmtMonthDayZh(st.start)} 起` : '日期待定')}</div>
+      <div className="num mt-0.5 text-[10.5px] text-muted">{st.datesLabel || (st.start ? `${fmtMonthDayZh(st.start)} 起` : '日期待定')}</div>
       {st.parsed && st.winner ? (
-        <div className="mt-1 truncate text-[11.5px] font-semibold text-ink">
-          冠军 {refName(st.winner)}
-          {st.score && <span className="num"> {st.score}</span>}
-          {st.runnerUp && <span className="font-normal text-muted"> vs {refName(st.runnerUp)}</span>}
+        <div className="mt-1 truncate text-[11px] font-semibold text-ink">
+          冠军 {refName(st.winner)}{st.score && <span className="num"> {st.score}</span>}
         </div>
       ) : (
-        <div className="mt-1 text-[11px] text-muted">
-          {st.status === 'in_progress' ? '进行中 · 赛果待页面更新' : '签表/赛果尚未公布'}
+        <div className="mt-1 flex items-center justify-between gap-1">
+          <span className="text-[10.5px] text-muted">{st.status === 'in_progress' ? '进行中 · 赛果待更新' : '签表 / 赛果尚未公布'}</span>
+          <SourceLink href={st.sourceUrl} label="赛事页" />
         </div>
       )}
-      <div className="mt-1 flex items-center justify-between gap-1">
-        <span className="truncate text-[10px] text-muted">{st.venue || ''}</span>
-        <SourceLink href={st.sourceUrl} label="赛事页" />
-      </div>
     </div>
   )
 }
@@ -488,86 +442,115 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
   const tc = data.tripleCrown
   const inv = data.invitationals
   const masters = tc.events.find((e) => e.key === 'masters')
+  const uk = tc.events.find((e) => e.key === 'uk')
+  const world = tc.events.find((e) => e.key === 'world')
   const rounds = masters?.rounds ?? []
   const cl = inv.championshipLeague
-  const lightsByStatus = {
-    grand: tc.players.filter((p) => p.status === 'grand_slam'),
-    oneAway: tc.players.filter((p) => p.status === 'one_away'),
-  }
-  const updated = data.builtAtUtc ? new Date(data.builtAtUtc) : null
-  const updatedLabel =
-    updated && !Number.isNaN(updated.getTime())
-      ? updated.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-')
-      : '—'
+  const grand = tc.players.filter((p) => p.status === 'grand_slam')
+  const oneAway = tc.players.filter((p) => p.status === 'one_away')
+  const qf = rounds.find((r) => r.name === 'Quarterfinals')
+  const qfTbd = qf ? qf.matches.filter((m) => m.tbd).length : 0
 
   return (
-    <div className="space-y-3.5">
-      {/* disclaimer: strictly isolated from ranking points */}
-      <div className="card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2.5" data-testid="inv-disclaimer">
-        <div className="flex w-full items-center gap-2 md:contents">
-          <span className="pill order-1 shrink-0 border border-gold/45 bg-gold/10 font-bold text-gold">不计入世界排名积分 · 不参与扣分</span>
-          <span className="num order-3 ml-auto shrink-0 text-[11px] text-muted">
-            {tc.seasonLabel || data.season.label} 赛季 · 更新 {updatedLabel}
-          </span>
-        </div>
-        <span className="order-2 w-full text-[12px] leading-snug text-ink2 md:w-auto md:min-w-0 md:flex-1">{data.disclaimerZh}</span>
-      </div>
+    <div className="space-y-5 pb-2" data-testid="majors-view">
       {data.errorZh && (
-        <div className="card border-danger/50 bg-danger/10 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink2" data-testid="inv-error">
+        <div className="card border-warn/40 bg-warn/[0.06] px-4 py-3 text-[12px] leading-relaxed text-ink2" data-testid="inv-error">
           {data.errorZh}
         </div>
       )}
 
-      {/* ---------------- 1. Triple Crown progress ---------------- */}
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
-          <Trophy className="h-4 w-4 text-gold" />
-          <h2 className="font-display text-[20px] font-extrabold uppercase leading-none tracking-wide text-ink">
-            {tc.seasonLabel || data.season.label} 三大赛进度
-          </h2>
-          <span className="text-[12px] text-muted">英锦赛 · 大师赛 · 世锦赛 — 仅荣誉与赛程，无排名积分</span>
-        </div>
-        <div className="grid gap-2 md:grid-cols-3" data-testid="triple-crown-cards">
-          {tc.events.map((ev) => (
-            <TripleCard key={ev.key} ev={ev} onOpenPlayer={onOpenPlayer} />
-          ))}
+      {/* 焦点头卡 */}
+      <section className="card relative overflow-hidden px-4 py-5 sm:px-7 sm:py-6" data-testid="majors-focus">
+        <TrianglePattern className="pointer-events-none absolute -right-6 top-0 h-full w-[360px] text-brand opacity-[0.06]" />
+        <div className="relative max-w-3xl space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="pill border border-gold/45 bg-gold/10 font-semibold text-gold">不计排名积分</span>
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+              {tc.seasonLabel || data.season.label} · Triple Crown
+            </span>
+            <span className="num ml-auto text-[10.5px] text-muted">
+              更新 {data.builtAtUtc ? new Date(data.builtAtUtc).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' }) : '—'}
+            </span>
+          </div>
+          <h1 className="text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[40px]">
+            2027 大师赛
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink2">
+            <span className="inline-flex items-center gap-1 font-semibold text-ink">
+              <CalendarDays className="h-3.5 w-3.5 text-gold" />
+              {masters?.datesLabel || '2027-01-10 ~ 01-17'}
+            </span>
+            {masters?.venue && <span>{masters.venue}{masters.city ? `，${masters.city}` : ''}</span>}
+            {masters?.prizePool && <span className="num text-ink">总奖金 {fmtMoney(masters.prizePool)}</span>}
+            {masters?.prizeWinner && <span className="num font-semibold text-gold">冠军 {fmtMoney(masters.prizeWinner)}</span>}
+          </div>
+          <div className="space-y-1 pt-1 text-[12.5px] leading-relaxed text-ink2">
+            <p>
+              <span className="mr-1 text-gold">●</span>
+              16 强签表已就位：首轮 8 场静候开杆{qfTbd > 0 ? `，1/4 决赛起全部待定（${qfTbd} 场待定）` : ''}。
+              {masters?.status && <span className="ml-1.5 align-middle"><StatusPill status={masters.status} /></span>}
+            </p>
+            {oneAway.length > 0 && (
+              <p>
+                <span className="mr-1 text-gold">●</span>
+                听牌悬念：
+                {oneAway.map((p, i) => (
+                  <span key={p.pid}>
+                    {i > 0 && '、'}
+                    <span className="font-semibold text-ink">{p.nameZh || p.nameEn}</span>
+                    <span className="text-muted">（缺{missingLabel(p.missing)}）</span>
+                  </span>
+                ))}
+                —— 谁先补上最后一块拼图？
+              </p>
+            )}
+            {uk?.status === 'completed' && uk.winner && (
+              <p>
+                <span className="mr-1 text-gold">●</span>
+                英锦赛已落幕：<span className="font-semibold text-ink">{refName(uk.winner)}</span>
+                {uk.score ? ` ${uk.score} ` : ' '}
+                <span className="font-semibold text-ink">{refName(uk.runnerUp)}</span>；世界冠军 {world?.defendingChampion ? refName(world.defendingChampion) : '—'} 静待克鲁斯堡。
+              </p>
+            )}
+          </div>
+          <p className="text-[11px] text-muted" data-testid="inv-disclaimer">
+            {data.disclaimerZh || '邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。'}
+          </p>
         </div>
       </section>
 
-      {/* ---------------- 2. Masters 2027 bracket ---------------- */}
-      <section className="card overflow-hidden" data-testid="masters-bracket-section">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3.5 py-3">
-          <span className="font-display text-[20px] font-extrabold uppercase leading-none tracking-wide text-ink">2027 大师赛签表</span>
-          {masters && statusPill(masters.status)}
-          {masters?.status === 'upcoming' && (
-            <span className="text-[12px] text-muted">{masters.datesLabel} · {masters.venue}{masters.city ? `，${masters.city}` : ''}</span>
-          )}
-          <span className="ml-auto flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-            {masters?.prizePool ? <span className="pill border border-line bg-panel2">总奖金 {fmtMoney(masters.prizePool)}</span> : null}
-            {masters?.prizeWinner ? <span className="pill border border-gold/40 bg-gold/10 text-gold">冠军 {fmtMoney(masters.prizeWinner)}</span> : null}
-            {masters?.fieldIds?.length ? <span className="pill border border-line bg-panel2">16 强</span> : null}
+      {/* 三大赛进度 */}
+      <section className="grid gap-x-5 gap-y-4 sm:grid-cols-3" data-testid="triple-crown-cards">
+        {tc.events.map((ev) => (
+          <TripleCard key={ev.key} ev={ev} onOpenPlayer={onOpenPlayer} />
+        ))}
+      </section>
+
+      {/* 2027 大师赛签表（递归淘汰树） */}
+      <section className="sheet" data-testid="masters-bracket-section">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-4 py-3">
+          <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink">2027 大师赛签表</h2>
+          {masters && <StatusPill status={masters.status} />}
+          <span className="text-[11.5px] text-muted">
+            {masters?.formatZh || '首轮至半决赛 11 局 6 胜 · 决赛 19 局 10 胜'}
           </span>
+          <span className="ml-auto"><SourceLink href={masters?.sourceUrl || inv.masters?.sourceUrl} /></span>
         </div>
-        <div className="px-3 pb-3 pt-2.5">
-          {masters?.formatZh && <div className="mb-2 text-[11.5px] text-muted">{masters.formatZh} · 签表横向滑动查看各轮</div>}
+        <div className="px-3 pb-3 pt-2.5 sm:px-4">
           {rounds.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line px-3.5 py-6 text-center text-[12.5px] text-muted">
               大师赛签表暂未解析到数据。
-              <div className="mt-1.5"><SourceLink href={masters?.sourceUrl || inv.masters?.sourceUrl} /></div>
             </div>
           ) : (
-            <div className="scroll-thin -mx-3 overflow-x-auto px-3 pb-2" data-testid="masters-bracket">
+            <div className="scroll-thin -mx-3 overflow-x-auto px-3 pb-1.5 sm:-mx-4 sm:px-4" data-testid="masters-bracket">
               <div className="min-w-max pb-1">
                 <div className="mb-2 flex items-center" data-testid="bracket-round-head">
                   {rounds.map((round, i) => (
                     <Fragment key={round.name}>
                       {i > 0 && <span className="w-7 shrink-0" aria-hidden="true" />}
-                      <div
-                        className="flex shrink-0 items-center justify-between gap-2 rounded-lg bg-panel2 px-2.5 py-1.5"
-                        style={{ width: BRACKET_CARD_W }}
-                      >
-                        <span className="font-display text-[12.5px] font-extrabold text-ink">{round.nameZh || round.name}</span>
-                        <span className="num whitespace-nowrap text-[10.5px] font-semibold text-ink2">
+                      <div className="flex shrink-0 items-center justify-between gap-2 px-1" style={{ width: BRACKET_CARD_W }}>
+                        <span className="text-[12px] font-semibold text-ink2">{round.nameZh || round.name}</span>
+                        <span className="num whitespace-nowrap text-[10px] font-medium text-muted">
                           {round.bestOf ? `${round.bestOf} 局 ${Math.ceil(round.bestOf / 2)} 胜` : `${round.matches.length} 场`}
                         </span>
                       </div>
@@ -578,103 +561,92 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
               </div>
             </div>
           )}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-muted">
-            <span>
-              签表与场次时间来自 snooker.org 赛事页（页面生成 {masters?.pageGeneratedAt || '—'}），时间已换算为北京时间；
-              未开赛轮次只在上一轮完赛后才显示具体选手与国旗，其余显示「胜者」待定标签；QF 槽位时间与对应 R1 场次按源站签表顺序绑定；外卡/退赛以官网为准。
-            </span>
-            <SourceLink href={masters?.sourceUrl || inv.masters?.sourceUrl} />
+          <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+            未开赛轮次只显示「胜者」待定标签，上一轮完赛后才落位具体选手与国旗；时间均为北京时间。签表来自 snooker.org 赛事页（生成 {masters?.pageGeneratedAt || '—'}）。
+          </p>
+        </div>
+      </section>
+
+      {/* 大满贯亮灯表 */}
+      <section className="space-y-3" data-testid="grand-slam-section">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-0.5">
+          <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink">大满贯亮灯表</h2>
+          <span className="text-[11.5px] text-muted">2027 大师赛 16 强 · <i className="gs-dot !h-2 !w-2 !border-gold !bg-gold" /> 已夺冠 <i className="gs-dot ml-1 !h-2 !w-2" /> 未得</span>
+          <span className="ml-auto flex items-center gap-2 text-[11px]">
+            <span className="font-semibold text-gold">满贯 {grand.length} 人</span>
+            <span className="text-brandtext">差 1 冠听牌 {oneAway.length} 人</span>
+          </span>
+        </div>
+        {tc.players.length === 0 ? (
+          <div className="sheet px-3.5 py-5 text-center text-[12px] text-muted">大满贯亮灯表暂未解析到数据。</div>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="grand-slam-grid">
+            {tc.players.map((p) => (
+              <GrandSlamCard key={p.pid} p={p} onOpenPlayer={onOpenPlayer} />
+            ))}
           </div>
-        </div>
-      </section>
-
-      {/* ---------------- 3. Grand Slam lights ---------------- */}
-      <section className="card overflow-hidden" data-testid="grand-slam-section">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3.5 py-3">
-          <Sparkles className="h-4 w-4 text-gold" />
-          <span className="font-display text-[20px] font-extrabold uppercase leading-none tracking-wide text-ink">大满贯亮灯表</span>
-          <span className="text-[11.5px] text-muted">
-            2027 大师赛 16 强 · 英锦 / 大师 / 世锦 三盏灯
-          </span>
-          <span className="ml-auto flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="pill border border-gold/50 bg-gold/10 font-bold text-gold">满贯 {lightsByStatus.grand.length} 人</span>
-            <span className="pill border border-brand/50 bg-brand/12 font-bold text-brandtext">差 1 冠听牌 {lightsByStatus.oneAway.length} 人</span>
-          </span>
-        </div>
-        <div className="space-y-2 px-3 pb-3 pt-2.5">
-          {tc.noteZh && <p className="text-[11.5px] leading-relaxed text-ink2">{tc.noteZh}</p>}
-          {tc.grandSlamNoteZh && <p className="text-[11px] leading-relaxed text-muted">{tc.grandSlamNoteZh}</p>}
-          {tc.players.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line px-3.5 py-5 text-center text-[12px] text-muted">大满贯亮灯表暂未解析到数据。</div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="grand-slam-grid">
-              {tc.players.map((p) => (
-                <GrandSlamCard key={p.pid} p={p} onOpenPlayer={onOpenPlayer} />
+        )}
+        {(tc.noteZh || tc.grandSlamNoteZh) && (
+          <details className="px-1 text-[11px] leading-relaxed text-muted">
+            <summary className="cursor-pointer list-none font-medium text-ink2">亮灯口径</summary>
+            <div className="mt-1 space-y-1">
+              {tc.noteZh && <p>{tc.noteZh}</p>}
+              {tc.grandSlamNoteZh && <p>{tc.grandSlamNoteZh}</p>}
+            </div>
+          </details>
+        )}
+        {tc.grandSlam.length > 0 && (
+          <div className="border-t border-line pt-3" data-testid="grand-slam-history">
+            <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-[12px] font-semibold text-ink2">历史大满贯得主</span>
+              <span className="text-[10.5px] text-muted">英锦赛 + 大师赛 + 世锦赛 均至少 1 冠</span>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {tc.grandSlam.map((g, i) => (
+                <span
+                  key={g.nameEn}
+                  className={cx('inline-flex items-baseline gap-1.5 text-[11.5px]', i === 0 ? 'text-ink' : 'text-ink2')}
+                  title={`${g.nameZh}：英锦 ${g.uk} · 大师 ${g.masters} · 世锦 ${g.world}`}
+                >
+                  <span className="font-semibold">{g.nameZh}</span>
+                  <span className="num font-bold text-gold">{g.total}</span>
+                  <span className="num text-[10px] text-muted">{g.uk}/{g.masters}/{g.world}</span>
+                </span>
               ))}
             </div>
-          )}
-
-          {/* historical grand slam winners */}
-          {tc.grandSlam.length > 0 && (
-            <div className="rounded-xl border border-line bg-panel2/40 px-3 py-2.5" data-testid="grand-slam-history">
-              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                <span className="font-display text-[13px] font-extrabold uppercase tracking-wide text-ink2">历史大满贯得主</span>
-                <span className="text-[11px] text-muted">英锦赛 + 大师赛 + 世锦赛 均至少 1 冠（现代克鲁斯堡时代）</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {tc.grandSlam.map((g, i) => (
-                  <span
-                    key={g.nameEn}
-                    className={cx(
-                      'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11.5px]',
-                      i === 0 ? 'border-gold/50 bg-gold/10' : 'border-line bg-panel',
-                    )}
-                    title={`${g.nameZh}：英锦 ${g.uk} · 大师 ${g.masters} · 世锦 ${g.world}`}
-                  >
-                    <span className="font-bold text-ink">{g.nameZh}</span>
-                    <span className="num font-extrabold text-gold">{g.total}</span>
-                    <span className="num text-[10px] text-muted">{g.uk}/{g.masters}/{g.world}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      {/* ---------------- 4. Championship League (invitational) ---------------- */}
-      <section className="card overflow-hidden" data-testid="championship-league-section">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3.5 py-3">
-          <span className="pill border border-line bg-panel2 text-[10.5px] font-bold text-ink2">邀请赛</span>
-          <span className="font-display text-[20px] font-extrabold uppercase leading-none tracking-wide text-ink">{cl.nameZh}</span>
-          <span className="text-[12px] text-muted">{cl.datesLabel || (cl.start && cl.end ? `${cl.start} ~ ${cl.end}` : '')}</span>
-          <span className="pill ml-auto border border-gold/40 bg-gold/10 text-[10px] font-bold text-gold">不计积分</span>
+      {/* 冠军联赛（邀请赛版） */}
+      <section className="space-y-2.5" data-testid="championship-league-section">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-0.5">
+          <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink">{cl.nameZh}</h2>
+          <span className="text-[11.5px] text-muted">{cl.datesLabel || (cl.start && cl.end ? `${cl.start} ~ ${cl.end}` : '')}</span>
+          <span className="ml-auto text-[11px] font-semibold text-gold">邀请赛 · 不计积分</span>
         </div>
-        <div className="space-y-2 px-3 pb-3 pt-2.5">
-          {cl.noteZh && <p className="text-[11.5px] leading-relaxed text-muted">{cl.noteZh}</p>}
-          {cl.stages.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line px-3.5 py-4 text-center text-[12px] text-muted">冠军联赛赛程暂未解析到数据。</div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" data-testid="cl-stages">
-              {cl.stages.map((st) => (
-                <ClStageCard key={st.id} st={st} />
-              ))}
-            </div>
-          )}
-        </div>
+        {cl.noteZh && <p className="px-0.5 text-[11px] leading-relaxed text-muted">{cl.noteZh}</p>}
+        {cl.stages.length === 0 ? (
+          <div className="sheet px-3.5 py-4 text-center text-[12px] text-muted">冠军联赛赛程暂未解析到数据。</div>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" data-testid="cl-stages">
+            {cl.stages.map((st) => (
+              <ClStageCard key={st.id} st={st} />
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* ---------------- 5. Completed invitational honours ---------------- */}
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
-          <Award className="h-4 w-4 text-gold" />
-          <h2 className="font-display text-[20px] font-extrabold uppercase leading-none tracking-wide text-ink">本赛季邀请赛荣誉</h2>
-          <span className="text-[12px] text-muted">上海大师赛 · 冠中冠等 — 仅荣誉展示，不参与扣分</span>
+      {/* 已完赛邀请赛荣誉 */}
+      <section className="space-y-2.5">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-0.5">
+          <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink">本赛季邀请赛荣誉</h2>
+          <span className="text-[11.5px] text-muted">上海大师赛 · 冠中冠 — 仅荣誉展示，不参与扣分</span>
         </div>
         {inv.honours.length === 0 ? (
-          <div className="card px-3.5 py-5 text-center text-[12px] text-muted">暂无已完赛邀请赛记录。</div>
+          <div className="sheet px-3.5 py-5 text-center text-[12px] text-muted">暂无已完赛邀请赛记录。</div>
         ) : (
-          <div className="grid gap-2 md:grid-cols-2" data-testid="inv-honours">
+          <div className="grid gap-x-6 gap-y-3 md:grid-cols-2" data-testid="inv-honours">
             {inv.honours.map((h) => (
               <HonourCard key={h.id} h={h} onOpenPlayer={onOpenPlayer} />
             ))}
@@ -682,9 +654,9 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
         )}
       </section>
 
-      <p className="px-1 text-[11px] leading-relaxed text-muted">
-        本专区与排名积分、扣分矩阵完全隔离：邀请赛 / 大师赛 / 冠军联赛均不计世界排名积分，也不会出现在待扣矩阵或 What-If 中。
-        数据来源：{data.attribution || 'snooker.org'}（赛事页 / 历史决赛页）；大满贯奖杯数与 2027 大师赛奖金以公开权威页面核对整理，若解析失败仅影响本专区并自动降级为文字提示，不影响排名刷新与部署。
+      <p className="px-0.5 text-[10.5px] leading-relaxed text-muted">
+        本专区与排名积分、扣分矩阵完全隔离：邀请赛 / 大师赛 / 冠军联赛均不计世界排名积分，也不会出现在待扣矩阵或推演中。
+        数据来源：{data.attribution || 'snooker.org'}（赛事页 / 历史决赛页）。
       </p>
     </div>
   )

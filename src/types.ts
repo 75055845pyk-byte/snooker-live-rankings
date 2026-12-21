@@ -645,5 +645,5 @@ export interface AppData {
 
 export type RankMode = 'official' | 'temporary'
 
-export type FilterKey = 'top20' | 'top32' | 'top64' | 'all' | 'china' | 'watch'
-export type ViewKey = 'rankings' | 'matrix' | 'whatif' | 'oneyear' | 'schedule' | 'invitational'
+export type FilterKey = 'top16' | 'china' | 'all' | 'watch'
+export type ViewKey = 'rankings' | 'matrix' | 'majors' | 'schedule'

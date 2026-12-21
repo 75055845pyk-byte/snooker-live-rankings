@@ -5,11 +5,13 @@
  *   npm run build && npm run preview -- --host 127.0.0.1 --port 4173
  *   npm run smoke                      # default BASE_URL=http://127.0.0.1:4173/
  *
- * Expectations are derived from the current data/*.json snapshot (players, final
- * in progress or finished, cut-line gaps …), so the checks stay valid as the
- * pipeline refreshes data.  Requires a local Chrome/Chromium (playwright-core
- * uses channel "chrome" by default, override with CHROME_CHANNEL=msedge).
- * No browser is downloaded.
+ * Expectations are derived from the current data/*.json snapshot (players, events,
+ * cut-line gaps, bracket slots …), so the checks stay valid as the pipeline refreshes
+ * data.  Covers the 4-tab information architecture (榜单 / 待扣 / 三大赛 / 赛程),
+ * expandable search, What-If drawer, data-status modal, mobile first-screen density,
+ * mobile frozen matrix columns and the PWA/iOS shell.
+ * Requires a local Chrome/Chromium (playwright-core uses channel "chrome" by default,
+ * override with CHROME_CHANNEL=msedge).  No browser is downloaded.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,21 +24,53 @@ const READ_DIR = process.env.DATA_DIR || path.resolve('data')
 const rankings = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'rankings.json'), 'utf-8'))
 const oneYear = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'one_year.json'), 'utf-8'))
 const meta = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'meta.json'), 'utf-8'))
+const schedule = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'schedule.json'), 'utf-8'))
 const invDoc = JSON.parse(fs.readFileSync(path.join(READ_DIR, 'invitationals.json'), 'utf-8'))
 
 const gbp = (n) => '£' + Math.round(n).toLocaleString('en-US')
-const sgbp = (n) => (n > 0 ? '+' : '-') + '£' + Math.abs(Math.round(n)).toLocaleString('en-US')
+const sgbp = (n) => (!n ? '£0' : (n > 0 ? '+' : '-') + '£' + Math.abs(Math.round(n)).toLocaleString('en-US'))
+const compact = (n) => {
+  if (!n) return '0'
+  const a = Math.abs(n)
+  const s = n < 0 ? '-' : ''
+  if (a >= 1_000_000) return s + (a / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + 'M'
+  if (a >= 100_000) return s + Math.round(a / 1000) + 'k'
+  if (a >= 1000) return s + (a / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
+  return s + a
+}
 const pname = (p) => p.nameZh || p.nameEn
-const norm = (s) => s.replace(/\s+/g, ' ')
+const norm = (s) => s.replace(/\s+/g, ' ').trim()
 
-// ---- dual-mode helpers (mirror src/App.tsx + RankingsView)
+// ---- dual-mode helpers (mirror src/App.tsx + RankingsView + MatrixView)
 const ceDoc = rankings.currentEvent
 const autoMode = ceDoc?.inProgress ? 'temporary' : 'official'
+const otherMode = autoMode === 'official' ? 'temporary' : 'official'
+const modeTestId = (m) => (m === 'official' ? 'mode-official' : 'mode-preview')
 const baseTotal = (p, mode) => (mode === 'official' ? (p.officialTotal ?? p.liveTotal) : p.liveTotal)
 const baseRank = (p, mode) => (mode === 'official' ? (p.officialRank ?? p.provisionalRank) : p.provisionalRank)
 const defShown = (p, mode) => (mode === 'official' ? p.defendingTotal + (p.activeDefending ?? 0) : p.defendingTotal)
 const topOf = (mode, list = rankings.players) =>
   [...list].sort((a, b) => baseRank(a, mode) - baseRank(b, mode) || pname(a).localeCompare(pname(b), 'zh-Hans-CN'))[0]
+const top16Count = (mode) => rankings.players.filter((p) => baseRank(p, mode) <= 16).length
+const top16n = top16Count(autoMode)
+const baseColCount = rankings.events.length + (autoMode === 'official' ? 1 : 0)
+const nodeCount = baseColCount + 1
+const discSlugs = rankings.events.filter((e) => e.discontinued).map((e) => e.slug)
+const simSlugs = rankings.events
+  .filter((e) => !e.discontinued && (e.status ?? 'upcoming') === 'upcoming' && (e.prizeTable?.length ?? 0) > 0)
+  .map((e) => e.slug)
+
+const CHECK_LABELS = {
+  player_sets_match: '预览榜 / 赛季末榜球员集合一致',
+  official_player_sets_match: '预览榜 / 正式榜球员集合一致',
+  remaining_events_mapped_to_prev_season: '剩余排名赛均已映射到两年前同站',
+  t35_sorted_by_total: '预览榜按积分降序',
+  t42_sorted_by_total: '赛季末榜按积分降序',
+  official_total_identity: '预览总分 − 积分变动 = 正式总分',
+  official_rank_identity: '官方排名与名次变动自洽',
+  official_window_identity: '正式 / 预览双口径恒等（£0）',
+  live_cutoff_identity: '本站结算口径：积分变动 = 本站所得 − 两年前同站已扣',
+}
 
 let passed = 0
 const failures = []
@@ -68,402 +102,559 @@ async function pickPlayer(page, name) {
     await page.waitForTimeout(100)
   }
   await page.getByLabel('搜索并选择球员').fill(name)
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(260)
   await page.locator('div.absolute button', { hasText: name }).first().click()
 }
 
+async function readSearchPanel(page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector('[data-testid="search-panel"]')
+    const input = document.querySelector('#player-search')
+    return {
+      open: panel?.dataset.open ?? null,
+      h: panel ? panel.getBoundingClientRect().height : -1,
+      tab: input ? input.tabIndex : null,
+      value: input ? input.value : null,
+      fs: input ? parseFloat(getComputedStyle(input).fontSize) : 0,
+      activeId: document.activeElement?.id || '',
+      expanded: document.querySelector('[data-testid="search-toggle"]')?.getAttribute('aria-expanded') || '',
+    }
+  })
+}
+
 try {
-  // ------------------------------------------------------------------ desktop
+  // ================================================================== desktop 1440×900
   const { ctx, page } = await newPage({ width: 1440, height: 900 })
   await page.goto(BASE, { waitUntil: 'networkidle' })
-  await page.waitForSelector('table tbody tr')
+  await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  const rows = page.locator('[data-testid="rankings-list"] .rank-row')
 
-  const rows = page.locator('table tbody tr')
-  check(`rankings table renders all ${rankings.players.length} players`, (await rows.count()) === rankings.players.length)
-
-  // ---- dual-window toggle: automatic default (official unless a ranking event is live)
-  const modeBarText = norm(await page.locator('[data-testid="rank-mode-bar"]').innerText())
-  const activeModeBtn = await page.locator('[data-testid="rank-mode-bar"] [data-active="true"]').getAttribute('data-testid')
+  // ---- topbar: unified 4 tabs + quiet status pill + search / 推演 / theme
+  const navLabels = (await page.locator('nav[aria-label="视图切换"] button').allInnerTexts()).map((s) => s.trim())
   check(
-    `default mode follows the current window: ${autoMode} (${autoMode === 'official' ? '无排名赛进行中' : '排名赛进行中'})`,
-    activeModeBtn === `mode-${autoMode}` && modeBarText.includes(autoMode === 'official' ? '当前正式' : '下站临时'),
-    `active=${activeModeBtn} bar=${modeBarText.slice(0, 120)}`,
+    'desktop topbar has the 4 primary tabs 榜单 / 待扣 / 三大赛 / 赛程 (default 榜单)',
+    navLabels.join('|') === '榜单|待扣|三大赛|赛程' && (await page.locator('[data-testid="nav-rankings"]').getAttribute('data-active')) === 'true',
+    navLabels.join('|'),
   )
-  const modeHelp = await page.locator('[data-testid="mode-help"]').getAttribute('title')
-  check('mode ? tooltip explains T31 vs T35 in plain words', (modeHelp || '').includes('template=31') && (modeHelp || '').includes('template=35') && (modeHelp || '').includes('德国赛'), (modeHelp || '').slice(0, 80))
+  const headText = norm(await page.locator('header').innerText())
+  check(
+    'topbar right side is lightweight: status pill + search icon + 推演 + theme toggle',
+    headText.includes('斯诺克排名') &&
+      (await page.locator('[data-testid="status-pill"]').isVisible()) &&
+      (await page.locator('[data-testid="status-pill"]').innerText()).trim() === (meta.reconciliation.ok ? '已校' : '待核') &&
+      (await page.locator('[data-testid="status-pill"]').getAttribute('data-state')) === (meta.reconciliation.ok ? 'ok' : 'warn') &&
+      (await page.locator('[data-testid="search-toggle"]').isVisible()) &&
+      (await page.locator('[data-testid="open-whatif"]').isVisible()) &&
+      (await page.locator('header button[aria-label="切换深浅色主题"]').isVisible()) &&
+      !headText.includes('对账'),
+    headText.slice(0, 120),
+  )
+  const searchClosed = await readSearchPanel(page)
+  check(
+    'search is collapsed by default: magnifier only, no permanent row',
+    searchClosed.open === 'false' && searchClosed.h <= 1 && searchClosed.tab === -1 && searchClosed.expanded === 'false',
+    JSON.stringify(searchClosed),
+  )
 
+  // ---- rankings first screen: compact 2-line rows
+  check(
+    `rankings defaults to Top 16 filter in automatic ${autoMode} mode (${top16n} rows)`,
+    (await rows.count()) === top16n &&
+      (await page.locator('[data-testid="filter-top16"]').getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="rankings-list"]').getAttribute('data-mode')) === autoMode,
+    `rows=${await rows.count()} mode=${await page.locator('[data-testid="rankings-list"]').getAttribute('data-mode')}`,
+  )
   const p0 = topOf(autoMode)
   const firstRow = norm(await rows.first().innerText())
+  const firstTitle = (await page.locator(`[data-testid="rank-row-${p0.id}"]`).getAttribute('title')) || ''
+  const p0Def = defShown(p0, autoMode)
+  const p0Transition = autoMode === 'official' && ((p0.activeDefending ?? 0) > 0 || (p0.activeLocked ?? 0) > 0)
   check(
-    `top row is ${pname(p0)} with ${gbp(baseTotal(p0, autoMode))} / ${gbp(defShown(p0, autoMode))} / ${gbp(p0.floorTotal)} (${autoMode})`,
-    firstRow.includes(pname(p0)) && firstRow.includes(gbp(baseTotal(p0, autoMode))) && firstRow.includes(gbp(defShown(p0, autoMode))) && firstRow.includes(gbp(p0.floorTotal)),
-    firstRow,
+    `top row: ${pname(p0)} · ${gbp(baseTotal(p0, autoMode))} · 待扣/底盘 subline (${autoMode})`,
+    firstRow.includes(pname(p0)) && firstRow.includes(p0.nameEn) && firstRow.includes(gbp(baseTotal(p0, autoMode))) &&
+      firstRow.includes('底盘 ' + gbp(p0.floorTotal)) &&
+      (p0Def > 0 ? firstRow.includes('待扣 ' + compact(p0Def)) : true) &&
+      firstTitle.includes('未来待扣 ' + gbp(p0Def)) && firstTitle.includes('赛季末底盘 ' + gbp(p0.floorTotal)) &&
+      (p0Transition ? firstTitle.includes('开打后→ ' + gbp(p0.liveTotal)) : true),
+    `${firstRow.slice(0, 140)} | ${firstTitle.slice(0, 120)}`,
+  )
+  const stageJargon = await page.evaluate(() => {
+    const t = document.querySelector('main')?.innerText || ''
+    return { template: /template=\d+/.test(t), t31: /\bT31\b|\bT35\b/.test(t), reconcile: t.includes('对账') }
+  })
+  check('engineering banners (T31/T35 / template / 对账) are folded out of the main rankings UI', !stageJargon.template && !stageJargon.t31 && !stageJargon.reconcile, JSON.stringify(stageJargon))
+
+  // next-stop micro strip
+  const strip = norm(await page.locator('[data-testid="next-stop-strip"]').innerText())
+  check(
+    `next stop is compressed into a single-line micro strip: ${ceDoc.inProgress ? '进行中' : '下一站'} · ${ceDoc.nameZh}`,
+    strip.includes(ceDoc.inProgress ? '进行中' : '下一站') && strip.includes(ceDoc.nameZh) && strip.includes(ceDoc.datesLabel) &&
+      (await page.locator('[data-testid="next-strip-simulate"]').isVisible()),
+    strip.slice(0, 120),
   )
 
-  if (autoMode === 'official') {
-    const kyren = rankings.players.find((p) => p.id === 39)
-    if (kyren) {
-      const row = norm(await page.locator('table tbody tr', { hasText: pname(kyren) }).first().innerText())
-      check(
-        `当前正式: ${pname(kyren)} shows official ${gbp(kyren.officialTotal)} (未扣 GM25 ${gbp(kyren.activeDefending)}) and 开打后→${gbp(kyren.liveTotal)}`,
-        row.includes(gbp(kyren.officialTotal)) && row.includes('开打后→' + gbp(kyren.liveTotal)) && row.includes(gbp(defShown(kyren, 'official'))),
-        row,
-      )
-    }
-    const ding = rankings.players.find((p) => p.id === 224)
-    if (ding) {
-      const row = norm(await page.locator('table tbody tr', { hasText: pname(ding) }).first().innerText())
-      check(
-        `当前正式: ${pname(ding)} shows official ${gbp(ding.officialTotal)} (未加 GM27 ${gbp(ding.activeLocked)}) and 开打后→${gbp(ding.liveTotal)}`,
-        row.includes(gbp(ding.officialTotal)) && row.includes('下一站已计 ' + gbp(ding.activeLocked)) && row.includes('开打后→' + gbp(ding.liveTotal)),
-        row,
-      )
-    }
-  }
+  // filters (Top 16 / 中国 / 全部)
+  const nPlayers = rankings.players.length
+  const chinaN = rankings.players.filter((p) => p.country === 'China').length
+  await page.locator('[data-testid="filter-all"]').click()
+  await page.waitForTimeout(180)
+  check(`filter 全部 lists all ${nPlayers} players`, (await rows.count()) === nPlayers, `count=${await rows.count()}`)
+  await page.locator('[data-testid="filter-china"]').click()
+  await page.waitForTimeout(180)
+  check(`filter 中国 lists ${chinaN} Chinese players`, (await rows.count()) === chinaN, `count=${await rows.count()}`)
+  await page.locator('[data-testid="filter-top16"]').click()
+  await page.waitForTimeout(180)
+  check(`filter Top 16 restores ${top16n} rows`, (await rows.count()) === top16n, `count=${await rows.count()}`)
 
-  check('status strip shows reconciliation OK', (await page.locator('main').innerText()).includes('全部通过'))
-  check('brand header shows WST-style subtitle', (await page.locator('header').innerText()).includes('LIVE RANKINGS · POINTS TO DEFEND'))
-
-  // T35 active column banner (in-progress event, or the next stop already settled in T35)
-  if (ceDoc) {
-    const banner = norm(await page.locator('section[aria-label="当前活跃站"]').innerText())
-    check(
-      `active-event banner shows ${ceDoc.inProgress ? '进行中' : '下一站'} · ${ceDoc.nameZh}`,
-      banner.includes(ceDoc.inProgress ? '进行中' : '下一站') && banner.includes(ceDoc.nameZh),
-      banner.slice(0, 140),
-    )
-  }
-
-  // search: pinyin initials + Chinese (based on players present in the snapshot)
-  const wu = rankings.players.find((p) => p.id === 2469)
-  if (wu) {
-    await page.fill('input[aria-label="搜索球员"]', 'wyz')
-    await page.waitForTimeout(200)
-    check('search "wyz" (pinyin initials) finds 吴宜泽', (await rows.count()) === 1 && (await rows.first().innerText()).includes('吴宜泽'))
-    await page.fill('input[aria-label="搜索球员"]', '')
-    await page.waitForTimeout(120)
-  }
-  const trump = rankings.players.find((p) => p.id === 12)
-  if (trump) {
-    await page.fill('input[aria-label="搜索球员"]', '特鲁姆普')
-    await page.waitForTimeout(200)
-    check('search 中文 "特鲁姆普" finds Judd Trump', (await rows.first().innerText()).includes('Judd Trump'))
-    await page.fill('input[aria-label="搜索球员"]', '')
-    await page.waitForTimeout(120)
-  }
-
-  // sort by defending points desc (mode-aware total)
-  const maxDef = [...rankings.players].sort((a, b) => defShown(b, autoMode) - defShown(a, autoMode) || baseRank(a, autoMode) - baseRank(b, autoMode))[0]
-  await page.getByRole('button', { name: '未来待扣' }).first().click()
-  await page.waitForTimeout(200)
-  const sortedFirst = norm(await rows.first().innerText())
-  check(`sort by 待扣最多 puts ${pname(maxDef)} (${gbp(defShown(maxDef, autoMode))}) first`, sortedFirst.includes(pname(maxDef)) && sortedFirst.includes(gbp(defShown(maxDef, autoMode))), sortedFirst)
-  // restore rank order for subsequent checks (exact header button; top nav also contains 排名)
-  await page.locator('table thead button').filter({ hasText: '排名' }).first().click()
-  await page.waitForTimeout(200)
-
-  // player drawer
-  await page.locator('table tbody tr', { hasText: pname(p0) }).first().click()
-  await page.waitForSelector('[role="dialog"]')
-  const drawerText = await page.locator('[role="dialog"]').innerText()
-  check('drawer shows two-year formula, checklist and timeline', drawerText.includes('赛季末底盘') && drawerText.includes('未来逐站待扣清单') && drawerText.includes('扣分时间轴'))
-  if (autoMode === 'official') {
-    const note = page.locator('[data-testid="drawer-mode-note"]')
-    check('drawer notes the official-mode hint (template=31 → 临时 bridge)', (await note.count()) === 1 && norm(await note.innerText()).includes('template=31') && norm(await note.innerText()).includes('临时'), (await note.count()) ? norm(await note.innerText()).slice(0, 100) : 'missing')
-  }
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
-
-  // ---- manual toggle + localStorage persistence + 跟随当前窗口
-  await page.locator('[data-testid="mode-temporary"]').click()
-  await page.waitForTimeout(250)
-  const tTop = topOf('temporary')
-  const tempRow = norm(await rows.first().innerText())
+  // ---- search: icon expands smoothly, covers all 128, font-size, Escape / clear
+  await page.locator('[data-testid="search-toggle"]').click()
+  await page.waitForTimeout(330)
+  const searchOpenInfo = await readSearchPanel(page)
   check(
-    `switching to 下站临时 shows temporary totals (${pname(tTop)} ${gbp(tTop.liveTotal)} / 待扣 ${gbp(tTop.defendingTotal)})`,
-    tempRow.includes(pname(tTop)) && tempRow.includes(gbp(tTop.liveTotal)) && tempRow.includes(gbp(tTop.defendingTotal)) &&
-      (await page.locator('[data-testid="mode-temporary"]').getAttribute('data-active')) === 'true',
-    tempRow,
+    'clicking the magnifier smoothly expands the search panel and auto-focuses the input',
+    searchOpenInfo.open === 'true' && searchOpenInfo.h > 30 && searchOpenInfo.activeId === 'player-search' && searchOpenInfo.expanded === 'true' && searchOpenInfo.tab === 0,
+    JSON.stringify(searchOpenInfo),
   )
+  const searchInput = page.locator('#player-search')
+  await searchInput.fill('wyz')
+  await page.waitForTimeout(220)
+  const wyzText = norm(await page.locator('[data-testid="rankings-view"]').innerText())
   check(
-    'manual choice reveals 跟随当前窗口 + mode description switches to template=35',
-    (await page.locator('[data-testid="mode-follow"]').count()) === 1 &&
-      norm(await page.locator('[data-testid="mode-desc"]').innerText()).includes('template=35'),
+    'search "wyz" (pinyin initials) finds 吴宜泽 and shows a result count line',
+    (await rows.count()) === 1 && (await rows.first().innerText()).includes('吴宜泽') && wyzText.includes('搜索「wyz」：1 人'),
+    wyzText.slice(0, 160),
+  )
+  const low = [...rankings.players].sort((a, b) => baseRank(b, autoMode) - baseRank(a, autoMode))[0]
+  await searchInput.fill(low.nameEn)
+  await page.waitForTimeout(240)
+  check(
+    `search covers all ${nPlayers} players (finds #${baseRank(low, autoMode)} ${low.nameEn} outside Top 16)`,
+    (await rows.count()) >= 1 && (await rows.first().innerText()).includes(low.nameEn),
+    `${low.nameEn} → rows=${await rows.count()} ${(await rows.first().innerText()).slice(0, 80)}`,
+  )
+  await searchInput.fill('特鲁姆普')
+  await page.waitForTimeout(220)
+  check('search 中文 "特鲁姆普" finds Judd Trump', (await rows.count()) === 1 && (await rows.first().innerText()).includes('Judd Trump'))
+  await searchInput.press('Escape')
+  await page.waitForTimeout(480)
+  const afterEsc = await readSearchPanel(page)
+  check(
+    'Escape collapses search, clears the query and restores the filtered list',
+    afterEsc.open === 'false' && afterEsc.h <= 1 && afterEsc.value === '' && (await rows.count()) === top16n,
+    JSON.stringify({ open: afterEsc.open, h: afterEsc.h, value: afterEsc.value, rows: await rows.count() }),
+  )
+  await page.locator('[data-testid="search-toggle"]').click()
+  await page.waitForTimeout(300)
+  await searchInput.fill('trump')
+  await page.waitForTimeout(220)
+  check('search "trump" (English) finds Judd Trump', (await rows.first().innerText()).includes('Judd Trump'))
+  await page.locator('button[aria-label="清空搜索"]').click()
+  await page.waitForTimeout(200)
+  check('clear button empties the query and restores Top 16 rows', (await rows.count()) === top16n && (await searchInput.inputValue()) === '')
+  await page.locator('button[aria-label="收起搜索"]').click()
+  await page.waitForTimeout(480)
+  const collapsedAgain = await readSearchPanel(page)
+  check('收起 collapses the search panel back into the icon', collapsedAgain.open === 'false' && collapsedAgain.h <= 1, JSON.stringify(collapsedAgain))
+
+  // ---- mode capsule 正式 | 预览 (+ follow auto)
+  check(
+    `automatic mode follows the current window: ${autoMode === 'official' ? '正式' : '预览'}`,
+    (await page.locator(`[data-testid="${modeTestId(autoMode)}"]`).getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="mode-follow"]').count()) === 0 &&
+      norm(await page.locator('[data-testid="mode-capsule"]').innerText()).includes('正式') &&
+      norm(await page.locator('[data-testid="mode-capsule"]').innerText()).includes('预览'),
+  )
+  await page.locator(`[data-testid="${modeTestId(otherMode)}"]`).click()
+  await page.waitForTimeout(240)
+  const pOther = topOf(otherMode)
+  const otherRow = norm(await rows.first().innerText())
+  check(
+    `switching to ${otherMode === 'official' ? '正式' : '预览'} re-sorts and re-totals rows (${pname(pOther)} ${gbp(baseTotal(pOther, otherMode))})`,
+    otherRow.includes(pname(pOther)) && otherRow.includes(gbp(baseTotal(pOther, otherMode))) &&
+      (await page.locator(`[data-testid="${modeTestId(otherMode)}"]`).getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="mode-follow"]').count()) === 1,
+    otherRow.slice(0, 120),
   )
   await page.reload({ waitUntil: 'networkidle' })
-  await page.waitForSelector('table tbody tr')
+  await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
   check(
-    'manual mode persists across reload (localStorage)',
-    (await page.locator('[data-testid="mode-temporary"]').getAttribute('data-active')) === 'true' &&
+    'manual capsule choice persists across reload (localStorage)',
+    (await page.locator(`[data-testid="${modeTestId(otherMode)}"]`).getAttribute('data-active')) === 'true' &&
       (await page.locator('[data-testid="mode-follow"]').count()) === 1,
   )
   await page.locator('[data-testid="mode-follow"]').click()
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(240)
   check(
-    `跟随当前窗口 restores the automatic mode (${autoMode})`,
-    (await page.locator(`[data-testid="mode-${autoMode}"]`).getAttribute('data-active')) === 'true' &&
+    `跟随自动 restores the automatic ${autoMode} mode`,
+    (await page.locator(`[data-testid="${modeTestId(autoMode)}"]`).getAttribute('data-active')) === 'true' &&
       (await page.locator('[data-testid="mode-follow"]').count()) === 0,
   )
 
-  // matrix: node slider to season end == template 42
-  await page.getByRole('button', { name: '待扣矩阵', exact: true }).click()
+  // ---- player drawer
+  await page.locator(`[data-testid="rank-row-${p0.id}"]`).click()
+  await page.waitForSelector('[data-testid="player-drawer"]')
   await page.waitForTimeout(300)
-  if (ceDoc) {
-    const activeNote = norm(await page.locator('[data-testid="active-event-note"]').innerText())
-    const matHead = norm(await page.locator('table thead').first().innerText())
-    check(
-      `matrix marks ${ceDoc.nameZh} active and keeps ${rankings.events.length} pending columns`,
-      activeNote.includes(ceDoc.nameZh) && activeNote.includes(`${rankings.events.length} 站`) &&
-        rankings.events.every((e) => matHead.includes(e.shortZh)),
-      activeNote.slice(0, 140),
-    )
-    check('matrix first pending column is badged 下一待扣 (no conflict with the 下一站 banner)', matHead.includes('下一待扣'))
-
-    const matInfo = await page.evaluate(() => {
-      const table = document.querySelector('[data-testid="matrix-table"]')
-      const ths = [...table.querySelectorAll('thead th[data-col]')]
-      return {
-        cols: ths.map((th) => th.dataset.col),
-        first: ths[0]?.innerText || '',
-        scopeText: [...document.querySelectorAll('main .segmented button')].map((b) => b.innerText).join(' | '),
-      }
-    })
-    if (autoMode === 'official') {
-      const ed = ceDoc.deductedFrom
-      check(
-        `当前正式 matrix re-includes ${ceDoc.nameZh} as first column (${rankings.events.length + 1} 站) labelled 下一待扣`,
-        matInfo.cols[0] === ceDoc.slug && matInfo.cols.length === rankings.events.length + 1 &&
-          norm(matInfo.first).includes('下一待扣') && norm(matInfo.first).includes(`扣 ${ed ? `${ed.editionYear} ${ceDoc.shortZh}` : '—'}`) &&
-          matInfo.scopeText.includes(`本赛季剩余（${rankings.events.length + 1} 站）`),
-        JSON.stringify(matInfo).slice(0, 220),
-      )
-      check('当前正式 matrix active column shows 已含 N (T35 guarantees not yet in T31)', /已含 \d+/.test(norm(matInfo.first)), norm(matInfo.first).replace(/\n/g, ' ').slice(0, 120))
-      const wuT = rankings.players.find((p) => p.id === 2469) || tTop
-      await page.locator('[data-testid="node-chip-1"]').click()
-      await page.waitForTimeout(280)
-      const rowText = norm(await page.locator('table tbody tr', { hasText: pname(wuT) }).first().innerText())
-      check(
-        `当前正式 node 「德国后」 converges to temporary totals (${pname(wuT)} ${gbp(wuT.liveTotal)})`,
-        rowText.includes(gbp(wuT.liveTotal)),
-        rowText,
-      )
-      await page.locator('[data-testid="node-chip-0"]').click()
-      await page.waitForTimeout(200)
-    }
-  }
-  await page.getByRole('button', { name: '赛季末', exact: true }).click()
-  await page.waitForTimeout(250)
-  check('matrix node 赛季末 matches template=42 at £0', (await page.locator('main').innerText()).includes('与 template=42 赛季末底盘 £0 误差一致'))
-  await page.getByRole('tab', { name: /下一赛季初/ }).click()
-  await page.waitForTimeout(250)
-  const nextHead = norm(await page.locator('table thead').innerText())
+  const drawer = page.locator('[data-testid="player-drawer"]')
+  const drawerText = norm(await drawer.innerText())
   check(
-    'next-season matrix lists its historical columns (incl. discontinued)',
-    rankings.nextSeason.events.every((e) => nextHead.includes(e.shortZh || e.nameZh)),
-    nextHead.slice(0, 140),
+    'player drawer opens with official→preview bridge, stats, honours, deduction list and timeline',
+    drawerText.includes('官方 → 预览') && drawerText.includes('快速推演该球员') && drawerText.includes('三大赛荣誉') &&
+      drawerText.includes('未来逐站待扣清单') && drawerText.includes('扣分时间轴') && drawerText.includes('赛季末底盘') &&
+      (await page.locator('[data-testid="drawer-window-bridge"]').isVisible()) &&
+      (await page.locator('[data-testid="drawer-simulate"]').isVisible()) &&
+      (await page.locator('[data-testid="drawer-honours"]').isVisible()),
+    drawerText.slice(0, 140),
   )
-  const nsDisc = rankings.nextSeason.events.filter((e) => e.discontinued)
-  if (nsDisc.length > 0) {
-    check(
-      `next-season matrix flags ${nsDisc.length} discontinued column(s) as 停办 · 纯扣无补`,
-      nextHead.includes('停办 · 纯扣无补') && nsDisc.every((e) => nextHead.includes(e.shortZh)) && nsDisc.every((e) => nextHead.includes('~')),
-      nsDisc.map((e) => `${e.shortZh}@${e.cutoffDate}`).join(' '),
-    )
-  }
-  const nsRen = rankings.nextSeason.events.filter((e) => e.renamed && e.status === 'unmatched')
-  if (nsRen.length > 0) {
-    check(
-      `next-season matrix flags ${nsRen.length} renamed column(s) as 更名续办（…） instead of 停办`,
-      nsRen.every((e) => e.badgeZh && e.badgeZh.startsWith('更名续办（') && nextHead.includes(e.badgeZh) && nextHead.includes(e.shortZh)),
-      nsRen.map((e) => `${e.shortZh}:${e.badgeZh}`).join(' '),
-    )
-  }
+  const officialTotal0 = p0.officialTotal ?? p0.liveTotal
+  const bridge = norm(await page.locator('[data-testid="drawer-window-bridge"]').innerText())
+  check(
+    `drawer bridge shows 官方 → 预览 diff (${pname(p0)} ${gbp(officialTotal0)} → ${gbp(p0.liveTotal)} ${sgbp(p0.liveTotal - officialTotal0)})`,
+    bridge.includes(gbp(officialTotal0)) && bridge.includes(gbp(p0.liveTotal)) && bridge.includes(sgbp(p0.liveTotal - officialTotal0)) &&
+      (ceDoc ? bridge.includes(ceDoc.nameZh) && bridge.includes('扣 ' + gbp(p0.activeDefending ?? 0)) && bridge.includes('计 ' + gbp(p0.activeLocked ?? 0)) : true),
+    bridge.slice(0, 160),
+  )
+  const p0Honour = invDoc.tripleCrown.players.find((x) => x.pid === p0.id)
+  const honoursText = norm(await page.locator('[data-testid="drawer-honours"]').innerText())
+  const expectedHonourLine = p0Honour
+    ? p0Honour.status === 'grand_slam'
+      ? '大满贯达成'
+      : p0Honour.status === 'one_away'
+        ? '差 1 冠听牌：缺'
+        : `三大赛共 ${p0Honour.total} 冠`
+    : '三大赛'
+  check(
+    'drawer honours block shows 3 Grand Slam dot badges (英锦 / 大师 / 世锦)',
+    (await page.locator('[data-testid="drawer-honours"] .gs-dot-wrap').count()) === (p0Honour ? 3 : 0) &&
+      honoursText.includes('英锦') && honoursText.includes('大师') && honoursText.includes('世锦') && honoursText.includes(expectedHonourLine),
+    honoursText.slice(0, 140),
+  )
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(280)
+  check('Escape closes the player drawer', (await page.locator('[data-testid="player-drawer"]').count()) === 0)
 
-  // what-if: official baseline first, then temporary legacy math
-  await page.getByRole('button', { name: '情景模拟', exact: true }).click()
-  await page.waitForTimeout(250)
+  // ---- What-If drawer (topbar → sliding drawer, badge, clear, next-strip entry)
+  await page.locator('[data-testid="open-whatif"]').click()
+  await page.waitForSelector('[data-testid="whatif-drawer"]')
+  await page.waitForTimeout(320)
   const wfBase = norm(await page.locator('[data-testid="whatif-baseline"]').innerText())
   check(
-    'what-if labels its baseline under 当前正式 (T31)',
-    wfBase.includes('当前正式（T31）') && (ceDoc ? wfBase.includes(ceDoc.nameZh) : true),
+    `What-If opens as a drawer from the topbar 推演 button with baseline 基准 · ${autoMode === 'official' ? '正式' : '预览'}`,
+    wfBase.includes(`基准 · ${autoMode === 'official' ? '正式' : '预览'}`) && wfBase.includes(ceDoc?.nameZh || '') &&
+      (await page.locator('[data-testid="whatif-drawer"]').getAttribute('aria-label')) === '情景推演',
     wfBase.slice(0, 140),
   )
   const firstOptLabel = norm(await page.locator('select[aria-label="选择赛事"] option').first().innerText())
-  check('what-if active option is labelled 下一待扣 · 正式口径未结算 under official mode', firstOptLabel.includes('下一待扣') && firstOptLabel.includes(ceDoc?.nameZh || ''), firstOptLabel)
-  if (autoMode === 'official' && ceDoc) {
-    const champ = ceDoc.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
-    const ding = rankings.players.find((p) => p.id === 224 && p.activeLocked > 0) || rankings.players.find((p) => p.activeLocked > 0)
-    if (ding && champ > 0) {
-      const dingName = pname(ding)
-      const expLive = (ding.officialTotal ?? ding.liveTotal) + champ - ding.activeDefending
-      const expFloor = ding.floorTotal + champ - ding.activeLocked
-      check(
-        `what-if official win math equals temporary final (${dingName}: live ${gbp(expLive)} = temp ${gbp(ding.liveTotal + champ - ding.activeLocked)}, floor ${gbp(expFloor)})`,
-        expLive === ding.liveTotal + champ - ding.activeLocked,
-      )
-      await pickPlayer(page, dingName)
-      await page.selectOption('select[aria-label="选择赛事"]', 'current')
-      await page.waitForTimeout(150)
-      await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
-      await page.getByRole('button', { name: '添加假设' }).click()
-      await page.waitForTimeout(400)
-      const row = norm(await page.locator('main table tbody tr', { hasText: dingName }).first().innerText())
-      check(
-        `当前正式 what-if ${dingName} wins: official ${gbp(expLive)} & floor ${gbp(expFloor)}`,
-        row.includes(gbp(expLive)) && row.includes(gbp(expFloor)) && row.includes(sgbp(champ - ding.activeDefending)) && row.includes(sgbp(champ - ding.activeLocked)),
-        row,
-      )
-      await page.getByRole('button', { name: '清空全部假设' }).click()
-      await page.waitForTimeout(250)
-    }
-  }
-
-  // switch to temporary for the legacy T35 what-if checks
-  await page.locator('[data-testid="mode-temporary"]').click()
-  await page.waitForTimeout(250)
   check(
-    'what-if baseline switches to 下站临时（T35）',
-    norm(await page.locator('[data-testid="whatif-baseline"]').innerText()).includes('下站临时（T35）'),
+    'what-if current event option explains the baseline (下一待扣 · … 当前正式未结算 under official)',
+    autoMode !== 'official' || (firstOptLabel.includes('下一待扣') && firstOptLabel.includes(ceDoc.nameZh)),
+    firstOptLabel,
   )
-  const whatIfOpts = await page.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
-  const discSlugs = rankings.events.filter((e) => e.discontinued).map((e) => e.slug)
+  const wfOpts = await page.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
   check(
-    'what-if event options include current + matched events, never discontinued columns',
-    whatIfOpts.includes('current') &&
-      rankings.events.filter((e) => !e.discontinued && (e.status ?? 'upcoming') === 'upcoming' && (e.prizeTable?.length ?? 0) > 0).every((e) => whatIfOpts.includes(e.slug)) &&
-      discSlugs.every((s) => !whatIfOpts.includes(s)),
-    JSON.stringify({ whatIfOpts, discSlugs }),
+    'what-if event options include current + upcoming ranked events, never discontinued columns',
+    wfOpts.includes('current') && simSlugs.every((s) => wfOpts.includes(s)) && discSlugs.every((s) => !wfOpts.includes(s)),
+    JSON.stringify({ wfOpts, discSlugs }),
   )
-  if (ceDoc) {
-    const champ = ceDoc.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
-    const countedPlayers = rankings.players.filter((p) => (p.currentEvent.points ?? 0) > 0)
-    const pick = countedPlayers.find((p) => p.id === 224) || countedPlayers[0]
-    if (pick && champ > 0) {
-      const pickName = pname(pick)
-      const countedPts = pick.currentEvent.points ?? 0
-      const expDelta = champ - countedPts
-      await pickPlayer(page, pickName)
-      await page.selectOption('select[aria-label="选择赛事"]', 'current')
-      await page.waitForTimeout(150)
-      await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
-      await page.getByRole('button', { name: '添加假设' }).click()
-      await page.waitForTimeout(400)
-      const row = norm(await page.locator('main table tbody tr', { hasText: pickName }).first().innerText())
-      check(
-        `what-if ${pickName} wins ${ceDoc.nameZh} (T35 active, ${gbp(countedPts)} already counted): live & floor ${sgbp(expDelta)}`,
-        row.includes(gbp(pick.liveTotal + expDelta)) &&
-          row.includes(gbp(pick.floorTotal + expDelta)) &&
-          row.includes(sgbp(expDelta)),
-        row,
-      )
-      await page.getByRole('button', { name: '清空全部假设' }).click()
-      await page.waitForTimeout(250)
+  const champ = ceDoc.prizeTable.find((st) => st.key === 'champion').points
+  const ding = rankings.players.find((p) => p.id === 224 && (p.activeLocked ?? 0) > 0) || rankings.players.find((p) => (p.activeLocked ?? 0) > 0)
+  if (ding && champ > 0) {
+    const dingName = pname(ding)
+    let expLive, expFloor, liveDelta, floorDelta
+    if (autoMode === 'official') {
+      expLive = (ding.officialTotal ?? ding.liveTotal) + champ - (ding.activeDefending ?? 0)
+      expFloor = ding.floorTotal + champ - (ding.activeLocked ?? 0)
+      liveDelta = expLive - (ding.officialTotal ?? ding.liveTotal)
+      floorDelta = expFloor - ding.floorTotal
+    } else {
+      const counted = ding.currentEvent.points ?? 0
+      expLive = ding.liveTotal + champ - counted
+      expFloor = ding.floorTotal + champ - counted
+      liveDelta = champ - counted
+      floorDelta = champ - counted
     }
-  }
-
-  // what-if: remaining event with a locked guarantee (only exists once a future event's qualifying is done)
-  const lockedIdx = rankings.events.findIndex((e, i) => rankings.players.some((p) => (p.locked[i]?.points ?? 0) > 0))
-  if (lockedIdx >= 0) {
-    const ev = rankings.events[lockedIdx]
-    const champ = ev.prizeTable?.find((st) => st.key === 'champion')?.points ?? 0
-    const lockedPlayers = rankings.players.filter((p) => (p.locked[lockedIdx]?.points ?? 0) > 0)
-    const pick = lockedPlayers.find((p) => p.id === 224) || lockedPlayers[0]
-    if (pick && champ > 0) {
-      const pickName = pname(pick)
-      await pickPlayer(page, pickName)
-      await page.selectOption('select[aria-label="选择赛事"]', ev.slug)
-      await page.waitForTimeout(150)
-      await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
-      await page.getByRole('button', { name: '添加假设' }).click()
-      await page.waitForTimeout(400)
-      const row = norm(await page.locator('main table tbody tr', { hasText: pickName }).first().innerText())
-      const locked = pick.locked[lockedIdx].points
-      const def = pick.defending[lockedIdx]?.points ?? 0
-      const expLiveDelta = champ - def
-      const expFloorDelta = champ - locked
-      check(
-        `what-if ${pickName} wins ${ev.nameZh} (locked ${gbp(locked)} counted once): live ${sgbp(expLiveDelta)} & floor ${sgbp(expFloorDelta)}`,
-        row.includes(gbp(pick.liveTotal + expLiveDelta)) &&
-          row.includes(gbp(pick.floorTotal + expFloorDelta)) &&
-          row.includes(sgbp(expLiveDelta)) &&
-          row.includes(sgbp(expFloorDelta)),
-        row,
-      )
-      await page.getByRole('button', { name: '清空全部假设' }).click()
-      await page.waitForTimeout(250)
-    }
-  }
-
-  // what-if: in-progress final (or manual fallback using the default active-event option)
-  const pm = rankings.currentEvent?.pendingMatches?.[0]
-  if (pm && meta.reconciliation.ok) {
-    const side = pm.player1.id === p0.id || pm.player2.id === p0.id ? (pm.player1.id === p0.id ? 'player1' : 'player2') : 'player2'
-    const other = side === 'player1' ? 'player2' : 'player1'
-    const win = rankings.players.find((p) => p.id === pm[side].id)
-    const lose = rankings.players.find((p) => p.id === pm[other].id)
-    const delta = pm.winDelta[side]
-    const btn = page.locator('button', { hasText: pm[side].nameZh || pm[side].nameEn }).filter({ hasText: `夺冠 +${gbp(delta)}` }).first()
-    check(`what-if shows final option "夺冠 +${gbp(delta)}" (difference only)`, (await btn.count()) > 0)
-    if ((await btn.count()) > 0) {
-      await btn.click()
-      await page.waitForTimeout(350)
-      const row = norm(await page.locator('main table tbody tr', { hasText: pname(win) }).first().innerText())
-      const expLive = win.liveTotal + delta
-      const expFloor = win.floorTotal + delta
-      check(
-        `what-if ${pname(win)} wins adds only ${sgbp(delta)}: live ${gbp(expLive)} & floor ${gbp(expFloor)}`,
-        row.includes(gbp(expLive)) && row.includes(gbp(expFloor)) && row.includes(sgbp(delta)),
-        row,
-      )
-      const rowAll = await page.locator('main').innerText()
-      check(`what-if ${pname(lose)} keeps guaranteed money (no delta row)`, !rowAll.includes(`${pname(lose)}`) || !norm(rowAll).includes(`${gbp(lose.liveTotal)} ${gbp(lose.liveTotal)} ${sgbp(delta)}`))
-    }
-  } else {
-    console.log('  --  no undecided final in this snapshot; exercising the default manual what-if instead')
-    await pickPlayer(page, pname(tTop))
+    await pickPlayer(page, dingName)
+    await page.selectOption('select[aria-label="选择赛事"]', 'current')
+    await page.waitForTimeout(170)
+    await page.selectOption('select[aria-label="选择预计成绩"]', 'champion')
     await page.getByRole('button', { name: '添加假设' }).click()
-    await page.waitForTimeout(350)
-    const row = norm(await page.locator('main table tbody tr', { hasText: pname(tTop) }).first().innerText())
-    const champ = ceDoc?.prizeTable?.find((s) => s.key === 'champion')?.points ?? 0
-    const counted = tTop.currentEvent?.points ?? 0
+    await page.waitForTimeout(430)
+    const impactRow = norm(await page.locator('[data-testid="whatif-impact-table"] tbody tr', { hasText: dingName }).first().innerText())
     check(
-      `manual what-if default event = active T35 event (${ceDoc?.nameZh}): live & floor +${gbp(champ - counted)}`,
-      row.includes(gbp(tTop.liveTotal + champ - counted)) && row.includes(gbp(tTop.floorTotal + champ - counted)),
-      row,
+      `what-if ${dingName} wins ${ceDoc.nameZh}: live ${gbp(expLive)} & floor ${gbp(expFloor)} (${sgbp(liveDelta)} / ${sgbp(floorDelta)})`,
+      impactRow.includes(gbp(expLive)) && impactRow.includes(gbp(expFloor)) && impactRow.includes(sgbp(liveDelta)) && impactRow.includes(sgbp(floorDelta)),
+      impactRow,
+    )
+    const countPill = norm(await page.locator('[data-testid="whatif-drawer-count"]').innerText())
+    check(
+      'adding an assumption shows drawer count pill and topbar 推演 badge',
+      countPill.includes('1 条假设') && (await page.locator('[data-testid="whatif-count"]').count()) === 1 && norm(await page.locator('[data-testid="whatif-count"]').innerText()) === '1',
+      countPill,
+    )
+    await page.getByRole('button', { name: '关闭推演' }).click()
+    await page.waitForTimeout(300)
+    check(
+      'closing the What-If drawer keeps assumptions as a topbar badge (count 1)',
+      (await page.locator('[data-testid="whatif-drawer"]').count()) === 0 && norm(await page.locator('[data-testid="whatif-count"]').innerText()) === '1',
+    )
+    await page.locator('[data-testid="next-strip-simulate"]').click()
+    await page.waitForSelector('[data-testid="whatif-drawer"]')
+    await page.waitForTimeout(300)
+    check(
+      'next-stop strip 推演 reopens the drawer with the existing assumption',
+      (await page.locator('[data-testid="whatif-drawer-count"]').count()) === 1 && (await page.locator('[data-testid="whatif-impact-table"] tbody tr', { hasText: dingName }).count()) >= 1,
+    )
+    await page.getByRole('button', { name: '清空全部假设' }).click()
+    await page.waitForTimeout(300)
+    check(
+      '清空全部假设 clears the impact table, drawer pill and topbar badge in one click',
+      (await page.locator('[data-testid="whatif-count"]').count()) === 0 && (await page.locator('[data-testid="whatif-drawer-count"]').count()) === 0 && (await page.locator('[data-testid="whatif-impact-table"]').count()) === 0,
     )
   }
-  // restore automatic mode
-  const followBtn = page.locator('[data-testid="mode-follow"]')
-  if ((await followBtn.count()) > 0) {
-    await followBtn.click()
-    await page.waitForTimeout(200)
-  }
-
-  // one-year list
-  await page.getByRole('button', { name: '单赛季榜', exact: true }).click()
-  await page.waitForTimeout(250)
-  const oy = await page.locator('main').innerText()
-  const gap = oneYear.cutLines.wgp.gap
+  await page.getByRole('button', { name: '关闭推演' }).click()
+  await page.waitForTimeout(300)
+  // seeded from player drawer
+  await page.locator(`[data-testid="rank-row-${p0.id}"]`).click()
+  await page.waitForSelector('[data-testid="player-drawer"]')
+  await page.waitForTimeout(300)
+  await page.locator('[data-testid="drawer-simulate"]').click()
+  await page.waitForSelector('[data-testid="whatif-drawer"]')
+  await page.waitForTimeout(320)
+  const seedText = norm(await page.locator('[data-testid="whatif-drawer"]').innerText())
   check(
-    'one-year view shows three cut lines & WGP edge gap',
-    oy.includes('巡回锦标赛资格线（前 12）') && oy.includes('球员锦标赛资格线（前 16）') && oy.includes('世界大奖赛资格线（前 32）') && oy.includes(gbp(gap)),
+    'player drawer 快速推演该球员 opens What-If pre-seeded with that player',
+    (await page.locator('[data-testid="player-drawer"]').count()) === 0 && seedText.includes(pname(p0)) &&
+      (await page.locator('[data-testid="whatif-player-input"]').count()) === 0 &&
+      (await page.locator('[data-testid="whatif-drawer"] button[aria-label="更换球员"]').count()) === 1,
+    seedText.slice(0, 120),
+  )
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  check('Escape closes the What-If drawer', (await page.locator('[data-testid="whatif-drawer"]').count()) === 0)
+
+  // ---- 单赛季 view (inside 榜单)
+  await page.locator('[data-testid="sub-oneyear"]').click()
+  await page.waitForSelector('[data-testid="oneyear-view"]')
+  await page.waitForTimeout(220)
+  const oneYearRows = page.locator('[data-testid="oneyear-list"] ol li button')
+  const cutText = norm(await page.locator('[data-testid="oneyear-cutlines"]').innerText())
+  const gapKeys = ['tc', 'pc', 'wgp'].filter((k) => oneYear.cutLines[k]?.gap != null)
+  check(
+    '单赛季 switch shows the cut-line summary (前 12 / 16 / 32, edge gaps) and hides the next-stop strip',
+    cutText.includes('前 12') && cutText.includes('巡回锦标赛') && cutText.includes('前 16') && cutText.includes('球员锦标赛') &&
+      cutText.includes('前 32') && cutText.includes('世界大奖赛') && cutText.includes('边缘差额') &&
+      gapKeys.every((k) => cutText.includes(gbp(oneYear.cutLines[k].gap))) &&
+      (await page.locator('[data-testid="next-stop-strip"]').count()) === 0,
+    cutText.slice(0, 180),
+  )
+  const oyTop16 = oneYear.players.filter((p) => p.rank <= 16).length
+  check(`one-year list under Top 16 filter shows ${oyTop16} rows`, (await oneYearRows.count()) === oyTop16, `rows=${await oneYearRows.count()}`)
+  await page.locator('[data-testid="filter-all"]').click()
+  await page.waitForTimeout(240)
+  const oyAllText = norm(await page.locator('[data-testid="oneyear-list"]').innerText())
+  check(
+    `one-year 全部 lists all ${oneYear.players.length} players with three qualification cut lines`,
+    (await oneYearRows.count()) === oneYear.players.length &&
+      oyAllText.includes('巡回锦标赛资格线（前 12）') && oyAllText.includes('球员锦标赛资格线（前 16）') &&
+      oyAllText.includes('世界大奖赛资格线（前 32）') && oyAllText.includes(gbp(oneYear.cutLines.wgp.gap)),
+    oyAllText.slice(0, 180),
+  )
+  await page.locator('[data-testid="filter-top16"]').click()
+  await page.locator('[data-testid="sub-world"]').click()
+  await page.waitForTimeout(240)
+  check(
+    'switching back to 世界 restores the world list, mode capsule filter and next-stop strip',
+    (await rows.count()) === top16n && (await page.locator('[data-testid="next-stop-strip"]').count()) === 1,
   )
 
-  // schedule isolation
-  await page.getByRole('button', { name: '赛程', exact: true }).click()
-  await page.waitForTimeout(250)
-  const sch = await page.locator('main').innerText()
-  check('schedule tags invitationals as 不计/不扣积分', sch.includes('邀请赛 · 不计/不扣积分') && sch.includes('德国大师赛'))
-  check('schedule has a finished section (Scottish Open right after its final)', sch.includes('已完赛') && sch.includes('苏格兰公开赛'))
-  if (ceDoc && !ceDoc.inProgress) {
-    check(`schedule highlights ${ceDoc.nameZh} as the next ranking stop (下一站)`, sch.includes('下一站') && sch.includes(ceDoc.nameZh))
+  // ---- 待扣 matrix (top-level tab)
+  await page.locator('[data-testid="nav-matrix"]').click()
+  await page.waitForSelector('[data-testid="matrix-view"]')
+  await page.waitForTimeout(320)
+  check(
+    'topbar 待扣 tab routes to #matrix, marks nav active and keeps the window mode',
+    (await page.evaluate(() => location.hash)) === '#matrix' &&
+      (await page.locator('[data-testid="nav-matrix"]').getAttribute('data-active')) === 'true' &&
+      (await page.locator('[data-testid="matrix-scope-current"]').getAttribute('data-active')) === 'true',
+  )
+  const chipTexts = (await page.locator('[data-testid="node-bar"] .node-chip').allInnerTexts()).map((s) => s.trim())
+  check(
+    `matrix node bar is a single chip row 当前 → … → 赛季末 (${nodeCount} nodes)`,
+    chipTexts.length === nodeCount && chipTexts[0] === '当前' && chipTexts[chipTexts.length - 1] === '赛季末' &&
+      (await page.locator('[data-testid="node-chip-0"]').getAttribute('data-active')) === 'true',
+    chipTexts.join(' | '),
+  )
+  const matInfo = await page.evaluate(() => {
+    const table = document.querySelector('[data-testid="matrix-table"]')
+    const ths = [...table.querySelectorAll('thead th[data-col]')]
+    return {
+      cols: ths.map((th) => th.dataset.col),
+      texts: ths.map((th) => th.innerText),
+      active: ths.map((th) => th.dataset.activeOfficial || null),
+      summary: document.querySelector('[data-testid="node-summary"]')?.innerText || '',
+    }
+  })
+  check(
+    `current-season matrix lists ${baseColCount} pending columns`,
+    matInfo.cols.length === baseColCount && rankings.events.every((e) => matInfo.cols.includes(e.slug)),
+    JSON.stringify(matInfo.cols),
+  )
+  if (autoMode === 'official') {
+    const ed = ceDoc.deductedFrom
+    const expectDeduct = `扣 ${ed ? `${ed.editionYear} ${ceDoc.shortZh}` : '—'}`
+    check(
+      `当前正式 first column re-includes ${ceDoc.nameZh} labelled 下一待扣 with 已含 N guarantee badge`,
+      matInfo.cols[0] === ceDoc.slug && matInfo.active[0] === 'true' && norm(matInfo.texts[0]).includes('下一待扣') &&
+        norm(matInfo.texts[0]).includes(expectDeduct) &&
+        (rankings.players.some((p) => (p.activeLocked ?? 0) > 0) ? /已含 \d+/.test(norm(matInfo.texts[0])) : true),
+      norm(matInfo.texts[0]).slice(0, 160),
+    )
+    check(
+      'matrix header summary reports rank changes vs current official baseline',
+      norm(matInfo.summary).includes('较当前正式：') && norm(matInfo.summary).includes('人位次变化'),
+      matInfo.summary,
+    )
   }
+  const wuT = rankings.players.find((p) => p.id === 2469) || topOf('temporary')
+  if (autoMode === 'official') {
+    await page.locator('[data-testid="node-chip-1"]').click()
+    await page.waitForTimeout(280)
+    const node1Row = norm(await page.locator('[data-testid="matrix-table"] tbody tr', { hasText: pname(wuT) }).first().innerText())
+    check(
+      `当前正式 node 1 (德国后) converges to preview totals (${pname(wuT)} ${gbp(wuT.liveTotal)})`,
+      node1Row.includes(gbp(wuT.liveTotal)),
+      node1Row.slice(0, 160),
+    )
+    await page.locator('[data-testid="node-chip-0"]').click()
+    await page.waitForTimeout(220)
+  }
+  const endIdx = nodeCount - 1
+  await page.locator(`[data-testid="node-chip-${endIdx}"]`).click()
+  await page.waitForTimeout(280)
+  const endSummary = norm(await page.locator('[data-testid="node-summary"]').innerText())
+  check(
+    'matrix node 赛季末 shows ✓ 赛季末底盘一致 (template=42 parity at £0)',
+    endSummary.includes('赛季末底盘一致') && (await page.locator(`[data-testid="node-chip-${endIdx}"]`).getAttribute('data-active')) === 'true',
+    endSummary,
+  )
+  const endRow = norm(await page.locator('[data-testid="matrix-table"] tbody tr', { hasText: pname(wuT) }).first().innerText())
+  check(`matrix 赛季末 row total equals floorTotal (${pname(wuT)} ${gbp(wuT.floorTotal)})`, endRow.includes(gbp(wuT.floorTotal)), endRow.slice(0, 160))
+  await page.locator('[data-testid="node-chip-0"]').click()
+  await page.waitForTimeout(220)
 
-  // ---- schedule / invitational share one entry via segmented control
-  check('schedule & invitational share a segmented control', await page.locator('[data-testid="schedule-inv-segmented"]').isVisible())
-  await page.locator('[data-testid="subtab-invitational"]').click()
-  await page.waitForTimeout(350)
-  check('invitational view is routable (#invitational)', (await page.evaluate(() => location.hash)) === '#invitational')
+  // legend folded by default
+  const legendInfo = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="matrix-view"] details')
+    return d ? { open: d.open, summary: d.querySelector('summary')?.innerText || '' } : null
+  })
+  check(
+    'matrix legend & rules are folded into a closed <details> by default',
+    !!legendInfo && legendInfo.open === false && norm(legendInfo.summary).includes('图例与说明') && norm(legendInfo.summary).includes('0*'),
+    JSON.stringify(legendInfo),
+  )
+  await page.locator('[data-testid="matrix-view"] details summary').first().click()
+  await page.waitForTimeout(160)
+  const legendText = norm(await page.locator('[data-testid="matrix-view"] details').first().innerText())
+  check(
+    'legend explains · / 0* / – / † / 停办 / 更名 / 待定 / locked guarantees',
+    legendText.includes('无待扣') && legendText.includes('种子/高排位首轮出局只拿奖金不计积分') && legendText.includes('只扣不补') &&
+      legendText.includes('更名续办') && legendText.includes('待确认到期') && legendText.includes('遗留特例') && legendText.includes('已提前锁定') && legendText.includes('积分重置'),
+    legendText.slice(0, 160),
+  )
+
+  // matrix 正式 / 预览 capsule + 跟随自动
+  await page.locator(`[data-testid="matrix-mode-${otherMode === 'official' ? 'official' : 'preview'}"]`).click()
+  await page.waitForTimeout(320)
+  const otherCols = rankings.events.length + (otherMode === 'official' ? 1 : 0)
+  check(
+    `matrix 正式/预览 capsule switches the column set (${otherMode === 'official' ? '正式' : '预览'}: ${otherCols} cols) and reveals 跟随自动`,
+    (await page.locator('[data-testid="matrix-table"] thead th[data-col]').count()) === otherCols &&
+      (await page.locator('[data-testid="matrix-mode-follow"]').count()) === 1,
+    `cols=${await page.locator('[data-testid="matrix-table"] thead th[data-col]').count()}`,
+  )
+  await page.locator('[data-testid="matrix-mode-follow"]').click()
+  await page.waitForTimeout(320)
+  check(
+    `matrix 跟随自动 restores automatic ${autoMode} columns (${baseColCount})`,
+    (await page.locator('[data-testid="matrix-table"] thead th[data-col]').count()) === baseColCount &&
+      (await page.locator('[data-testid="matrix-mode-follow"]').count()) === 0 &&
+      (await page.locator(`[data-testid="matrix-mode-${autoMode === 'official' ? 'official' : 'preview'}"]`).getAttribute('data-active')) === 'true',
+  )
+
+  // next-season matrix columns & micro badges
+  await page.locator('[data-testid="matrix-scope-next"]').click()
+  await page.waitForSelector('[data-testid="matrix-next-table"]')
+  await page.waitForTimeout(280)
+  const nsInfo = await page.evaluate(() => {
+    const table = document.querySelector('[data-testid="matrix-next-table"]')
+    const ths = [...table.querySelectorAll('thead th[data-col]')]
+    const info = Object.fromEntries(
+      ths.map((th) => [th.dataset.col, { text: th.innerText, title: th.title, badge: th.querySelector('.pill')?.innerText || '' }]),
+    )
+    return { cols: ths.map((th) => th.dataset.col), info, note: document.querySelector('[data-testid="matrix-view"]')?.innerText || '' }
+  })
+  check(
+    `next-season matrix lists all ${rankings.nextSeason.events.length} historical columns`,
+    nsInfo.cols.length === rankings.nextSeason.events.length && rankings.nextSeason.events.every((e) => nsInfo.cols.includes(e.slug)),
+    JSON.stringify(nsInfo.cols),
+  )
+  const nsDisc = rankings.nextSeason.events.filter((e) => e.discontinued)
+  const nsRen = rankings.nextSeason.events.filter((e) => e.renamed && !e.discontinued)
+  const nsEst = rankings.nextSeason.events.filter((e) => e.estimated && !e.renamed && !e.discontinued)
+  if (nsDisc.length > 0) {
+    check(
+      `next-season flags ${nsDisc.length} discontinued column(s) with red 停办 micro badge (纯扣无补 in title)`,
+      nsDisc.every((e) => nsInfo.info[e.slug].badge.includes('停办') && nsInfo.info[e.slug].title.includes('停办 · 纯扣无补') && /~\d+\.\d+ 到期/.test(norm(nsInfo.info[e.slug].text))),
+      JSON.stringify(nsDisc.map((e) => [e.slug, nsInfo.info[e.slug].badge, nsInfo.info[e.slug].title.slice(0, 40)])),
+    )
+  }
+  if (nsRen.length > 0) {
+    check(
+      `next-season flags ${nsRen.length} renamed column(s) with blue 更名 micro badge (更名续办（…） in title)`,
+      nsRen.every((e) => nsInfo.info[e.slug].badge.includes('更名') && nsInfo.info[e.slug].title.includes('更名续办（') && (!e.successor?.nameZh || nsInfo.info[e.slug].title.includes(e.successor.nameZh))),
+      JSON.stringify(nsRen.map((e) => [e.slug, nsInfo.info[e.slug].badge, nsInfo.info[e.slug].title.slice(0, 46)])),
+    )
+  }
+  if (nsEst.length > 0) {
+    check(
+      `next-season flags ${nsEst.length} tentative column(s) with gold 待定 micro badge`,
+      nsEst.every((e) => nsInfo.info[e.slug].badge.includes('待定') && nsInfo.info[e.slug].title.includes('待确认到期')),
+      JSON.stringify(nsEst.map((e) => [e.slug, nsInfo.info[e.slug].badge])),
+    )
+  }
+  check(
+    'next-season view explains that 停办 columns only deduct and 更名 columns follow the successor date',
+    norm(nsInfo.note).includes('历史列参考') && norm(nsInfo.note).includes('停办列只扣不补') && norm(nsInfo.note).includes('更名列'),
+  )
+  await page.locator('[data-testid="matrix-scope-current"]').click()
+  await page.waitForTimeout(200)
+
+  // ---- 三大赛 (first-class top-level tab)
+  await page.locator('[data-testid="nav-majors"]').click()
+  await page.waitForSelector('[data-testid="majors-view"]')
+  await page.waitForTimeout(320)
+  check(
+    'topbar 三大赛 tab routes to #majors as a first-class entry',
+    (await page.evaluate(() => location.hash)) === '#majors' &&
+      (await page.locator('[data-testid="nav-majors"]').getAttribute('data-active')) === 'true',
+  )
+  const ukEv = invDoc.tripleCrown.events.find((e) => e.key === 'uk')
+  const mastersEv = invDoc.tripleCrown.events.find((e) => e.key === 'masters')
+  const worldEv = invDoc.tripleCrown.events.find((e) => e.key === 'world')
+  const qfRound = mastersEv.rounds.find((r) => r.name === 'Quarterfinals')
+  const qfTbdN = qfRound ? qfRound.matches.filter((m) => m.tbd).length : 0
+  const oneAway = invDoc.tripleCrown.players.filter((p) => p.status === 'one_away')
+  const grand = invDoc.tripleCrown.players.filter((p) => p.status === 'grand_slam')
+  const focus = norm(await page.locator('[data-testid="majors-focus"]').innerText())
+  const worldChamp = worldEv.defendingChampion?.nameZh || worldEv.defendingChampion?.nameEn || ''
+  check(
+    'majors focus hero: 2027 大师赛 dates, £1,015,000 pool / £350,000 winner, suspense bullets, 不计排名积分',
+    focus.includes('2027 大师赛') && focus.includes(mastersEv.datesLabel) && focus.includes('£1,015,000') && focus.includes('£350,000') &&
+      focus.includes('不计排名积分') && focus.includes('16 强签表已就位') && focus.includes(`全部待定（${qfTbdN} 场待定）`) &&
+      focus.includes('听牌悬念') && oneAway.every((p) => focus.includes(p.nameZh || p.nameEn)) &&
+      focus.includes('英锦赛已落幕') && focus.includes(ukEv.winner.nameZh) && focus.includes(ukEv.score) && focus.includes(ukEv.runnerUp.nameZh) &&
+      (!worldChamp || focus.includes('世界冠军') && focus.includes(worldChamp)) && focus.includes('更新 '),
+    focus.slice(0, 220),
+  )
 
   const invInfo = await page.evaluate(() => {
     const byT = (t) => document.querySelector(`[data-testid="${t}"]`)
@@ -478,10 +669,23 @@ try {
           flags: el.querySelectorAll('[style*="background-image"]').length,
           confirmedRows: el.querySelectorAll('[data-player-row][data-confirmed="true"]').length,
           tbdRows: el.querySelectorAll('[data-player-row][data-confirmed="false"]').length,
+          tbdMarkers: el.querySelectorAll('[data-testid="tbd-marker"]').length,
           winnerIcons: el.querySelectorAll('[aria-label="胜者"]').length,
         }))
       : []
-    const gs = [...document.querySelectorAll('[data-testid^="gs-player-"]')].map((el) => ({ id: el.dataset.testid, status: el.dataset.status, text: el.innerText }))
+    const gs = [...document.querySelectorAll('[data-testid^="gs-player-"]')].map((el) => ({
+      id: el.dataset.testid,
+      status: el.dataset.status,
+      text: el.innerText,
+      tag: el.tagName,
+      badges: Object.fromEntries(
+        [...el.querySelectorAll('[data-testid^="gs-badge-"]')].map((b) => [
+          b.dataset.testid.split('-').pop(),
+          { lit: b.dataset.lit, year: b.querySelector('.gs-dot-year')?.textContent || '', label: b.innerText },
+        ]),
+      ),
+    }))
+    const gsSection = byT('grand-slam-section')
     return {
       disclaimer: byT('inv-disclaimer')?.innerText || '',
       errorCount: document.querySelectorAll('[data-testid="inv-error"]').length,
@@ -491,11 +695,10 @@ try {
       bracketClientW: bracket?.clientWidth || 0,
       joinCount: document.querySelectorAll('[data-testid="bracket-join"]').length,
       roundHead: byT('bracket-round-head')?.innerText || '',
-      halves: {
-        upper: byT('bracket-half-upper')?.innerText || '',
-        lower: byT('bracket-half-lower')?.innerText || '',
-      },
+      halves: { upper: byT('bracket-half-upper')?.innerText || '', lower: byT('bracket-half-lower')?.innerText || '' },
       gs,
+      gsSection: gsSection?.innerText || '',
+      gsDetailsOpen: gsSection?.querySelector('details')?.open,
       gsHist: byT('grand-slam-history')?.innerText || '',
       cl: byT('cl-stages')?.innerText || '',
       clSection: byT('championship-league-section')?.innerText || '',
@@ -504,22 +707,19 @@ try {
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }
   })
-  const ukEv = invDoc.tripleCrown.events.find((e) => e.key === 'uk')
-  const mastersEv = invDoc.tripleCrown.events.find((e) => e.key === 'masters')
-  const worldEv = invDoc.tripleCrown.events.find((e) => e.key === 'world')
   check(
-    'invitational zone declares 不计入世界排名积分 · 不参与扣分 and renders without parse error',
-    invInfo.disclaimer.includes('不计入世界排名积分') && invInfo.disclaimer.includes('不参与扣分') && invInfo.errorCount === 0 && invInfo.disclaimer.includes('更新'),
+    '三大赛 zone declares 不计入世界排名积分 · 不参与扣分 and renders without parse error',
+    invInfo.disclaimer.includes('不计入世界排名积分') && invInfo.disclaimer.includes('不参与扣分') && invInfo.errorCount === 0,
     invInfo.disclaimer.slice(0, 100),
   )
   check(
-    `triple-crown cards: UK done ${ukEv?.winner?.nameZh} ${ukEv?.score} ${ukEv?.runnerUp?.nameZh}; Masters £1,015,000/£350,000; World 2027`,
-    invInfo.cards[0].includes('英锦赛') && invInfo.cards[0].includes(ukEv?.winner?.nameZh || '') && invInfo.cards[0].includes(ukEv?.score || '') && invInfo.cards[0].includes(ukEv?.runnerUp?.nameZh || '') &&
-      invInfo.cards[1].includes('大师赛') && invInfo.cards[1].includes('£1,015,000') && invInfo.cards[1].includes('£350,000') &&
+    `triple-crown cards: UK done ${ukEv.winner.nameZh} ${ukEv.score} ${ukEv.runnerUp.nameZh}; Masters £1,015,000/£350,000; World 2027`,
+    invInfo.cards[0].includes('英锦赛') && invInfo.cards[0].includes(ukEv.winner.nameZh) && invInfo.cards[0].includes(ukEv.score) && invInfo.cards[0].includes(ukEv.runnerUp.nameZh) && invInfo.cards[0].includes('已完赛') &&
+      invInfo.cards[1].includes('大师赛') && invInfo.cards[1].includes('£1,015,000') && invInfo.cards[1].includes('£350,000') && invInfo.cards[1].includes('未开赛') &&
       invInfo.cards[2].includes('世锦赛') && invInfo.cards[2].includes('2027') && invInfo.cards[2].includes('吴宜泽'),
     JSON.stringify(invInfo.cards.map((c) => norm(c).slice(0, 70))),
   )
-  const masterFieldCount = mastersEv?.fieldIds?.length ?? 16
+  const masterFieldCount = mastersEv.fieldIds?.length ?? 16
   const r1Cards = invInfo.bracketCards.filter((c) => c.slot.startsWith('R1-'))
   const qfCards = invInfo.bracketCards.filter((c) => c.slot.startsWith('QF'))
   const sfCards = invInfo.bracketCards.filter((c) => c.slot.startsWith('SF'))
@@ -534,7 +734,7 @@ try {
   )
   check(
     'unstarted Masters QF cards show TBD labels only — no flags, no promoted seeds or winner state',
-    qfCards.every((c) => c.tbd === 'true' && c.status === 'pending' && c.flags === 0 && c.winnerIcons === 0 && c.confirmedRows === 0 && c.tbdRows === 2 &&
+    qfCards.every((c) => c.tbd === 'true' && c.status === 'pending' && c.flags === 0 && c.winnerIcons === 0 && c.confirmedRows === 0 && c.tbdRows === 2 && c.tbdMarkers === 2 &&
       c.text.includes('胜者') && c.text.includes('待定') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
       qfCards[0].text.includes('威尔逊 / 奥沙利文 胜者') && qfCards[0].text.includes('墨菲 / 艾伦 胜者') &&
       qfCards[1].text.includes('罗伯逊 / 韦克林 胜者') && qfCards[2].text.includes('赵心童 / 肖国栋 胜者') && qfCards[3].text.includes('吴宜泽 / 卡特 胜者'),
@@ -542,64 +742,233 @@ try {
   )
   check(
     'Masters SF (2 cards) & Final (1 card) are structured TBD cards with Beijing time and 11/19-frame formats',
-    sfCards.every((c) => c.tbd === 'true' && c.flags === 0 && c.tbdRows === 2 && c.text.includes('待定') && c.text.includes('胜者') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
+    sfCards.every((c) => c.tbd === 'true' && c.flags === 0 && c.tbdRows === 2 && c.tbdMarkers === 2 && c.text.includes('待定') && c.text.includes('胜者') && c.text.includes('北京时间') && c.text.includes('11 局 6 胜')) &&
       sfCards[0].text.includes('QF1 胜者') && sfCards[0].text.includes('QF2 胜者') && sfCards[1].text.includes('QF3 胜者') && sfCards[1].text.includes('QF4 胜者') &&
-      fCards[0].tbd === 'true' && fCards[0].flags === 0 && fCards[0].tbdRows === 2 && fCards[0].text.includes('SF1 胜者') && fCards[0].text.includes('SF2 胜者') &&
+      fCards[0].tbd === 'true' && fCards[0].flags === 0 && fCards[0].tbdRows === 2 && fCards[0].tbdMarkers === 2 && fCards[0].text.includes('SF1 胜者') && fCards[0].text.includes('SF2 胜者') &&
       fCards[0].text.includes('19 局 10 胜') && fCards[0].text.includes('北京时间'),
     JSON.stringify([...sfCards, ...fCards].map((c) => [c.slot, c.tbd, c.flags, norm(c.text).slice(0, 80)])),
   )
   check(
-    'Masters bracket renders 上半区 / 下半区 separators (upper has Wilson/O\'Sullivan half, lower has Wu Yize half)',
+    "Masters bracket renders 上半区 / 下半区 separators (upper has Wilson/O'Sullivan half, lower has Wu Yize half)",
     invInfo.halves.upper.includes('上半区') && invInfo.halves.lower.includes('下半区') &&
       invInfo.halves.upper.includes('凯伦·威尔逊') && invInfo.halves.upper.includes('赵心童') === false &&
       invInfo.halves.lower.includes('吴宜泽') && invInfo.halves.lower.includes('常冰玉'),
     JSON.stringify({ u: norm(invInfo.halves.upper).slice(0, 70), l: norm(invInfo.halves.lower).slice(0, 70) }),
   )
-  // desktop fits all 4 bracket columns (tree layout, no page overflow); mobile exercises the internal scroll
-  check('Masters bracket fits or scrolls inside its card (no page overflow on desktop)', invInfo.bracketCards.length === 15 && !invInfo.overflow, JSON.stringify({ sw: invInfo.bracketScrollW, cw: invInfo.bracketClientW, overflow: invInfo.overflow }))
+  check(
+    'Masters bracket fits or scrolls inside its card (no page overflow on desktop)',
+    invInfo.bracketCards.length === 15 && !invInfo.overflow,
+    JSON.stringify({ sw: invInfo.bracketScrollW, cw: invInfo.bracketClientW, overflow: invInfo.overflow }),
+  )
+
+  // Grand Slam dot badges
   const gsById = new Map(invInfo.gs.map((g) => [g.id, g]))
   const gsRonnie = gsById.get('gs-player-5')
   const gsKyren = gsById.get('gs-player-39')
   const gsZhao = gsById.get('gs-player-946')
   const gsAllen = gsById.get('gs-player-202')
+  const gsDotConsistent = invDoc.tripleCrown.players.every((p) => {
+    const card = gsById.get(`gs-player-${p.pid}`)
+    if (!card || Object.keys(card.badges).length !== 3) return false
+    return ['uk', 'masters', 'world'].every((k) => {
+      const years = p[k] || []
+      const b = card.badges[k]
+      return b && b.lit === String(years.length > 0) && b.year.trim() === (years.length > 0 ? String(years.length) : '—')
+    })
+  })
   check(
-    `Grand Slam lights: ${invInfo.gs.length} field players, O'Sullivan 满贯 23, Kyren/Zhao/Allen 差 1 冠听牌`,
-    invInfo.gs.length === invDoc.tripleCrown.players.length &&
-      gsRonnie?.status === 'grand_slam' && gsRonnie.text.includes('满贯') && gsRonnie.text.includes('23') &&
-      gsKyren?.status === 'one_away' && gsKyren.text.includes('差 1 冠听牌') && (gsKyren.text.includes('只差英锦赛') || gsKyren.text.includes('缺英锦赛')) &&
-      gsZhao?.status === 'one_away' && (gsZhao.text.includes('只差大师赛') || gsZhao.text.includes('缺大师赛')) &&
-      gsAllen?.status === 'one_away' && (gsAllen.text.includes('只差世锦赛') || gsAllen.text.includes('缺世锦赛')),
+    `Grand Slam cards: ${invInfo.gs.length} field players × 3 dot badges — gold filled = won, hollow = not (data-lit consistent)`,
+    invInfo.gs.length === invDoc.tripleCrown.players.length && gsDotConsistent &&
+      norm(invInfo.gsSection).includes(`满贯 ${grand.length} 人`) && norm(invInfo.gsSection).includes(`差 1 冠听牌 ${oneAway.length} 人`),
+    JSON.stringify({ count: invInfo.gs.length, consistent: gsDotConsistent }),
+  )
+  check(
+    "Grand Slam badges: O'Sullivan 满贯 23 all 3 lit; Kyren missing UK, Zhao missing Masters, Allen missing World → 差 1 冠听牌",
+    gsRonnie?.status === 'grand_slam' && gsRonnie.text.includes('满贯') && gsRonnie.text.includes('23') && gsRonnie.text.includes('大满贯达成') &&
+      ['uk', 'masters', 'world'].every((k) => gsRonnie.badges[k].lit === 'true') &&
+      gsKyren?.status === 'one_away' && gsKyren.text.includes('差 1 冠听牌') && gsKyren.text.includes('只差英锦赛') && gsKyren.badges.uk.lit === 'false' && gsKyren.badges.masters.lit === 'true' && gsKyren.badges.world.lit === 'true' &&
+      gsZhao?.status === 'one_away' && gsZhao.text.includes('只差大师赛') && gsZhao.badges.masters.lit === 'false' && gsZhao.badges.uk.lit === 'true' &&
+      gsAllen?.status === 'one_away' && gsAllen.text.includes('只差世锦赛') && gsAllen.badges.world.lit === 'false' && gsAllen.badges.uk.lit === 'true',
     JSON.stringify([gsRonnie?.status, gsKyren?.text?.slice(0, 40), gsZhao?.text?.slice(0, 40), gsAllen?.text?.slice(0, 40)]),
   )
-  check('Grand Slam history list shows 奥沙利文 23 / 亨德利 18 / 戴维斯 15', invInfo.gsHist.includes('奥沙利文') && invInfo.gsHist.includes('23') && invInfo.gsHist.includes('亨德利') && invInfo.gsHist.includes('史蒂夫·戴维斯'), norm(invInfo.gsHist).slice(0, 100))
+  const gsWu = gsById.get('gs-player-2469')
+  check(
+    'Grand Slam two-away card (吴宜泽) keeps 2 hollow dots and explains 还差 2 项',
+    gsWu?.status === 'two_away' && gsWu.text.includes('还差 2 项') && gsWu.badges.uk.lit === 'false' && gsWu.badges.masters.lit === 'false' && gsWu.badges.world.lit === 'true',
+    JSON.stringify(gsWu && { status: gsWu.status, text: gsWu.text.slice(0, 80) }),
+  )
+  check('Grand Slam criteria notes are folded in a closed <details> 亮灯口径', invInfo.gsDetailsOpen === false, `open=${invInfo.gsDetailsOpen}`)
+  check(
+    'Grand Slam history list shows 奥沙利文 23 / 亨德利 18 / 戴维斯 15',
+    invInfo.gsHist.includes('奥沙利文') && invInfo.gsHist.includes('23') && invInfo.gsHist.includes('亨德利') && invInfo.gsHist.includes('史蒂夫·戴维斯'),
+    norm(invInfo.gsHist).slice(0, 100),
+  )
   check(
     `Championship League stages ${invDoc.invitationals.championshipLeague.stages.length} (第 1 组 … 冠军组) tagged 不计积分`,
     invInfo.clCount === invDoc.invitationals.championshipLeague.stages.length && invInfo.cl.includes('第 1 组') && invInfo.cl.includes('冠军组') && invInfo.clSection.includes('不计积分'),
     `count=${invInfo.clCount}`,
   )
   check(
-    'invitational honours show Shanghai Masters (Trump 11-6, £210,000) & Champion of Champions (Kyren 10-8, £150,000)',
-    invInfo.honours.includes('上海大师赛') && invInfo.honours.includes('贾德·特鲁姆普') && invInfo.honours.includes('11-6') && invInfo.honours.includes('£210,000') &&
-      invInfo.honours.includes('冠中冠') && invInfo.honours.includes('凯伦·威尔逊') && invInfo.honours.includes('10-8') && invInfo.honours.includes('£150,000'),
-    norm(invInfo.honours).slice(0, 160),
+    'invitational honours show every completed invitational (winner, score, prize)',
+    invDoc.invitationals.honours.every((h) => invInfo.honours.includes(h.nameZh) && (!h.winner || invInfo.honours.includes(h.winner.nameZh || h.winner.nameEn)) && (!h.score || invInfo.honours.includes(h.score)) && (!h.prizeWinner || invInfo.honours.includes(gbp(h.prizeWinner)))) &&
+      invInfo.honours.includes('上海大师赛') && invInfo.honours.includes('冠中冠'),
+    norm(invInfo.honours).slice(0, 180),
   )
-  // back to schedule via the segmented control
-  await page.locator('[data-testid="subtab-schedule"]').click()
-  await page.waitForTimeout(200)
-  check('segmented control returns to schedule', (await page.locator('main').innerText()).includes('苏格兰公开赛'))
+  const gsClickable = invDoc.tripleCrown.players.find((p) => p.pid === 5 && p.inCurrentRankings) || invDoc.tripleCrown.players.find((p) => p.inCurrentRankings)
+  if (gsClickable) {
+    await page.locator(`[data-testid="gs-player-${gsClickable.pid}"]`).click()
+    await page.waitForSelector('[data-testid="player-drawer"]')
+    await page.waitForTimeout(280)
+    check(
+      `clicking a Grand Slam card opens that player's drawer (${gsClickable.nameZh})`,
+      norm(await page.locator('[data-testid="player-drawer"]').innerText()).includes(gsClickable.nameZh),
+    )
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(260)
+  }
+  await page.evaluate(() => { window.location.hash = 'invitational' })
+  await page.waitForTimeout(280)
+  check(
+    'legacy #invitational hash still resolves to the 三大赛 view',
+    (await page.locator('[data-testid="majors-view"]').count()) === 1 &&
+      (await page.locator('[data-testid="nav-majors"]').getAttribute('data-active')) === 'true',
+  )
 
-  // reconcile modal
-  await page.getByRole('button', { name: /自动对账/ }).click()
-  await page.waitForTimeout(250)
-  const modal = await page.locator('[role="dialog"]').innerText()
+  // ---- 赛程 (monthly minimal agenda)
+  await page.locator('[data-testid="nav-schedule"]').click()
+  await page.waitForSelector('[data-testid="schedule-view"]')
+  await page.waitForTimeout(280)
+  check(
+    'topbar 赛程 tab routes to #schedule',
+    (await page.evaluate(() => location.hash)) === '#schedule' &&
+      (await page.locator('[data-testid="nav-schedule"]').getAttribute('data-active')) === 'true',
+  )
+  const topLevel = [...schedule.current, ...schedule.remaining]
+  const schText = norm(await page.locator('[data-testid="schedule-view"]').innerText())
+  check(
+    `schedule agenda shows ${topLevel.length} current/upcoming stops grouped by month`,
+    topLevel.every((it) => schText.includes(it.nameZh)) && schText.includes('2027年1月') && /\d+ 站/.test(schText) &&
+      (await page.locator('[data-testid="schedule-view"] [data-testid^="agenda-"]:visible').count()) === topLevel.length,
+    schText.slice(0, 160),
+  )
+  const invItems = topLevel.filter((it) => it.type !== 'ranking')
+  const rankItems = topLevel.filter((it) => it.type === 'ranking' && it.status !== 'finished')
+  const invTexts = await Promise.all(invItems.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))
+  const rankTexts = await Promise.all(rankItems.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))
+  check(
+    'schedule tags invitationals 邀请赛 · 不计/不扣积分 and ranking stops 排名赛',
+    invItems.length > 0 && invTexts.every((t) => t.includes('邀请赛 · 不计/不扣积分')) && rankItems.length > 0 && rankTexts.every((t) => t.includes('排名赛')),
+    JSON.stringify({ inv: invTexts.length, rank: rankTexts.length }),
+  )
+  const nextIt = schedule.remaining.find((x) => x.isNext)
+  if (nextIt) {
+    const t = norm(await page.locator(`[data-testid="agenda-${nextIt.id}"]`).innerText())
+    check(
+      `schedule subtly highlights next stop ${nextIt.nameZh} (下一站)`,
+      t.includes('下一站') && t.includes(nextIt.nameZh) && t.includes(nextIt.datesLabel) &&
+        (await page.locator(`[data-testid="agenda-${nextIt.id}"]`).getAttribute('data-status')) === 'upcoming',
+      t.slice(0, 140),
+    )
+  }
+  const liveIt = [...schedule.current, ...schedule.remaining].find((x) => x.status === 'in_progress')
+  if (liveIt) {
+    const t = norm(await page.locator(`[data-testid="agenda-${liveIt.id}"]`).innerText())
+    check(
+      `schedule highlights live stop ${liveIt.nameZh} (进行中)`,
+      t.includes('进行中') && t.includes(liveIt.nameZh) &&
+        (await page.locator(`[data-testid="agenda-${liveIt.id}"]`).getAttribute('data-status')) === 'in_progress',
+      t.slice(0, 140),
+    )
+  }
+  const finInfo = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="schedule-finished"]')
+    return d ? { open: d.open, summary: d.querySelector('summary')?.innerText || '' } : null
+  })
+  check(
+    'finished events are collapsed inside <details> with count summary',
+    !!finInfo && finInfo.open === false && finInfo.summary.includes(`已完赛（${schedule.finished.length}）`),
+    JSON.stringify(finInfo),
+  )
+  await page.locator('[data-testid="schedule-finished"] summary').click()
+  await page.waitForTimeout(220)
+  const finishedText = norm(await page.locator('[data-testid="schedule-finished"]').innerText())
+  check(
+    'expanding 已完赛 reveals finished events (Scottish Open etc.)',
+    finishedText.includes('苏格兰公开赛') && schedule.finished.slice(0, 5).every((it) => finishedText.includes(it.nameZh)),
+    finishedText.slice(0, 140),
+  )
+  const nsDet = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="schedule-next-season"]')
+    return d ? { open: d.open, summary: d.querySelector('summary')?.innerText || '' } : null
+  })
+  check(
+    'next-season schedule is collapsed by default with published stop count',
+    !!nsDet && nsDet.open === false && nsDet.summary.includes('赛季初赛程') && nsDet.summary.includes(`已公布 ${schedule.nextSeason.events.length} 站`),
+    JSON.stringify(nsDet),
+  )
+
+  // ---- data status modal (quiet status pill → modal)
+  await page.locator('[data-testid="status-pill"]').click()
+  await page.waitForSelector('[data-testid="status-modal"]')
+  await page.waitForTimeout(320)
+  const statusModal = page.locator('[data-testid="status-modal"]')
+  const statusText = norm(await statusModal.innerText())
+  const updatedAfter = rankings.snapshot.officialListUpdatedAfter
+  check(
+    'status pill opens 数据状态 modal with snapshot time, official-list update and plain-language 正式 vs 预览',
+    statusText.includes('数据状态') && statusText.includes('数据快照') && statusText.includes('官方榜最近更新') &&
+      (updatedAfter ? statusText.includes(`${updatedAfter.nameZh}结束后`) : true) &&
+      statusText.includes('两种口径，一句话看懂') && statusText.includes('不提前扣两年前同站分') && statusText.includes('按「打完之后」先算好'),
+    statusText.slice(0, 180),
+  )
   const g = meta.reconciliation.groups
   check(
-    'reconcile modal lists Top 20 / Top 64 / all and overrides',
-    modal.includes(`${g.top20.ok}/${g.top20.checked}`) && modal.includes(`${g.top64.ok}/${g.top64.checked}`) && modal.includes(`${g.all.ok}/${g.all.checked}`) && modal.includes('特例覆盖'),
+    'status modal shows £0 reconciliation groups (Top 20 / Top 64 / 全部) + 双口径恒等 ✓',
+    statusText.includes('£0 对账通过') && statusText.includes('双口径恒等 ✓') &&
+      [`${g.top20.ok}/${g.top20.checked}`, `${g.top64.ok}/${g.top64.checked}`, `${g.all.ok}/${g.all.checked}`].every((x) => statusText.includes(x)) &&
+      statusText.includes(`含积分重置 ${meta.reconciliation.pointsResetPlayers.length} 人`) &&
+      statusText.includes(`特例覆盖 ${meta.reconciliation.overridesApplied.length} 条`),
+    statusText.slice(0, 200),
+  )
+  const detailsInfo = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="status-modal"] details')].map((d) => ({
+      open: d.open,
+      summary: d.querySelector('summary')?.innerText || '',
+    })),
+  )
+  check(
+    'status modal folds self-checks and source docs into collapsed <details>',
+    detailsInfo.length === 2 && detailsInfo.every((d) => d.open === false) &&
+      detailsInfo[0].summary.includes(`全部自检项（${meta.reconciliation.checks.length}）`) &&
+      detailsInfo[1].summary.includes(`数据来源与抓取记录（${meta.dataSource.docs.length} 个页面）`),
+    JSON.stringify(detailsInfo.map((d) => norm(d.summary))),
+  )
+  await page.locator('[data-testid="status-modal"] details summary').first().click()
+  await page.waitForTimeout(180)
+  const checksText = norm(await page.locator('[data-testid="status-modal"] details').first().innerText())
+  check(
+    'self-check details list plain-language labels incl. 正式 / 预览双口径恒等（£0）',
+    checksText.includes('正式 / 预览双口径恒等（£0）') &&
+      meta.reconciliation.checks.every((c) => checksText.includes(CHECK_LABELS[c.name] || c.name) && checksText.includes(c.ok ? '✓' : '✗')),
+    checksText.slice(0, 200),
+  )
+  // refresh inside modal: cache-busting ?t= + toast
+  const busted = []
+  page.on('request', (r) => { if (r.url().includes('/data/') && r.url().includes('?t=')) busted.push(r.url()) })
+  await page.locator('[data-testid="refresh-data"]').click()
+  await page.waitForTimeout(1100)
+  const toastText = norm(await page.locator('body').innerText())
+  check(
+    '刷新数据 bypasses cache (?t=), keeps the modal open and reports the snapshot time',
+    busted.length >= 1 && toastText.includes('数据已刷新') && toastText.includes('快照') && toastText.includes('对账通过') &&
+      (await page.locator('[data-testid="status-modal"]').isVisible()) && norm(await page.locator('[data-testid="refresh-data"]').innerText()).includes('刷新数据'),
+    `busted=${busted.length}`,
   )
   await page.keyboard.press('Escape')
+  await page.waitForTimeout(280)
+  check('Escape closes 数据状态 modal', (await page.locator('[data-testid="status-modal"]').count()) === 0)
 
-  // PWA manifest + icons (relative paths so GitHub Pages sub-paths work)
+  // ---- PWA manifest + icons
   const pwa = await page.evaluate(async () => {
     const link = document.querySelector('link[rel="manifest"]')
     if (!link) return { ok: false, reason: 'no manifest link' }
@@ -623,10 +992,11 @@ try {
     JSON.stringify(pwa),
   )
 
-  // iOS PWA metas + safe-area strip keeps brand crimson in both themes (readable white status bar)
+  // ---- iOS PWA metas, theme tokens (dark → light) & safe-top strip
   const iosMeta = await page.evaluate(() => {
     const q = (n) => document.querySelector(`meta[name="${n}"]`)?.getAttribute('content') || null
     const st = document.querySelector('.safe-top')
+    const sheet = document.querySelector('.sheet')
     return {
       capable: q('apple-mobile-web-app-capable'),
       title: q('apple-mobile-web-app-title'),
@@ -634,6 +1004,9 @@ try {
       format: q('format-detection'),
       safeBg: st ? getComputedStyle(st).backgroundColor : null,
       theme: document.documentElement.getAttribute('data-theme'),
+      themeColor: q('theme-color'),
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      panelBg: sheet ? getComputedStyle(sheet).backgroundColor : null,
     }
   })
   check(
@@ -641,157 +1014,197 @@ try {
     iosMeta.capable === 'yes' && iosMeta.title === '斯诺克排名' && iosMeta.statusBar === 'black-translucent' && iosMeta.format === 'telephone=no',
     JSON.stringify(iosMeta),
   )
-  check('iOS safe-area strip is brand crimson #d30038 in dark theme', iosMeta.safeBg === 'rgb(211, 0, 56)' && iosMeta.theme === 'dark', JSON.stringify(iosMeta))
+  check(
+    'dark theme tokens: warm charcoal bg #101312, panel #171B19, theme-color #101312, safe-top felt-green #0f4c35',
+    iosMeta.theme === 'dark' && iosMeta.bodyBg === 'rgb(16, 19, 18)' && iosMeta.panelBg === 'rgb(23, 27, 25)' &&
+      iosMeta.themeColor === '#101312' && iosMeta.safeBg === 'rgb(15, 76, 53)',
+    JSON.stringify(iosMeta),
+  )
   await page.getByRole('button', { name: '切换深浅色主题' }).click()
-  await page.waitForTimeout(250)
-  const lightInfo = await page.evaluate(() => ({
-    theme: document.documentElement.getAttribute('data-theme'),
-    safeBg: getComputedStyle(document.querySelector('.safe-top')).backgroundColor,
-  }))
-  check('iOS safe-area strip stays crimson #d30038 in light (Cream) theme too', lightInfo.theme === 'light' && lightInfo.safeBg === 'rgb(211, 0, 56)', JSON.stringify(lightInfo))
-  await page.getByRole('button', { name: '切换深浅色主题' }).click()
-  await page.waitForTimeout(250)
-
-  // footer disclaimer
-  const footer = await page.locator('footer').innerText()
-  check('footer keeps attribution & WST tribute disclaimer', footer.includes('Data source: snooker.org') && footer.includes('并非 WST 官方网站'))
-  check('footer documents the dual-window toggle & isolated invitational zone', footer.includes('当前正式（template=31') && footer.includes('跟随当前窗口') && footer.includes('三大赛 / 邀请赛'))
-
-  // no horizontal overflow on desktop
-  check('desktop has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth))
-  await ctx.close()
-
-  // ------------------------------------------------------------------ mobile (390x844, iPhone-like)
-  const { ctx: mctx, page: m } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
-  const busted = []
-  m.on('request', (r) => { if (r.url().includes('/data/') && r.url().includes('?t=')) busted.push(r.url()) })
-  await m.goto(BASE, { waitUntil: 'networkidle' })
-  await m.waitForSelector('ul li button')
-  const n = rankings.players.length
-  check('mobile uses card list (no wide table visible)', (await m.locator('table:visible').count()) === 0 && (await m.locator('ul li button').count()) === n)
-  check('mobile rankings has no horizontal overflow', await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-
-  // mobile dual-mode: official default -> temporary -> follow auto
-  const mCardOfficial = norm(await m.locator('ul li button').first().innerText())
-  const topOfficial = topOf('official')
-  check(
-    `mobile defaults to 当前正式 (${pname(topOfficial)} ${gbp(topOfficial.officialTotal ?? topOfficial.liveTotal)})`,
-    (await m.locator('[data-testid="mode-official"]').getAttribute('data-active')) === 'true' &&
-      mCardOfficial.includes(pname(topOfficial)) && mCardOfficial.includes(gbp(topOfficial.officialTotal ?? topOfficial.liveTotal)),
-    mCardOfficial.slice(0, 120),
-  )
-  await m.locator('[data-testid="mode-temporary"]').click()
-  await m.waitForTimeout(280)
-  const topTemp = topOf('temporary')
-  const mCardTemp = norm(await m.locator('ul li button').first().innerText())
-  check(
-    `mobile toggle to 下站临时 updates cards (${pname(topTemp)} ${gbp(topTemp.liveTotal)} / 待扣 ${gbp(topTemp.defendingTotal)})`,
-    mCardTemp.includes(pname(topTemp)) && mCardTemp.includes(gbp(topTemp.liveTotal)) && mCardTemp.includes(gbp(topTemp.defendingTotal)) &&
-      (await m.locator('[data-testid="mode-temporary"]').getAttribute('data-active')) === 'true',
-    mCardTemp.slice(0, 120),
-  )
-  await m.locator('[data-testid="mode-follow"]').click()
-  await m.waitForTimeout(280)
-  check(
-    'mobile 跟随当前窗口 restores automatic official mode',
-    (await m.locator('[data-testid="mode-official"]').getAttribute('data-active')) === 'true' && (await m.locator('[data-testid="mode-follow"]').count()) === 0,
-  )
-  check('mobile rankings still has no horizontal overflow after mode toggle', await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-
-  // compact top bar + fixed bottom tab bar
-  const topNavVisible = await m.locator('nav[aria-label="视图切换"]').isVisible()
-  const bottomNav = m.locator('nav[aria-label="底部视图切换"]')
-  const tabBtns = bottomNav.locator('button')
-  const tabCount = await tabBtns.count()
-  const tabHeight = (await tabBtns.first().boundingBox())?.height ?? 0
-  const mobileTitle = (await m.locator('[data-testid="mobile-view-title"]').innerText()).trim()
-  check(
-    'mobile top bar is compact: icon + current-view title + search + refresh + theme (no 5 text tabs)',
-    !topNavVisible && mobileTitle.includes('排名') &&
-      (await m.locator('header button[aria-label="搜索球员"]').isVisible()) &&
-      (await m.locator('header button[aria-label="刷新数据快照"]').isVisible()) &&
-      (await m.locator('header button[aria-label="切换深浅色主题"]').isVisible()),
-    `title=${mobileTitle}`,
-  )
-  check('mobile bottom tab bar stays at 5 tabs (>= 44px touch height)', tabCount === 5 && tabHeight >= 44, `count=${tabCount} h=${tabHeight}`)
-  const bottomBox = await bottomNav.boundingBox()
-  check('bottom tab bar is fixed to the bottom edge', !!bottomBox && Math.abs(bottomBox.y + bottomBox.height - 844) <= 1, JSON.stringify(bottomBox))
-  const mainPb = await m.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom))
-  check('main reserves bottom padding for the fixed tab bar', mainPb >= 70, `pb=${mainPb}`)
-
-  // manual refresh button: cache-busting (?t=) + snapshot time toast
-  await m.locator('header button[aria-label="刷新数据快照"]').click()
-  await m.waitForTimeout(900)
-  const toastText = norm(await m.locator('body').innerText())
-  check('manual refresh bypasses cache (?t=) and reports the snapshot time', busted.length >= 1 && toastText.includes('数据快照已刷新') && toastText.includes('快照时间'), `busted=${busted.length}`)
-
-  // all 5 tabs reachable from the bottom bar, compact title follows, no page overflow
-  for (const [view, label] of [['rankings', '实时排名'], ['matrix', '待扣矩阵'], ['whatif', '情景模拟'], ['oneyear', '单赛季榜'], ['schedule', '赛程']]) {
-    await bottomNav.locator(`button[aria-label="${label}"]`).click()
-    await m.waitForTimeout(240)
-    const active = await bottomNav.locator('button[aria-current="page"]').getAttribute('aria-label')
-    const title = (await m.locator('[data-testid="mobile-view-title"]').innerText()).trim()
-    const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
-    check(`mobile tab ${label} reachable via bottom bar (title + no overflow)`, active === label && title === label && !overflow, `active=${active} title=${title} overflow=${overflow}`)
-  }
-
-  // ---- mobile invitational entry: 赛程 segmented control, bottom bar stays 5 with 赛程 highlighted
-  await m.locator('[data-testid="subtab-invitational"]').click()
-  await m.waitForTimeout(350)
-  const mInv = await m.evaluate(() => {
-    const byT = (t) => document.querySelector(`[data-testid="${t}"]`)
-    const bracket = byT('masters-bracket')
+  await page.waitForTimeout(360)
+  const lightInfo = await page.evaluate(() => {
+    const sheet = document.querySelector('.sheet')
     return {
-      title: (byT('mobile-view-title')?.textContent || '').trim(),
-      activeBottom: document.querySelector('nav[aria-label="底部视图切换"] button[aria-current="page"]')?.getAttribute('aria-label') || '',
-      bottomCount: document.querySelectorAll('nav[aria-label="底部视图切换"] button').length,
-      overflow: document.documentElement.scrollWidth > window.innerWidth,
-      bracketScrollW: bracket?.scrollWidth || 0,
-      bracketClientW: bracket?.clientWidth || 0,
-      disclaimer: byT('inv-disclaimer')?.innerText || '',
-      gsCount: document.querySelectorAll('[data-testid^="gs-player-"]').length,
-      bracketR1: (byT('bracket-match-R1-1')?.innerText || '').slice(0, 140),
-      qfTbdClean: [...document.querySelectorAll('[data-slot^="QF"]')].filter((el) => el.dataset.tbd === 'true' && el.querySelectorAll('[style*="background-image"]').length === 0 && el.innerText.includes('胜者')).length,
-      sfCount: document.querySelectorAll('[data-slot^="SF"]').length,
-      finalCount: document.querySelectorAll('[data-slot="F1"]').length,
+      theme: document.documentElement.getAttribute('data-theme'),
+      safeBg: getComputedStyle(document.querySelector('.safe-top')).backgroundColor,
+      themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      panelBg: sheet ? getComputedStyle(sheet).backgroundColor : null,
     }
   })
   check(
-    'mobile reaches 三大赛 / 邀请赛 via 赛程 segmented control; bottom bar stays 5 tabs with 赛程 highlighted',
-    mInv.title === '三大赛 / 邀请赛' && mInv.activeBottom === '赛程' && mInv.bottomCount === 5 &&
-      mInv.disclaimer.includes('不计入世界排名积分') && mInv.gsCount === invDoc.tripleCrown.players.length,
-    JSON.stringify({ title: mInv.title, active: mInv.activeBottom, count: mInv.bottomCount, gs: mInv.gsCount }),
+    'light theme tokens: warm ivory paper #F6F4EE, pure white panel #FFFFFF, theme-color #f6f4ee, safe-top stays #0f4c35',
+    lightInfo.theme === 'light' && lightInfo.bodyBg === 'rgb(246, 244, 238)' && lightInfo.panelBg === 'rgb(255, 255, 255)' &&
+      lightInfo.themeColor === '#f6f4ee' && lightInfo.safeBg === 'rgb(15, 76, 53)',
+    JSON.stringify(lightInfo),
   )
+  await page.getByRole('button', { name: '切换深浅色主题' }).click()
+  await page.waitForTimeout(320)
+
+  // footer disclaimer (minimal)
+  const footer = norm(await page.locator('footer').innerText())
   check(
-    'mobile invitational has no page overflow; Masters bracket scrolls inside its card (QF all TBD, 2 SF + 1 Final)',
-    !mInv.overflow && mInv.bracketScrollW > mInv.bracketClientW && mInv.bracketR1.includes('凯伦·威尔逊') &&
-      mInv.qfTbdClean === 4 && mInv.sfCount === 2 && mInv.finalCount === 1,
-    JSON.stringify({ overflow: mInv.overflow, sw: mInv.bracketScrollW, cw: mInv.bracketClientW, qf: mInv.qfTbdClean, sf: mInv.sfCount, f: mInv.finalCount }),
+    'footer keeps attribution + non-commercial + tribute disclaimer (no WST affiliation)',
+    footer.includes('Data source: snooker.org') && footer.includes('非商业个人项目') && footer.includes('排名以 WST 官方公布为准') && footer.includes('并非 WST 官方网站'),
+    footer,
   )
 
-  // mobile inputs use >= 16px to avoid iOS focus zoom
-  await bottomNav.locator('button[aria-label="实时排名"]').click()
-  await m.waitForTimeout(240)
-  const fs = await m.evaluate(() => {
-    const el = document.querySelector('input[aria-label="搜索球员"]')
-    return el ? parseFloat(getComputedStyle(el).fontSize) : 0
+  // ---- desktop first screen density & zero horizontal overflow
+  await page.locator('[data-testid="nav-rankings"]').click()
+  await page.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await page.waitForTimeout(300)
+  const dFirst = await page.evaluate(() => {
+    const rowsEls = [...document.querySelectorAll('[data-testid="rankings-list"] .rank-row')]
+    const header = document.querySelector('header').getBoundingClientRect()
+    const vis = rowsEls.filter((r) => {
+      const b = r.getBoundingClientRect()
+      return b.top >= header.bottom - 1 && b.bottom <= window.innerHeight + 1
+    })
+    return {
+      total: rowsEls.length,
+      visible: vis.length,
+      rowH: rowsEls[0]?.getBoundingClientRect().height || 0,
+      over: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }
   })
-  check('mobile input font-size >= 16px (prevents iOS zoom)', fs >= 16, `fontSize=${fs}`)
+  check(
+    `desktop 1440×900 first screen shows ${dFirst.visible} fully visible compact player rows (Top 16)`,
+    dFirst.total === top16n && dFirst.visible >= 6 && dFirst.rowH >= 44 && dFirst.rowH <= 68 && !dFirst.over,
+    JSON.stringify(dFirst),
+  )
+  check('desktop has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth))
+  await ctx.close()
 
-  // mobile rankings drawer
-  await m.locator('ul li button', { hasText: pname(topOfficial) }).first().click()
-  await m.waitForSelector('[role="dialog"]')
-  check('mobile drawer opens', (await m.locator('[role="dialog"]').innerText()).includes('未来逐站待扣清单'))
-  await m.keyboard.press('Escape')
-  await m.waitForTimeout(200)
+  // ================================================================== mobile 390×844
+  const { ctx: mctx, page: m } = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+  const bustedM = []
+  m.on('request', (r) => { if (r.url().includes('/data/') && r.url().includes('?t=')) bustedM.push(r.url()) })
+  await m.goto(BASE, { waitUntil: 'networkidle' })
+  await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
 
-  // ---- mobile matrix: frozen columns, header clipping, badges, compact cells ----
-  await bottomNav.locator('button[aria-label="待扣矩阵"]').click()
-  await m.waitForTimeout(300)
-  const mScroll = m.locator('[data-testid="matrix-scroll"]')
-  await m.evaluate(() => window.scrollTo(0, 0))
-  await mScroll.scrollIntoViewIfNeeded()
-  await m.waitForTimeout(150)
+  // bottom bar mirrors desktop 4 tabs
+  const bottomNav = m.locator('nav[aria-label="底部视图切换"]')
+  const tabBtns = bottomNav.locator('button')
+  const tabLabels = (await tabBtns.allInnerTexts()).map((s) => s.trim())
+  check(
+    'mobile bottom bar mirrors desktop 4 tabs: 榜单 / 待扣 / 三大赛 / 赛程',
+    (await tabBtns.count()) === 4 && tabLabels.join('|') === '榜单|待扣|三大赛|赛程',
+    tabLabels.join('|'),
+  )
+  const tabBoxes = await tabBtns.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { h: r.height, w: r.width } }))
+  const bottomBox = await bottomNav.boundingBox()
+  check(
+    'mobile bottom tabs are >= 44px touch targets and fixed to the bottom edge',
+    tabBoxes.every((b) => b.h >= 44 && b.w >= 44) && !!bottomBox && Math.abs(bottomBox.y + bottomBox.height - 844) <= 1,
+    JSON.stringify({ boxes: tabBoxes, bottomBox }),
+  )
+  const mHeaderText = norm(await m.locator('header').innerText())
+  check(
+    'mobile topbar stays compact: brand + status pill + search + 推演 + theme (desktop nav hidden)',
+    !(await m.locator('nav[aria-label="视图切换"]').isVisible()) &&
+      mHeaderText.includes('斯诺克') && !mHeaderText.includes('斯诺克排名') &&
+      (await m.locator('[data-testid="status-pill"]').isVisible()) &&
+      (await m.locator('[data-testid="search-toggle"]').isVisible()) &&
+      (await m.locator('[data-testid="open-whatif"]').isVisible()) &&
+      (await m.locator('header button[aria-label="切换深浅色主题"]').isVisible()),
+    mHeaderText.slice(0, 120),
+  )
+  const mainPb = await m.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom))
+  check('main reserves bottom padding for the fixed tab bar', mainPb >= 70, `pb=${mainPb}`)
+
+  // first screen density on 390×844
+  const mFirst = await m.evaluate(() => {
+    const rowsEls = [...document.querySelectorAll('[data-testid="rankings-list"] .rank-row')]
+    const header = document.querySelector('header').getBoundingClientRect()
+    const bottom = document.querySelector('nav[aria-label="底部视图切换"]').getBoundingClientRect()
+    const vis = rowsEls.filter((r) => {
+      const b = r.getBoundingClientRect()
+      return b.top >= header.bottom - 1 && b.bottom <= bottom.top + 1
+    })
+    return {
+      total: rowsEls.length,
+      visible: vis.length,
+      rowH: rowsEls[0]?.getBoundingClientRect().height || 0,
+      firstTop: rowsEls[0]?.getBoundingClientRect().top || 0,
+      bottomTop: bottom.top,
+      over: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  check(
+    `mobile 390×844 first screen shows ${mFirst.visible} fully visible player rows (target >= 6, row ≈ ${Math.round(mFirst.rowH)}px)`,
+    mFirst.total === top16n && mFirst.visible >= 6 && mFirst.rowH >= 44 && mFirst.rowH <= 68 && !mFirst.over,
+    JSON.stringify(mFirst),
+  )
+  check('mobile rankings has no horizontal overflow', await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+
+  // mobile search: icon expands, input font-size >= 16px
+  await m.locator('[data-testid="search-toggle"]').click()
+  await m.waitForTimeout(340)
+  const mSearchOpen = await readSearchPanel(m)
+  check(
+    'mobile search icon expands the panel; input font-size >= 16px (no iOS zoom) and auto-focused',
+    mSearchOpen.open === 'true' && mSearchOpen.h > 30 && mSearchOpen.fs >= 16 && mSearchOpen.activeId === 'player-search',
+    JSON.stringify(mSearchOpen),
+  )
+  await m.locator('#player-search').fill('wyz')
+  await m.waitForTimeout(240)
+  check(
+    'mobile search finds 吴宜泽 by pinyin initials "wyz" (1 row)',
+    (await m.locator('[data-testid="rankings-list"] .rank-row').count()) === 1 &&
+      (await m.locator('[data-testid="rankings-list"] .rank-row').first().innerText()).includes('吴宜泽'),
+  )
+  await m.locator('button[aria-label="清空搜索"]').click()
+  await m.waitForTimeout(220)
+  check('mobile clearing search restores Top 16 rows', (await m.locator('[data-testid="rankings-list"] .rank-row').count()) === top16n)
+  await m.locator('button[aria-label="收起搜索"]').click()
+  await m.waitForTimeout(480)
+  const mSearchClosed = await readSearchPanel(m)
+  check(
+    'mobile 收起 collapses the search panel back into the topbar icon (no overflow)',
+    mSearchClosed.open === 'false' && mSearchClosed.h <= 1 && !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    JSON.stringify(mSearchClosed),
+  )
+
+  // mobile mode capsule 正式 | 预览 + follow auto
+  const mTopOther = topOf(otherMode)
+  await m.locator(`[data-testid="${modeTestId(otherMode)}"]`).click()
+  await m.waitForTimeout(260)
+  const mRowOther = norm(await m.locator('[data-testid="rankings-list"] .rank-row').first().innerText())
+  check(
+    `mobile 正式|预览 capsule switches rows (${otherMode === 'official' ? '正式' : '预览'}: ${pname(mTopOther)} ${gbp(baseTotal(mTopOther, otherMode))})`,
+    mRowOther.includes(pname(mTopOther)) && mRowOther.includes(gbp(baseTotal(mTopOther, otherMode))) &&
+      (await m.locator(`[data-testid="${modeTestId(otherMode)}"]`).getAttribute('data-active')) === 'true' &&
+      (await m.locator('[data-testid="mode-follow"]').count()) === 1,
+    mRowOther.slice(0, 120),
+  )
+  await m.locator('[data-testid="mode-follow"]').click()
+  await m.waitForTimeout(260)
+  check(
+    `mobile 跟随自动 restores automatic ${autoMode} mode`,
+    (await m.locator(`[data-testid="${modeTestId(autoMode)}"]`).getAttribute('data-active')) === 'true' &&
+      (await m.locator('[data-testid="mode-follow"]').count()) === 0,
+  )
+
+  // all 4 tabs reachable from bottom bar
+  for (const [view, label] of [['rankings', '榜单'], ['matrix', '待扣'], ['majors', '三大赛'], ['schedule', '赛程']]) {
+    await m.locator(`[data-testid="bottom-tab-${view}"]`).click()
+    await m.waitForTimeout(280)
+    const active = await bottomNav.locator('button[aria-current="page"]').getAttribute('data-testid')
+    const hash = await m.evaluate(() => location.hash)
+    const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+    check(`mobile tab ${label} reachable from bottom bar (active + #${view} + no overflow)`, active === `bottom-tab-${view}` && hash === `#${view}` && !overflow, `active=${active} hash=${hash} overflow=${overflow}`)
+  }
+
+  // ---- mobile matrix: frozen 122px cols, dots, micro badges, sticky header
+  await m.locator('[data-testid="bottom-tab-matrix"]').click()
+  await m.waitForSelector('[data-testid="matrix-table"]')
+  await m.waitForTimeout(340)
+  const mChips = (await m.locator('[data-testid="node-bar"] .node-chip').allInnerTexts()).map((s) => s.trim())
+  check(
+    `mobile matrix keeps the single-row node time bar (${nodeCount} chips: 当前 → … → 赛季末)`,
+    mChips.length === nodeCount && mChips[0] === '当前' && mChips[mChips.length - 1] === '赛季末' && mChips.every((t) => t.length <= 6),
+    mChips.join(' | '),
+  )
   const mm = await m.evaluate(() => {
     const scroll = document.querySelector('[data-testid="matrix-scroll"]')
     const table = document.querySelector('[data-testid="matrix-table"]')
@@ -805,29 +1218,45 @@ try {
     const evThs = [...table.querySelectorAll('thead th[data-col]')]
     const evZ = getComputedStyle(evThs[0]).zIndex
     const thNameCs = getComputedStyle(thName)
-    const clipped = evThs.filter((th) => th.scrollWidth > th.clientWidth + 1 || [...th.querySelectorAll('.th-deduct')].some((d) => d.scrollWidth > d.clientWidth + 1)).map((th) => th.dataset.col)
-    const firstTwoFit = evThs.slice(0, 2).every((th) => {
-      const r = th.getBoundingClientRect()
-      return r.left >= 0 && r.right <= window.innerWidth + 1
-    })
     const scrollBox = scroll.getBoundingClientRect()
+    const frozenRight = thName.getBoundingClientRect().right
+    const clipped = evThs
+      .filter((th) => th.scrollWidth > th.clientWidth + 1 || [...th.querySelectorAll('.th-deduct')].some((d) => d.scrollWidth > d.clientWidth + 1))
+      .map((th) => th.dataset.col)
+    const fullyVisible = evThs.filter((th) => {
+      const r = th.getBoundingClientRect()
+      return r.left >= frozenRight - 1 && r.right <= window.innerWidth + 1
+    }).length
+    const nameCells = [...table.querySelectorAll('tbody td.sticky-col-name')]
     return {
-      rankW, nameW, frozen: parseFloat(getComputedStyle(thRank).width) + parseFloat(getComputedStyle(thName).width),
-      rankLeft: thRank.getBoundingClientRect().left, nameLeft: thName.getBoundingClientRect().left,
-      rankRight: thRank.getBoundingClientRect().right, scrollEdge: scrollBox.left,
-      thNameZ: thNameCs.zIndex, evZ, thNameBg: thNameCs.backgroundColor, thNameOpacity: thNameCs.opacity,
-      tdZ: getComputedStyle(tdRank).zIndex, clipped, firstTwoFit, evCount: evThs.length,
-      scrollW: scroll.scrollWidth, clientW: scroll.clientWidth,
-      badge: table.querySelector('thead th[data-col]')?.innerText || '',
+      rankW,
+      nameW,
+      frozen: rankW + nameW,
+      rankLeft: thRank.getBoundingClientRect().left,
+      nameLeft: thName.getBoundingClientRect().left,
+      rankRight: thRank.getBoundingClientRect().right,
+      scrollEdge: scrollBox.left,
+      thNameZ: thNameCs.zIndex,
+      evZ,
+      thNameBg: thNameCs.backgroundColor,
+      thNameOpacity: thNameCs.opacity,
+      tdZ: getComputedStyle(tdRank).zIndex,
+      clipped,
+      fullyVisible,
+      evCount: evThs.length,
+      scrollW: scroll.scrollWidth,
+      clientW: scroll.clientWidth,
+      badge: evThs[0]?.innerText || '',
       headText: table.querySelector('thead')?.innerText || '',
       cols: evThs.map((th) => th.dataset.col),
       hasActiveMarker: !!table.querySelector('thead th[data-col][data-active-official="true"]'),
+      shortNameOk: nameCells.every((td) => !td.innerText.includes('·')) && nameCells.length > 0 && table.querySelector('tbody td.sticky-col-name')?.getBoundingClientRect().width <= nameW + 1,
     }
   })
   check(
-    'mobile matrix frozen columns tightened to ~132-152px (rank 36 + name 104)',
-    !!mm && mm.frozen >= 130 && mm.frozen <= 155,
-    JSON.stringify(mm && { frozen: mm.frozen, rankW: mm.rankW, nameW: mm.nameW }),
+    'mobile matrix frozen columns are compact 34px rank + 88px short name = 122px (within 118–132px)',
+    !!mm && mm.rankW === 34 && mm.nameW === 88 && mm.frozen >= 118 && mm.frozen <= 132,
+    JSON.stringify(mm && { rankW: mm.rankW, nameW: mm.nameW, frozen: mm.frozen }),
   )
   check(
     'mobile matrix sticky offsets agree: name column starts right after rank column at the scroll edge',
@@ -835,25 +1264,38 @@ try {
     JSON.stringify(mm && { rankLeft: mm.rankLeft, rankRight: mm.rankRight, nameLeft: mm.nameLeft, edge: mm.scrollEdge }),
   )
   check(
-    'mobile matrix header stacking: frozen header z-index above normal header & body sticky cells, opaque bg',
+    'mobile matrix header stacking: frozen header z-index above event header & body sticky cells, opaque bg',
     !!mm && Number(mm.thNameZ) > Number(mm.evZ) && Number(mm.evZ) > Number(mm.tdZ) && mm.thNameOpacity === '1' && /^rgb\(/.test(mm.thNameBg),
     JSON.stringify(mm && { thNameZ: mm.thNameZ, evZ: mm.evZ, tdZ: mm.tdZ, bg: mm.thNameBg }),
   )
-  check('mobile matrix headers fit their cells (no clipped 2025 xxx text)', !!mm && mm.clipped.length === 0, JSON.stringify(mm && mm.clipped))
-  check('mobile matrix shows at least 2 pending columns fully within 390px at scrollLeft=0', !!mm && mm.firstTwoFit && mm.evCount >= 2, JSON.stringify(mm && { evCount: mm.evCount, firstTwoFit: mm.firstTwoFit }))
-  check('mobile matrix first column badge reads 下一待扣 (not 下一站)', !!mm && mm.badge.includes('下一待扣') && !mm.headText.includes('下一站'), (mm && mm.badge || '').replace(/\n/g, ' | ').slice(0, 80))
-  if (autoMode === 'official' && ceDoc) {
+  check(
+    'mobile matrix headers fit their cells (no clipped / misaligned event headers)',
+    !!mm && mm.clipped.length === 0 && mm.shortNameOk,
+    JSON.stringify(mm && { clipped: mm.clipped, shortNameOk: mm.shortNameOk }),
+  )
+  check(
+    `mobile matrix shows ${mm?.fullyVisible ?? 0} pending columns fully within 390px at scrollLeft=0 (>= 2, ${baseColCount} total)`,
+    !!mm && mm.fullyVisible >= 2 && mm.evCount === baseColCount,
+    JSON.stringify(mm && { fullyVisible: mm.fullyVisible, evCount: mm.evCount }),
+  )
+  check(
+    'mobile matrix first column carries the 下一待扣 micro badge (not 下一站)',
+    !!mm && mm.badge.includes('下一待扣') && !mm.headText.includes('下一站'),
+    (mm?.badge || '').replace(/\n/g, ' | ').slice(0, 90),
+  )
+  if (autoMode === 'official') {
     check(
-      `mobile matrix 当前正式 first column = ${ceDoc.nameZh} 下一待扣 (${rankings.events.length + 1} columns incl. active)`,
-      !!mm && mm.cols[0] === ceDoc.slug && mm.evCount === rankings.events.length + 1 && mm.hasActiveMarker && /已含 \d+/.test(norm(mm.badge)),
-      JSON.stringify(mm && { cols: mm.cols, evCount: mm.evCount, hasActive: mm.hasActiveMarker, badge: norm(mm.badge).slice(0, 80) }),
+      `mobile matrix 当前正式 first column = ${ceDoc.nameZh} (${baseColCount} cols incl. active, 已含 N)`,
+      !!mm && mm.cols[0] === ceDoc.slug && mm.evCount === baseColCount && mm.hasActiveMarker && /已含 \d+/.test(norm(mm.badge)),
+      JSON.stringify(mm && { cols: mm.cols, evCount: mm.evCount, hasActive: mm.hasActiveMarker, badge: norm(mm.badge).slice(0, 90) }),
     )
   }
   check('mobile matrix scroller can scroll horizontally', !!mm && mm.scrollW > mm.clientW, JSON.stringify(mm && { scrollW: mm.scrollW, clientW: mm.clientW }))
 
-  // scroll right: the frozen header must stay opaque and cover scrolled event headers
+  // scroll right: frozen header stays on top
+  const mScroll = m.locator('[data-testid="matrix-scroll"]')
   await mScroll.evaluate((el) => { el.scrollLeft = 180 })
-  await m.waitForTimeout(250)
+  await m.waitForTimeout(280)
   const afterScroll = await m.evaluate(() => {
     const scroll = document.querySelector('[data-testid="matrix-scroll"]')
     const thName = scroll.querySelector('thead th[data-sticky="name"]')
@@ -863,82 +1305,313 @@ try {
   })
   check('mobile matrix after horizontal scroll: sticky header cell stays on top (no text bleed)', afterScroll.scrollLeft > 0 && afterScroll.covered, JSON.stringify(afterScroll))
   await mScroll.evaluate((el) => { el.scrollLeft = 0 })
-  await m.waitForTimeout(150)
+  await m.waitForTimeout(180)
 
-  // cell contrast: 0 / — / 0* are all distinct & readable
+  // tiny dot cells
   const cellInfo = await m.evaluate(() => {
     const table = document.querySelector('[data-testid="matrix-table"]')
-    const vis = (el) => { if (!el) return null; const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { color: cs.color, opacity: cs.opacity, bg: cs.backgroundColor, w: r.width, h: r.height } }
+    const vis = (el) => {
+      if (!el) return null
+      const cs = getComputedStyle(el)
+      const r = el.getBoundingClientRect()
+      return { text: el.innerText, color: cs.color, opacity: cs.opacity, w: r.width, h: r.height }
+    }
     return {
       zero: table.querySelectorAll('.cell-zero').length,
       blank: table.querySelectorAll('.cell-blank').length,
       prize: table.querySelectorAll('.cell-prize-only').length,
+      reset: table.querySelectorAll('.cell-reset').length,
       zeroStyle: vis(table.querySelector('.cell-zero')),
       blankStyle: vis(table.querySelector('.cell-blank')),
     }
   })
   check(
-    'mobile matrix distinguishes 0 / — / 0* with readable contrast',
-    cellInfo.zero > 0 && cellInfo.blank > 0 && cellInfo.zeroStyle && cellInfo.blankStyle &&
-      cellInfo.zeroStyle.opacity === '1' && parseFloat(cellInfo.zeroStyle.w) >= 18 && cellInfo.zeroStyle.color !== cellInfo.blankStyle.color,
-    JSON.stringify({ zero: cellInfo.zero, blank: cellInfo.blank, prize: cellInfo.prize, zOpacity: cellInfo.zeroStyle?.opacity, zColor: cellInfo.zeroStyle?.color, bColor: cellInfo.blankStyle?.color }),
+    'mobile matrix renders 0/blank as tiny muted · dots (zero vs blank opacity differ, no noisy zeros)',
+    cellInfo.zero > 0 && cellInfo.blank > 0 && cellInfo.zeroStyle?.text.includes('·') && cellInfo.blankStyle?.text.includes('·') &&
+      cellInfo.zeroStyle.opacity !== cellInfo.blankStyle.opacity && cellInfo.zeroStyle.w <= 20 && cellInfo.zeroStyle.h <= 20,
+    JSON.stringify({ zero: cellInfo.zero, blank: cellInfo.blank, prize: cellInfo.prize, reset: cellInfo.reset, z: cellInfo.zeroStyle, b: cellInfo.blankStyle }),
   )
 
-  // long explanations are folded by default on mobile + compact node chips
-  const foldInfo = await m.evaluate(() => {
-    const mob = document.querySelector('[data-testid="active-event-note-mobile"]')
-    const desk = document.querySelector('[data-testid="active-event-note"]')
-    const scroller = document.querySelector('.node-scroller')
-    return {
-      mobOpen: mob ? mob.open : null,
-      mobVisible: mob ? mob.getBoundingClientRect().height > 0 : false,
-      deskVisible: desk ? getComputedStyle(desk).display !== 'none' : false,
-      snap: scroller ? getComputedStyle(scroller).scrollSnapType : '',
-      chips: [...document.querySelectorAll('.node-chip')].map((b) => b.innerText.trim()),
-    }
+  // legend folded by default on mobile
+  const mLegend = await m.evaluate(() => {
+    const d = document.querySelector('[data-testid="matrix-view"] details')
+    return d ? { open: d.open, summary: d.querySelector('summary')?.innerText || '' } : null
   })
-  check('mobile matrix folds long notes into a closed 口径说明 strip', foldInfo.mobOpen === false && foldInfo.mobVisible && foldInfo.deskVisible === false, JSON.stringify(foldInfo))
-  check('mobile node chips are compact (当前 / 德国后 / 威尔士后 …) with scroll-snap', foldInfo.snap.includes('x') && foldInfo.chips[0] === '当前' && foldInfo.chips.every((c) => c.length <= 6) && foldInfo.chips.length === rankings.events.length + (autoMode === 'official' ? 2 : 1), JSON.stringify(foldInfo.chips))
+  check(
+    'mobile matrix legend is folded by default with a one-line summary',
+    !!mLegend && mLegend.open === false && norm(mLegend.summary).includes('色块 = 待扣金额') && norm(mLegend.summary).includes('0* = 种子首轮仅奖金不计分'),
+    JSON.stringify(mLegend),
+  )
 
-  // next-season matrix on mobile: discontinued columns retained & badged
-  await m.getByRole('tab', { name: /下一赛季初/ }).click()
+  // next-season matrix on mobile: stickers + frozen columns
+  await m.locator('[data-testid="matrix-scope-next"]').click()
+  await m.waitForSelector('[data-testid="matrix-next-table"]')
   await m.waitForTimeout(300)
-  const nsInfo = await m.evaluate(() => {
-    const th = document.querySelector('[data-testid="matrix-next-table"] thead')
-    if (!th) return null
-    const nth = [...th.querySelectorAll('th[data-col]')]
+  const mNs = await m.evaluate(() => {
+    const scroll = document.querySelector('[data-testid="matrix-next-scroll"]')
+    const table = document.querySelector('[data-testid="matrix-next-table"]')
+    if (!scroll || !table) return null
+    const cs = getComputedStyle(scroll)
+    const rankW = parseFloat(cs.getPropertyValue('--sticky-rank-w'))
+    const nameW = parseFloat(cs.getPropertyValue('--sticky-name-w'))
+    const ths = [...table.querySelectorAll('thead th[data-col]')]
+    const map = {}
+    for (const th of ths) {
+      map[th.dataset.col] = {
+        text: th.innerText,
+        title: th.title,
+        badge: th.querySelector('.pill')?.innerText || '',
+        clipped: th.scrollWidth > th.clientWidth + 1,
+      }
+    }
+    const thRank = table.querySelector('thead th[data-sticky="rank"]')?.getBoundingClientRect()
+    const thName = table.querySelector('thead th[data-sticky="name"]')?.getBoundingClientRect()
+    const scrollBox = scroll.getBoundingClientRect()
     return {
-      text: th.innerText,
-      hasSam: !!th.querySelector('th[data-col="saudi-arabia-masters"]'),
-      hasXgp: !!th.querySelector('th[data-col="xian-grand-prix"]'),
-      colCount: nth.length,
-      clipped: nth.filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+      cols: ths.map((th) => th.dataset.col),
+      map,
+      rankW,
+      nameW,
+      thRankLeft: thRank?.left ?? -1,
+      thNameLeft: thName?.left ?? -1,
+      scrollLeftEdge: scrollBox.left,
       overflowPage: document.documentElement.scrollWidth > window.innerWidth,
+      scrollW: scroll.scrollWidth,
+      clientW: scroll.clientWidth,
     }
   })
   check(
-    'mobile next-season matrix shows SAM 停办 · 纯扣无补 and XGP 更名续办（深圳公开赛）',
-    !!nsInfo && nsInfo.hasSam && nsInfo.hasXgp && nsInfo.text.includes('停办 · 纯扣无补') && nsInfo.text.includes('更名续办（深圳公开赛）') &&
-      nsInfo.colCount === rankings.nextSeason.events.length && nsInfo.clipped === 0 && !nsInfo.overflowPage,
-    JSON.stringify(nsInfo && { hasSam: nsInfo.hasSam, hasXgp: nsInfo.hasXgp, colCount: nsInfo.colCount, clipped: nsInfo.clipped, overflow: nsInfo.overflowPage }),
+    `mobile next-season matrix keeps frozen 122px cols & lists ${rankings.nextSeason.events.length} historical columns (internal scroll, no page overflow)`,
+    !!mNs && mNs.rankW === 34 && mNs.nameW === 88 && mNs.cols.length === rankings.nextSeason.events.length &&
+      Math.abs(mNs.thRankLeft - mNs.scrollLeftEdge) <= 1 && Math.abs(mNs.thNameLeft - (mNs.thRankLeft + 34)) <= 1 &&
+      !mNs.overflowPage && mNs.scrollW > mNs.clientW,
+    JSON.stringify(mNs && { rankW: mNs.rankW, nameW: mNs.nameW, cols: mNs.cols.length, sw: mNs.scrollW, cw: mNs.clientW, over: mNs.overflowPage }),
+  )
+  const mNsDisc = rankings.nextSeason.events.filter((e) => e.discontinued)
+  const mNsRen = rankings.nextSeason.events.filter((e) => e.renamed && !e.discontinued)
+  const mNsEst = rankings.nextSeason.events.filter((e) => e.estimated && !e.renamed && !e.discontinued)
+  check(
+    'mobile next-season matrix keeps micro badges: 停办 (red) / 更名 (blue, 更名续办（深圳公开赛）) / 待定 (gold)',
+    !!mNs &&
+      mNsDisc.every((e) => mNs.map[e.slug].badge.includes('停办') && mNs.map[e.slug].title.includes('停办 · 纯扣无补')) &&
+      mNsRen.every((e) => mNs.map[e.slug].badge.includes('更名') && mNs.map[e.slug].title.includes('更名续办（')) &&
+      mNsEst.every((e) => mNs.map[e.slug].badge.includes('待定') && mNs.map[e.slug].title.includes('待确认到期')) &&
+      mNsDisc.length > 0 && mNsRen.length > 0 && mNsEst.length > 0 &&
+      [...mNsDisc, ...mNsRen, ...mNsEst].some((e) => e.slug === 'saudi-arabia-masters' || e.slug === 'xian-grand-prix'),
+    JSON.stringify(mNs && { disc: mNsDisc.map((e) => [e.slug, mNs.map[e.slug].badge]), ren: mNsRen.map((e) => [e.slug, mNs.map[e.slug].badge]), est: mNsEst.length }),
+  )
+  check(
+    'mobile next-season headers fit their cells (no clipped columns)',
+    !!mNs && Object.values(mNs.map).every((x) => !x.clipped),
+    JSON.stringify(mNs && Object.entries(mNs.map).filter(([, x]) => x.clipped).map(([k]) => k)),
   )
 
-  // what-if on mobile: baseline label + discontinued events are not offered as assumption targets
-  await bottomNav.locator('button[aria-label="情景模拟"]').click()
-  await m.waitForTimeout(280)
+  // back to current scope + preview capsule
+  await m.locator('[data-testid="matrix-scope-current"]').click()
+  await m.waitForTimeout(260)
+  await m.locator(`[data-testid="matrix-mode-${otherMode === 'official' ? 'official' : 'preview'}"]`).click()
+  await m.waitForTimeout(320)
+  const mOtherCols = rankings.events.length + (otherMode === 'official' ? 1 : 0)
+  check(
+    `mobile matrix 正式|预览 capsule switches column set (${otherMode === 'official' ? '正式' : '预览'}: ${mOtherCols} cols) and reveals 跟随自动`,
+    (await m.locator('[data-testid="matrix-table"] thead th[data-col]').count()) === mOtherCols &&
+      (await m.locator('[data-testid="matrix-mode-follow"]').count()) === 1,
+  )
+  await m.locator('[data-testid="matrix-mode-follow"]').click()
+  await m.waitForTimeout(320)
+  check(
+    `mobile matrix 跟随自动 restores automatic ${autoMode} columns (${baseColCount})`,
+    (await m.locator('[data-testid="matrix-table"] thead th[data-col]').count()) === baseColCount &&
+      (await m.locator('[data-testid="matrix-mode-follow"]').count()) === 0 &&
+      !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+  )
+
+  // ---- mobile 三大赛 as primary tab
+  await m.locator('[data-testid="bottom-tab-majors"]').click()
+  await m.waitForSelector('[data-testid="majors-view"]')
+  await m.waitForTimeout(340)
+  const mInv = await m.evaluate(() => {
+    const byT = (t) => document.querySelector(`[data-testid="${t}"]`)
+    const bracket = byT('masters-bracket')
+    return {
+      focus: byT('majors-focus')?.innerText || '',
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+      bracketScrollW: bracket?.scrollWidth || 0,
+      bracketClientW: bracket?.clientWidth || 0,
+      disclaimer: byT('inv-disclaimer')?.innerText || '',
+      gsCount: document.querySelectorAll('[data-testid^="gs-player-"]').length,
+      qfTbdClean: [...document.querySelectorAll('[data-slot^="QF"]')].filter((el) => el.dataset.tbd === 'true' && el.querySelectorAll('[style*="background-image"]').length === 0 && el.innerText.includes('胜者')).length,
+      sfCount: document.querySelectorAll('[data-slot^="SF"]').length,
+      finalCount: document.querySelectorAll('[data-slot="F1"]').length,
+      r1: byT('bracket-match-R1-1')?.innerText || '',
+      gsBadgeCount: document.querySelectorAll('[data-testid^="gs-badge-"]').length,
+    }
+  })
+  check(
+    'mobile 三大赛 is a primary bottom tab: focus hero, 3-dot Grand Slam cards, disclaimer, no page overflow',
+    mInv.focus.includes('2027 大师赛') && mInv.disclaimer.includes('不计入世界排名积分') && mInv.disclaimer.includes('不参与扣分') &&
+      mInv.gsCount === invDoc.tripleCrown.players.length && mInv.gsBadgeCount === invDoc.tripleCrown.players.length * 3 && !mInv.overflow,
+    JSON.stringify({ focus: mInv.focus.slice(0, 50), gs: mInv.gsCount, overflow: mInv.overflow }),
+  )
+  check(
+    'mobile Masters bracket scrolls inside its card (8 R1 seeded / 4 QF all TBD / 2 SF / 1 Final)',
+    mInv.bracketScrollW > mInv.bracketClientW && mInv.r1.includes('凯伦·威尔逊') && mInv.qfTbdClean === 4 && mInv.sfCount === 2 && mInv.finalCount === 1,
+    JSON.stringify({ sw: mInv.bracketScrollW, cw: mInv.bracketClientW, qf: mInv.qfTbdClean, sf: mInv.sfCount, f: mInv.finalCount }),
+  )
+
+  // ---- mobile 赛程
+  await m.locator('[data-testid="bottom-tab-schedule"]').click()
+  await m.waitForSelector('[data-testid="schedule-view"]')
+  await m.waitForTimeout(300)
+  const mSch = await m.evaluate(() => {
+    const d = document.querySelector('[data-testid="schedule-finished"]')
+    return {
+      text: document.querySelector('[data-testid="schedule-view"]')?.innerText || '',
+      finOpen: d?.open,
+      finSummary: d?.querySelector('summary')?.innerText || '',
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  check(
+    'mobile schedule shows the monthly agenda, highlights live/next and folds finished events',
+    mSch.text.includes('2027年1月') && mSch.text.includes('德国大师赛') && mSch.text.includes('下一站') &&
+      mSch.finOpen === false && mSch.finSummary.includes(`已完赛（${schedule.finished.length}）`) && !mSch.overflow,
+    JSON.stringify({ finOpen: mSch.finOpen, overflow: mSch.overflow }),
+  )
+  await m.locator('[data-testid="schedule-finished"] summary').click()
+  await m.waitForTimeout(220)
+  check('mobile expanding 已完赛 reveals Scottish Open', norm(await m.locator('[data-testid="schedule-finished"]').innerText()).includes('苏格兰公开赛'))
+
+  // ---- mobile What-If bottom sheet
+  await m.locator('[data-testid="open-whatif"]').click()
+  await m.waitForSelector('[data-testid="whatif-drawer"]')
+  await m.waitForTimeout(360)
+  const wfBox = await m.locator('[data-testid="whatif-drawer"] aside').boundingBox()
   const mWfBase = norm(await m.locator('[data-testid="whatif-baseline"]').innerText())
   check(
-    `mobile what-if labels its baseline (${autoMode === 'official' ? '当前正式（T31）' : '下站临时（T35）'})`,
-    mWfBase.includes(autoMode === 'official' ? '当前正式（T31）' : '下站临时（T35）'),
-    mWfBase.slice(0, 100),
+    `mobile 推演 opens as a bottom sheet (baseline 基准 · ${autoMode === 'official' ? '正式' : '预览'})`,
+    !!wfBox && wfBox.width >= 380 && Math.abs(wfBox.y + wfBox.height - 844) <= 2 &&
+      mWfBase.includes(`基准 · ${autoMode === 'official' ? '正式' : '预览'}`),
+    JSON.stringify({ wfBox, base: mWfBase.slice(0, 80) }),
   )
-  const optVals = await m.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
-  const discSlugsAll = rankings.events.filter((e) => e.discontinued).map((e) => e.slug)
-  const simSlugs = rankings.events.filter((e) => !e.discontinued && (e.status ?? 'upcoming') === 'upcoming' && (e.prizeTable?.length ?? 0) > 0).map((e) => e.slug)
+  const mOpts = await m.locator('select[aria-label="选择赛事"] option').evaluateAll((els) => els.map((e) => e.value))
   check(
     'mobile what-if excludes discontinued columns from event options',
-    optVals.includes('current') && discSlugsAll.every((s) => !optVals.includes(s)) && simSlugs.every((s) => optVals.includes(s)),
-    JSON.stringify({ optVals, discSlugsAll }),
+    mOpts.includes('current') && discSlugs.every((s) => !mOpts.includes(s)) && simSlugs.every((s) => mOpts.includes(s)),
+    JSON.stringify({ mOpts, discSlugs }),
+  )
+  await pickPlayer(m, pname(p0))
+  await m.selectOption('select[aria-label="选择赛事"]', 'current')
+  await m.waitForTimeout(170)
+  await m.selectOption('select[aria-label="选择预计成绩"]', 'champion')
+  await m.getByRole('button', { name: '添加假设' }).click()
+  await m.waitForTimeout(440)
+  const mWfText = norm(await m.locator('[data-testid="whatif-drawer"]').innerText())
+  check(
+    'mobile adding an assumption updates the drawer pill, impact card list and topbar badge (no overflow)',
+    mWfText.includes('1 条假设') && (await m.locator('[data-testid="whatif-drawer-count"]').count()) === 1 &&
+      (await m.locator('[data-testid="whatif-drawer"] ul li button').count()) >= 1 && mWfText.includes(pname(p0)) &&
+      (await m.locator('[data-testid="whatif-count"]').count()) === 1 && norm(await m.locator('[data-testid="whatif-count"]').innerText()) === '1' &&
+      !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    mWfText.slice(0, 140),
+  )
+  await m.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
+  await m.waitForTimeout(320)
+  await m.locator('[data-testid="bottom-tab-rankings"]').click()
+  await m.waitForTimeout(260)
+  check(
+    'closing the sheet keeps the assumption as a topbar 推演 badge (count 1)',
+    (await m.locator('[data-testid="whatif-drawer"]').count()) === 0 && norm(await m.locator('[data-testid="whatif-count"]').innerText()) === '1',
+  )
+  await m.locator('[data-testid="next-strip-simulate"]').click()
+  await m.waitForSelector('[data-testid="whatif-drawer"]')
+  await m.waitForTimeout(340)
+  check(
+    'mobile next-stop micro strip 推演 reopens the sheet with the existing assumption',
+    (await m.locator('[data-testid="whatif-drawer-count"]').count()) === 1 && (await m.locator('[data-testid="whatif-drawer"] ul li button').count()) >= 1,
+  )
+  await m.getByRole('button', { name: '清空全部假设' }).click()
+  await m.waitForTimeout(300)
+  check(
+    'mobile 清空全部假设 clears badge, pill and impact list',
+    (await m.locator('[data-testid="whatif-count"]').count()) === 0 && (await m.locator('[data-testid="whatif-drawer-count"]').count()) === 0 &&
+      (await m.locator('[data-testid="whatif-drawer"] ul li button').count()) === 0,
+  )
+  await m.locator('[data-testid="whatif-drawer"] button[aria-label="关闭推演"]').click()
+  await m.waitForTimeout(300)
+  check('mobile 关闭推演 dismisses the bottom sheet (no overflow)', (await m.locator('[data-testid="whatif-drawer"]').count()) === 0 && !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)))
+
+  // ---- mobile data status modal (bottom sheet) + refresh
+  await m.locator('[data-testid="status-pill"]').click()
+  await m.waitForSelector('[data-testid="status-modal"]')
+  await m.waitForTimeout(340)
+  const smBox = await m.locator('[data-testid="status-modal"] .anim-sheet').boundingBox()
+  const mStatusText = norm(await m.locator('[data-testid="status-modal"]').innerText())
+  check(
+    'mobile status pill opens 数据状态 as a bottom sheet with groups, 双口径恒等 and plain-language copy (no overflow)',
+    !!smBox && smBox.width >= 380 && Math.abs(smBox.y + smBox.height - 844) <= 2 &&
+      mStatusText.includes('两种口径，一句话看懂') && mStatusText.includes('£0 对账通过') && mStatusText.includes('双口径恒等 ✓') &&
+      mStatusText.includes(`${g.all.ok}/${g.all.checked}`) && !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    JSON.stringify({ smBox, text: mStatusText.slice(0, 100) }),
+  )
+  await m.locator('[data-testid="refresh-data"]').click()
+  await m.waitForTimeout(1100)
+  const mToast = norm(await m.locator('body').innerText())
+  check(
+    'mobile 刷新数据 inside modal bypasses cache (?t=) and reports snapshot time',
+    bustedM.length >= 1 && mToast.includes('数据已刷新') && mToast.includes('快照') && /刷新数据/.test(norm(await m.locator('[data-testid="refresh-data"]').innerText())),
+    `busted=${bustedM.length}`,
+  )
+  await m.locator('[data-testid="status-modal"] button[aria-label="关闭"]').click()
+  await m.waitForTimeout(300)
+  check('mobile 关闭 dismisses status modal', (await m.locator('[data-testid="status-modal"]').count()) === 0)
+
+  // ---- mobile player drawer bottom sheet + quick simulate handoff
+  await m.locator('[data-testid="bottom-tab-rankings"]').click()
+  await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
+  await m.waitForTimeout(260)
+  await m.locator('[data-testid="rankings-list"] .rank-row').first().click()
+  await m.waitForSelector('[data-testid="player-drawer"]')
+  await m.waitForTimeout(360)
+  const pBox = await m.locator('[data-testid="player-drawer"] aside').boundingBox()
+  const mDrawerText = norm(await m.locator('[data-testid="player-drawer"]').innerText())
+  check(
+    'mobile player row opens a bottom-sheet drawer (bridge, stats, honour dots, deductions, timeline, quick simulate)',
+    !!pBox && pBox.width >= 380 && Math.abs(pBox.y + pBox.height - 844) <= 2 &&
+      mDrawerText.includes('官方 → 预览') && mDrawerText.includes('快速推演该球员') && mDrawerText.includes('三大赛荣誉') &&
+      mDrawerText.includes('未来逐站待扣清单') && mDrawerText.includes('扣分时间轴') && mDrawerText.includes('单赛季积分构成') &&
+      (await m.locator('[data-testid="drawer-honours"] .gs-dot-wrap').count()) === (p0Honour ? 3 : 0) &&
+      !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+    JSON.stringify({ pBox, text: mDrawerText.slice(0, 100) }),
+  )
+  await m.locator('[data-testid="drawer-simulate"]').click()
+  await m.waitForSelector('[data-testid="whatif-drawer"]')
+  await m.waitForTimeout(340)
+  const mSeedText = norm(await m.locator('[data-testid="whatif-drawer"]').innerText())
+  check(
+    'mobile 快速推演该球员 opens What-If bottom sheet pre-seeded with that player',
+    (await m.locator('[data-testid="player-drawer"]').count()) === 0 && mSeedText.includes(pname(p0)) &&
+      (await m.locator('[data-testid="whatif-player-input"]').count()) === 0 &&
+      (await m.locator('[data-testid="whatif-drawer"] button[aria-label="更换球员"]').count()) === 1,
+    mSeedText.slice(0, 120),
+  )
+  await m.keyboard.press('Escape')
+  await m.waitForTimeout(320)
+  check(
+    'mobile Escape closes What-If sheet; rankings remain usable with no overflow',
+    (await m.locator('[data-testid="whatif-drawer"]').count()) === 0 &&
+      (await m.locator('[data-testid="rankings-view"]').isVisible()) &&
+      !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+  )
+  const mSafe = await m.evaluate(() => ({
+    bg: getComputedStyle(document.querySelector('.safe-top')).backgroundColor,
+    theme: document.documentElement.getAttribute('data-theme'),
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+  }))
+  check(
+    'mobile dark theme + iOS safe-area strip: charcoal bg #101312, felt-green safe-top #0f4c35',
+    mSafe.theme === 'dark' && mSafe.bodyBg === 'rgb(16, 19, 18)' && mSafe.bg === 'rgb(15, 76, 53)',
+    JSON.stringify(mSafe),
   )
   await mctx.close()
 
