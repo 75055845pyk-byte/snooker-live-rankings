@@ -63,6 +63,15 @@ const focusMatchEvent = matchesDoc.events.find((e) => e.status === 'in_progress'
 const focusPhaseText = ({ in_progress: '进行中', today_start: '今日开赛', upcoming: '未开赛', completed: '已完赛' })[focusMatchEvent.status] || ''
 const whatIfTarget = rankings.currentEvent
 const focusSimLabel = whatIfTarget && focusMatchEvent && whatIfTarget.slug !== focusMatchEvent.seriesKey ? `推演${whatIfTarget.shortZh || '下站'}` : '推演本站'
+const focusEventMatches = matchesDoc.matches.filter((m) => Number(m.eventId) === Number(focusMatchEvent.id))
+const focusDoneMatches = focusEventMatches.filter((m) => m.status === 'completed')
+const focusPendingCount = focusEventMatches.filter((m) => m.status === 'pending').length
+const focusLiveCount = focusEventMatches.filter((m) => m.status === 'live').length
+const focusExpectProgress = focusLiveCount > 0 || (focusDoneMatches.length > 0 && focusPendingCount > 0)
+const recentFocusDone = [...focusDoneMatches].reverse().slice(0, 4)
+const nonCompletedCount = matchesDoc.matches.filter((m) => m.status !== 'completed').length
+const compactUpcomingExpected = recentFocusDone.length > 0 ? Math.min(4, nonCompletedCount) : Math.min(8, matchCount)
+const defaultAllRowCount = recentFocusDone.length > 0 ? compactUpcomingExpected + recentFocusDone.length : Math.min(8, matchCount)
 
 const gbp = (n) => '£' + Math.round(n).toLocaleString('en-US')
 const sgbp = (n) => (!n ? '£0' : (n > 0 ? '+' : '-') + '£' + Math.abs(Math.round(n)).toLocaleString('en-US'))
@@ -207,8 +216,28 @@ try {
         : true),
     JSON.stringify({ heroKickoffText, heroKickoffExpected, heroStrapText, heroStrapExpected }),
   )
+  const heroProgressLoc = page.locator('[data-testid="schedule-focus"] [data-testid="hero-progress"]')
+  const heroProgressText = (await heroProgressLoc.count()) ? norm(await heroProgressLoc.innerText()) : ''
+  const expectedProgressText = [
+    focusDoneMatches.length > 0 ? `已完 ${focusDoneMatches.length} 场` : null,
+    focusPendingCount > 0 ? `待赛 ${focusPendingCount} 场` : null,
+    focusLiveCount > 0 ? `进行中 ${focusLiveCount} 场` : null,
+  ].filter(Boolean).join(' · ')
+  check(
+    `Hero 标题副行 shows focus event progress: ${expectedProgressText || '(none)'}`,
+    focusExpectProgress
+      ? (await heroProgressLoc.count()) === 1 &&
+        (focusDoneMatches.length === 0 || heroProgressText.includes(`已完 ${focusDoneMatches.length} 场`)) &&
+        (focusPendingCount === 0 || heroProgressText.includes(`待赛 ${focusPendingCount} 场`)) &&
+        (focusLiveCount === 0 || heroProgressText.includes(`进行中 ${focusLiveCount} 场`))
+      : (await heroProgressLoc.count()) === 0,
+    heroProgressText,
+  )
 
   const matchRows = page.locator('[data-testid="match-row"]')
+  const upcomingRows = page.locator('[data-testid="match-row"]:not([data-recent="true"])')
+  const recentRows = page.locator('[data-testid="match-row"][data-recent="true"]')
+  const recentBox = page.locator('[data-testid="match-recent-results"]')
   const firstMatchText = norm(await matchRows.first().innerText())
   const firstGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   const firstTimeHeadText = norm(await page.locator('[data-testid="match-time-head"]').first().innerText())
@@ -218,8 +247,9 @@ try {
     ? (isTodayMatch(firstRowMatch) ? '今日' : `${Number(firstRowMatch.dateBeijing.slice(5, 7))}/${Number(firstRowMatch.dateBeijing.slice(8, 10))}`)
     : '已完赛'
   check(
-    `近期对阵秩序表 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} rows grouped by date/stage + time rail`,
-    matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 36 && firstMatchBox.height <= 72 &&
+    `近期对阵秩序表 is the schedule home core: ${matchCount} fixtures, default shows ${compactUpcomingExpected} upcoming${recentFocusDone.length ? ` + ${recentFocusDone.length} latest results` : ''} (${defaultAllRowCount} rows) grouped by date/stage + time rail`,
+    matchCount > 8 && (await matchRows.count()) === defaultAllRowCount && (await upcomingRows.count()) === compactUpcomingExpected &&
+      !!firstMatchBox && firstMatchBox.height >= 36 && firstMatchBox.height <= 72 &&
       firstGroupHeadText.includes(firstDateExpect) && firstGroupHeadText.includes(matchMetaLabel(firstRowMatch)) &&
       firstTimeHeadText.includes(firstTimeExpect) &&
       firstMatchText.includes(shortNameOf(firstRowMatch.player1)) && firstMatchText.includes(shortNameOf(firstRowMatch.player2)) &&
@@ -227,13 +257,62 @@ try {
       (await page.locator('[data-testid="match-odds"]').count()) === 0 && oddsDoc.matches.length === 0,
     `${firstGroupHeadText} | ${firstTimeHeadText} || ${firstMatchText} | h=${firstMatchBox?.height}`,
   )
+  const recentBoxBox = recentFocusDone.length ? await recentBox.boundingBox() : null
+  const recentFirst = recentFocusDone[0]
+  const recentFirstText = recentFirst ? norm(await page.locator(`[data-testid="match-row"][data-recent="true"][data-match-id="${recentFirst.id}"]`).innerText()) : ''
+  const recentAllText = (await page.locator('[data-testid="match-recent-all"]').count()) ? norm(await page.locator('[data-testid="match-recent-all"]').innerText()) : ''
+  const recentHeadText = (await page.locator('[data-testid="match-recent-head"]').count()) ? norm(await page.locator('[data-testid="match-recent-head"]').innerText()) : ''
   check(
-    `近期对阵 filters carry counts: 全部 ${matchCount} / 今日 ${matchTodayCount} / 大师赛 ${matchMastersCount} / 德国赛 ${matchGermanCount}`,
+    `默认全部视图露出 已完赛 · 最新赛果：${recentFocusDone.length} 场真实比分 + 查看全部 ${matchCompletedCount} 场 →，桌面首屏可见`,
+    recentFocusDone.length === 0 || (
+      (await recentBox.count()) === 1 && (await recentBox.isVisible()) &&
+      (await recentRows.count()) === recentFocusDone.length &&
+      recentHeadText.includes('已完赛 · 最新赛果') && recentAllText.includes(`查看全部 ${matchCompletedCount} 场 →`) &&
+      recentFirstText.includes(`${recentFirst.score1} - ${recentFirst.score2}`) && recentFirstText.includes('完赛') &&
+      recentFirstText.includes(shortNameOf(recentFirst.player1)) && recentFirstText.includes(shortNameOf(recentFirst.player2)) &&
+      (await recentRows.evaluateAll((els) => els.map((e) => e.dataset.matchId))).join(',') === recentFocusDone.map((m) => m.id).join(',') &&
+      (await recentRows.evaluateAll((els) => els.map((e) => e.dataset.status))).every((s) => s === 'completed') &&
+      !!recentBoxBox && recentBoxBox.y >= 0 && recentBoxBox.y + recentBoxBox.height <= 900
+    ),
+    JSON.stringify({ recentBoxBox, recentAllText, recentFirstText: recentFirstText.slice(0, 90) }),
+  )
+  const completedTab = page.locator('[data-testid="match-filter-completed"]')
+  const completedTabText = (await completedTab.count()) ? norm(await completedTab.innerText()) : ''
+  check(
+    `近期对阵 filters carry counts: 全部 ${matchCount} / 今日 ${matchTodayCount}${matchCompletedCount > 0 ? ` / 已完赛 ${matchCompletedCount}` : ''} / 大师赛 ${matchMastersCount} / 德国赛 ${matchGermanCount}`,
     norm(await page.locator('[data-testid="match-filter-all"]').innerText()).includes(`全部 ${matchCount}`) &&
       norm(await page.locator('[data-testid="match-filter-today"]').innerText()).includes(`今日 ${matchTodayCount}`) &&
+      (matchCompletedCount > 0 ? (await completedTab.count()) === 1 && completedTabText.includes(`已完赛 ${matchCompletedCount}`) : (await completedTab.count()) === 0) &&
       norm(await page.locator('[data-testid="match-filter-masters"]').innerText()).includes(`大师赛 ${matchMastersCount}`) &&
       norm(await page.locator('[data-testid="match-filter-german"]').innerText()).includes(`德国赛 ${matchGermanCount}`),
   )
+  if (matchCompletedCount > 0) {
+    await page.locator('[data-testid="match-recent-all"]').click()
+    await page.waitForTimeout(240)
+    const completedDefault = Math.min(8, matchCompletedCount)
+    const completedActive = await page.locator('[data-testid="match-filter-completed"]').getAttribute('data-active')
+    const completedStatuses = await matchRows.evaluateAll((els) => els.map((e) => e.dataset.status))
+    check(
+      `已完赛 · 最新赛果 查看全部 → switches to 已完赛 filter: compact hidden, ${completedDefault} completed rows default + 展开全部 ${matchCompletedCount} 场`,
+      completedActive === 'true' && (await recentBox.count()) === 0 &&
+        (await matchRows.count()) === completedDefault && completedStatuses.every((s) => s === 'completed') &&
+        norm(await page.locator('[data-testid="match-expand"]').innerText()).includes(`展开全部 ${matchCompletedCount} 场`),
+      JSON.stringify({ completedActive, rows: await matchRows.count(), hasRecent: await recentBox.count() }),
+    )
+    await page.locator('[data-testid="match-expand"]').click()
+    await page.waitForTimeout(240)
+    check(
+      `已完赛 filter 展开全部 lists all ${matchCompletedCount} finished scores (all data-status=completed)`,
+      (await matchRows.count()) === matchCompletedCount &&
+        (await matchRows.evaluateAll((els) => els.map((e) => e.dataset.status))).every((s) => s === 'completed'),
+    )
+    await page.locator('[data-testid="match-filter-all"]').click()
+    await page.waitForTimeout(240)
+    check(
+      `switching back to 全部 restores ${compactUpcomingExpected} upcoming + 已完赛 · 最新赛果 ${recentFocusDone.length} rows`,
+      (await recentBox.count()) === 1 && (await upcomingRows.count()) === compactUpcomingExpected && (await recentRows.count()) === recentFocusDone.length,
+    )
+  }
   // filter 今日 (includes next-day 00:00–05:00 late-night UK session)
   await page.locator('[data-testid="match-filter-today"]').click()
   await page.waitForTimeout(200)
@@ -282,12 +361,17 @@ try {
   )
   await page.locator('[data-testid="match-filter-all"]').click()
   await page.waitForTimeout(220)
-  check('switching filter back to 全部 resets to the default 8 rows', (await matchRows.count()) === 8)
+  check(
+    `switching filter back to 全部 resets to default ${defaultAllRowCount} rows (${compactUpcomingExpected} upcoming${recentFocusDone.length ? ` + ${recentFocusDone.length} latest results` : ''})`,
+    (await matchRows.count()) === defaultAllRowCount && (await upcomingRows.count()) === compactUpcomingExpected &&
+      (recentFocusDone.length === 0 || (await recentBox.count()) === 1),
+  )
   await page.locator('[data-testid="match-expand"]').click()
   await page.waitForTimeout(250)
   check(
-    `match 展开全部 shows all ${matchCount} fixtures (kickoff-sorted upcoming first, then completed results at group end)`,
+    `match 展开全部 shows all ${matchCount} fixtures (kickoff-sorted upcoming first, then completed results at group end; compact block folded in)`,
     (await matchRows.count()) === matchCount &&
+      (await recentBox.count()) === 0 &&
       norm(await page.locator('[data-testid="match-expand"]').innerText()).includes('收起') &&
       norm(await page.locator('[data-testid="match-time-head"]').first().innerText()).includes(firstTimeExpect),
   )
@@ -308,7 +392,13 @@ try {
     JSON.stringify({ done: await doneRows.count(), matchCompletedCount, firstDone: firstDone?.id, firstDoneText: firstDoneText.slice(0, 80) }),
   )
   await page.locator('[data-testid="match-expand"]').click()
-  await page.waitForTimeout(200)
+  await page.waitForTimeout(240)
+  check(
+    `collapsing 全部 restores compact 已完赛 · 最新赛果 block (${defaultAllRowCount} default rows, 展开全部 ${matchCount} 场)`,
+    (await matchRows.count()) === defaultAllRowCount &&
+      (recentFocusDone.length === 0 || ((await recentBox.count()) === 1 && (await recentRows.count()) === recentFocusDone.length)) &&
+      norm(await page.locator('[data-testid="match-expand"]').innerText()).includes(`展开全部 ${matchCount} 场`),
+  )
 
   // ---- station agenda v2: dedup dates/venues, micro badges, merged CL series, precise phases ----
   const agendaText = norm(await page.locator('[data-testid="schedule-agenda"]').innerText())
@@ -1505,6 +1595,7 @@ try {
     !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 440 && mFocusBox.y + mFocusBox.height <= 788 &&
       mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes(focusPhaseText) &&
       mHeroKickoff === heroKickoffExpected &&
+      (!focusExpectProgress || (mFocus.includes(`已完 ${focusDoneMatches.length} 场`) && mFocus.includes(`待赛 ${focusPendingCount} 场`))) &&
       !mFocus.includes('Mat...') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
       (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
@@ -1525,9 +1616,60 @@ try {
   })
   check(
     `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures below the 7:5 Hero (target >= 2, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
-    mMatchesFirst.total === 8 && mMatchesFirst.visible >= 2 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
+    mMatchesFirst.total === defaultAllRowCount && mMatchesFirst.visible >= 2 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
     JSON.stringify(mMatchesFirst),
   )
+  const mFilterInfo = await m.evaluate(() => {
+    const el = document.querySelector('[data-testid="match-filters"]')
+    if (!el) return null
+    const cs = getComputedStyle(el)
+    return {
+      tabs: [...el.querySelectorAll('button')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()),
+      sw: el.scrollWidth, cw: el.clientWidth, ox: cs.overflowX, sbw: cs.scrollbarWidth,
+      nativeH: el.offsetHeight - el.clientHeight,
+      over: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  const expectedTabCount = matchCompletedCount > 0 ? 5 : 4
+  check(
+    `mobile filter rail holds ${expectedTabCount} tabs${matchCompletedCount > 0 ? ` incl 已完赛 ${matchCompletedCount}` : ''} with hidden-scrollbar horizontal scroll and no page overflow`,
+    !!mFilterInfo && mFilterInfo.tabs.length === expectedTabCount &&
+      (matchCompletedCount === 0 || mFilterInfo.tabs.some((t) => t.includes(`已完赛 ${matchCompletedCount}`))) &&
+      mFilterInfo.ox === 'auto' && mFilterInfo.sbw === 'none' && mFilterInfo.nativeH === 0 && !mFilterInfo.over,
+    JSON.stringify(mFilterInfo),
+  )
+  const mRecent = m.locator('[data-testid="match-recent-results"]')
+  const mRecentRows = m.locator('[data-testid="match-row"][data-recent="true"]')
+  check(
+    `mobile default 全部 view carries 已完赛 · 最新赛果 compact block with ${recentFocusDone.length} real scores + 查看全部 ${matchCompletedCount} 场 →`,
+    recentFocusDone.length === 0 || (
+      (await mRecent.count()) === 1 && (await mRecent.isVisible()) && (await mRecentRows.count()) === recentFocusDone.length &&
+      norm(await m.locator('[data-testid="match-recent-all"]').innerText()).includes(`查看全部 ${matchCompletedCount} 场 →`)
+    ),
+  )
+  if (matchCompletedCount > 0) {
+    await m.locator('[data-testid="match-recent-all"]').click()
+    await m.waitForTimeout(280)
+    await m.evaluate(() => window.scrollTo(0, 0))
+    await m.waitForTimeout(160)
+    const mCompletedActive = await m.locator('[data-testid="match-filter-completed"]').getAttribute('data-active')
+    const mCompletedRows = await m.locator('[data-testid="match-row"]').count()
+    const mCompletedStatuses = await m.locator('[data-testid="match-row"]').evaluateAll((els) => els.map((e) => e.dataset.status))
+    const mRecentHidden = await m.locator('[data-testid="match-recent-results"]').count()
+    check(
+      `mobile 查看全部 → 已完赛 filter shows ${Math.min(8, matchCompletedCount)} completed rows by default, compact hidden, no overflow`,
+      mCompletedActive === 'true' && mCompletedRows === Math.min(8, matchCompletedCount) &&
+        mCompletedStatuses.every((s) => s === 'completed') && mRecentHidden === 0 &&
+        !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+      JSON.stringify({ mCompletedActive, mCompletedRows, mRecentHidden }),
+    )
+    await m.locator('[data-testid="match-filter-all"]').click()
+    await m.waitForTimeout(260)
+    check(
+      'mobile switching back to 全部 restores compact 已完赛 · 最新赛果 block',
+      (await mRecent.count()) === 1 && (await mRecentRows.count()) === recentFocusDone.length,
+    )
+  }
   await m.locator('[data-testid="schedule-go-rankings"]').click()
   await m.waitForSelector('[data-testid="rankings-list"] .rank-row')
   await m.waitForTimeout(280)

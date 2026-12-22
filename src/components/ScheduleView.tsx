@@ -18,9 +18,11 @@ import { Flag, TelemetryBar } from './ui'
 
 type Phase = 'in_progress' | 'today_start' | 'upcoming' | 'completed'
 type PhaseOrFinished = Phase | 'finished'
-type MatchFilter = 'all' | 'today' | 'masters' | 'german'
+type MatchFilter = 'all' | 'today' | 'completed' | 'masters' | 'german'
 
 const RECENT_MATCH_LIMIT = 8
+const COMPACT_UPCOMING_LIMIT = 4
+const COMPACT_RESULTS_LIMIT = 4
 const CL_SERIES_KEY = 'championship-league'
 
 function itemPhase(item: ScheduleItem, me: MatchEventInfo | undefined, today: string): PhaseOrFinished {
@@ -176,12 +178,14 @@ function MatchOrderRow({
   duplicateSurnames,
   rankById,
   onOpenPlayer,
+  recent = false,
 }: {
   m: MatchEntry
   odds?: OddsMatchRef
   duplicateSurnames: Set<string>
   rankById: Map<number, number>
   onOpenPlayer?: (id: number) => void
+  recent?: boolean
 }) {
   const done = m.status === 'completed'
   const live = m.status === 'live'
@@ -253,6 +257,7 @@ function MatchOrderRow({
     <li
       className="swiss-mrow"
       data-testid="match-row"
+      data-recent={recent ? 'true' : undefined}
       data-series={m.seriesKey || ''}
       data-match-id={m.id}
       data-status={m.status}
@@ -695,6 +700,74 @@ export function ScheduleView({
     return map
   }, [oddsDoc])
 
+  // ---- 站级赛程：冠军联赛多组折叠为一张父级赛事卡 ----
+  const agendaGroups: AgendaGroup[] = useMemo(() => {
+    const map = new Map<string, ScheduleItem[]>()
+    for (const it of [...schedule.current, ...schedule.remaining]) {
+      const key = it.slug === CL_SERIES_KEY ? CL_SERIES_KEY : `event:${it.id}`
+      const arr = map.get(key) ?? []
+      arr.push(it)
+      map.set(key, arr)
+    }
+    const groups: AgendaGroup[] = []
+    for (const [key, items] of map) {
+      const sorted = [...items].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+      const start = sorted[0].start
+      const end = sorted.reduce((m, it) => (it.end > m ? it.end : m), sorted[0].end)
+      const isCl = key === CL_SERIES_KEY
+      let active: ScheduleItem | undefined
+      if (isCl) {
+        const phaseOf = (it: ScheduleItem) => itemPhase(it, matchEventsById.get(Number(it.id)), today)
+        active =
+          sorted.find((it) => phaseOf(it) === 'in_progress' || phaseOf(it) === 'today_start') ||
+          sorted.find((it) => phaseOf(it) === 'upcoming') ||
+          sorted[sorted.length - 1]
+      }
+      groups.push({ key, series: isCl, items: sorted, start, end, active })
+    }
+    groups.sort((a, b) => a.start.localeCompare(b.start))
+    return groups
+  }, [schedule.current, schedule.remaining, matchEventsById, today])
+
+  // ---- 焦点条 ----
+  const focus = useMemo(() => {
+    if (!agendaGroups.length) return null
+    const scored = agendaGroups.map((g) => {
+      const target = g.series ? g.active || g.items[0] : g.items[0]
+      const phase = itemPhase(target, matchEventsById.get(Number(target.id)), today)
+      const score = phase === 'in_progress' ? 0 : phase === 'today_start' ? 1 : phase === 'upcoming' ? 2 : 3
+      return { g, target, phase, score }
+    })
+    scored.sort((a, b) => a.score - b.score || a.g.start.localeCompare(b.g.start))
+    const { g, target, phase } = scored[0]
+    const stageMatch = target.nameZh.match(/(第\s*\d+\s*组|冠军组)/)
+    const seriesName = target.nameZh.replace(/\s*(第\s*\d+\s*组|冠军组)\s*$/, '').trim() || target.nameZh
+    const title = g.series && stageMatch ? `${seriesName} · ${stageMatch[1]}` : target.nameZh
+    const venueLine = [target.venue, target.city].filter(Boolean).join(' · ')
+    return {
+      title,
+      datesLabel: target.datesLabel,
+      venueLine,
+      phase,
+      slug: target.slug ?? null,
+      targetId: target.id,
+      isSeries: g.series,
+    }
+  }, [agendaGroups, matchEventsById, today])
+
+  // Hero 标题副行里的焦点赛事进度：仅当存在混合状态（或 live）时展示 已完 X 场 · 待赛 Y 场 [· 进行中 Z 场]
+  const focusProgress = useMemo(() => {
+    if (!focus) return null
+    const evMatches = matchesList.filter((m) => Number(m.eventId) === Number(focus.targetId))
+    if (!evMatches.length) return null
+    const live = evMatches.filter((m) => m.status === 'live').length
+    const done = evMatches.filter((m) => m.status === 'completed').length
+    const pending = evMatches.length - live - done
+    const kinds = (live > 0 ? 1 : 0) + (done > 0 ? 1 : 0) + (pending > 0 ? 1 : 0)
+    if (kinds < 2 && live === 0) return null
+    return { live, done, pending }
+  }, [focus, matchesList])
+
   // ---- 「近期对阵」筛选与展开 ----
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('all')
   const [showAllMatches, setShowAllMatches] = useState(false)
@@ -706,18 +779,35 @@ export function ScheduleView({
     () => ({
       all: matchesList.length,
       today: matchesList.filter((m) => isTodayFixture(m, today, tomorrow)).length,
+      completed: matchesList.filter((m) => m.status === 'completed').length,
       masters: matchesList.filter((m) => m.seriesKey === 'masters').length,
       german: matchesList.filter((m) => m.seriesKey === 'german-masters').length,
     }),
     [matchesList, today, tomorrow],
   )
+  const completedMatches = useMemo(() => matchesList.filter((m) => m.status === 'completed'), [matchesList])
+  // 默认折叠态「已完赛 · 最新赛果」：焦点赛事最后登记的 4 场，最新在前
+  const recentFocusCompleted = useMemo(() => {
+    if (!focus) return []
+    return matchesList
+      .filter((m) => Number(m.eventId) === Number(focus.targetId) && m.status === 'completed')
+      .reverse()
+      .slice(0, COMPACT_RESULTS_LIMIT)
+  }, [focus, matchesList])
   const filteredMatches = useMemo(() => {
     if (matchFilter === 'today') return matchesList.filter((m) => isTodayFixture(m, today, tomorrow))
+    if (matchFilter === 'completed') return completedMatches
     if (matchFilter === 'masters') return matchesList.filter((m) => m.seriesKey === 'masters')
     if (matchFilter === 'german') return matchesList.filter((m) => m.seriesKey === 'german-masters')
     return matchesList
-  }, [matchesList, matchFilter, today, tomorrow])
-  const visibleMatches = showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
+  }, [completedMatches, matchesList, matchFilter, today, tomorrow])
+  const showRecentResults = matchFilter === 'all' && !showAllMatches && recentFocusCompleted.length > 0
+  const visibleMatches = useMemo(() => {
+    if (showRecentResults) {
+      return matchesList.filter((m) => m.status !== 'completed').slice(0, COMPACT_UPCOMING_LIMIT)
+    }
+    return showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
+  }, [filteredMatches, matchesList, showAllMatches, showRecentResults])
 
   // 先按 日期 + 赛事/组别/BO 分组，再按 开球时间档 形成左侧宽时间轨；无开球时间的完赛场归入「已完赛」
   const groupedMatchSections = useMemo(() => {
@@ -754,66 +844,12 @@ export function ScheduleView({
   const matchFilterTabs: { key: MatchFilter; label: string }[] = [
     { key: 'all', label: '全部' },
     { key: 'today', label: '今日' },
+    ...(filterCounts.completed > 0 ? [{ key: 'completed' as const, label: '已完赛' }] : []),
     { key: 'masters', label: '大师赛' },
     { key: 'german', label: '德国赛' },
   ]
 
-  // ---- 站级赛程：冠军联赛多组折叠为一张父级赛事卡 ----
-  const agendaGroups: AgendaGroup[] = useMemo(() => {
-    const map = new Map<string, ScheduleItem[]>()
-    for (const it of [...schedule.current, ...schedule.remaining]) {
-      const key = it.slug === CL_SERIES_KEY ? CL_SERIES_KEY : `event:${it.id}`
-      const arr = map.get(key) ?? []
-      arr.push(it)
-      map.set(key, arr)
-    }
-    const groups: AgendaGroup[] = []
-    for (const [key, items] of map) {
-      const sorted = [...items].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
-      const start = sorted[0].start
-      const end = sorted.reduce((m, it) => (it.end > m ? it.end : m), sorted[0].end)
-      const isCl = key === CL_SERIES_KEY
-      let active: ScheduleItem | undefined
-      if (isCl) {
-        const phaseOf = (it: ScheduleItem) => itemPhase(it, matchEventsById.get(Number(it.id)), today)
-        active =
-          sorted.find((it) => phaseOf(it) === 'in_progress' || phaseOf(it) === 'today_start') ||
-          sorted.find((it) => phaseOf(it) === 'upcoming') ||
-          sorted[sorted.length - 1]
-      }
-      groups.push({ key, series: isCl, items: sorted, start, end, active })
-    }
-    groups.sort((a, b) => a.start.localeCompare(b.start))
-    return groups
-  }, [schedule.current, schedule.remaining, matchEventsById, today])
-
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({})
-
-  // ---- 焦点条 ----
-  const focus = useMemo(() => {
-    if (!agendaGroups.length) return null
-    const scored = agendaGroups.map((g) => {
-      const target = g.series ? g.active || g.items[0] : g.items[0]
-      const phase = itemPhase(target, matchEventsById.get(Number(target.id)), today)
-      const score = phase === 'in_progress' ? 0 : phase === 'today_start' ? 1 : phase === 'upcoming' ? 2 : 3
-      return { g, target, phase, score }
-    })
-    scored.sort((a, b) => a.score - b.score || a.g.start.localeCompare(b.g.start))
-    const { g, target, phase } = scored[0]
-    const stageMatch = target.nameZh.match(/(第\s*\d+\s*组|冠军组)/)
-    const seriesName = target.nameZh.replace(/\s*(第\s*\d+\s*组|冠军组)\s*$/, '').trim() || target.nameZh
-    const title = g.series && stageMatch ? `${seriesName} · ${stageMatch[1]}` : target.nameZh
-    const venueLine = [target.venue, target.city].filter(Boolean).join(' · ')
-    return {
-      title,
-      datesLabel: target.datesLabel,
-      venueLine,
-      phase,
-      slug: target.slug ?? null,
-      targetId: target.id,
-      isSeries: g.series,
-    }
-  }, [agendaGroups, matchEventsById, today])
 
   // Hero 右区时间锚点与焦点对阵：live 优先，其次最近一场 upcoming，绝不把旧完赛当 NEXT MATCH
   const heroMatch = useMemo(() => pickFocusMatch(matchesList), [matchesList])
@@ -908,7 +944,7 @@ export function ScheduleView({
       {focus && (
         <section className="swiss-poster-band" data-testid="schedule-focus" aria-label="近期焦点赛事">
           {/* 左 7/12：台呢翠绿海报块 */}
-          <div className="swiss-hero-felt flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5">
+          <div className="swiss-hero-felt flex flex-col justify-between px-4 py-3 sm:px-6 sm:py-5">
             <span
               className="pointer-events-none absolute -bottom-5 right-3 select-none font-display text-[112px] font-extrabold leading-none text-white/[0.08] sm:text-[148px]"
               aria-hidden="true"
@@ -923,7 +959,7 @@ export function ScheduleView({
               </div>
 
               {heroMatch && (
-                <div className="mt-2 flex items-baseline gap-3">
+                <div className="mt-1.5 flex items-baseline gap-3 sm:mt-2">
                   <span
                     data-testid="hero-kickoff"
                     className={cx(
@@ -942,16 +978,47 @@ export function ScheduleView({
                 </div>
               )}
 
-              <h1 className="mt-2.5 text-[21px] font-bold leading-tight tracking-[-0.015em] text-[#ffffff] sm:text-[26px] lg:text-[28px]">
+              <h1 className="mt-2 text-[21px] font-bold leading-tight tracking-[-0.015em] text-[#ffffff] sm:mt-2.5 sm:text-[26px] lg:text-[28px]">
                 {focus.title}
               </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-[#d4e0d9]">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#d4e0d9] sm:mt-1">
                 <span className="num">{focus.datesLabel}</span>
                 {focus.venueLine && <span>· {focus.venueLine}</span>}
+                {focusProgress && (
+                  <span
+                    data-testid="hero-progress"
+                    className="num inline-flex items-center gap-x-1.5 whitespace-nowrap border border-white/25 bg-white/10 px-1.5 py-px text-[11px] font-bold leading-[1.55]"
+                  >
+                    {focusProgress.done > 0 && <span className="text-[#f6dc93]">已完 {focusProgress.done} 场</span>}
+                    {focusProgress.pending > 0 && (
+                      <>
+                        {focusProgress.done > 0 && (
+                          <span className="text-white/40" aria-hidden="true">
+                            ·
+                          </span>
+                        )}
+                        <span className="text-[#f4f7f5]">待赛 {focusProgress.pending} 场</span>
+                      </>
+                    )}
+                    {focusProgress.live > 0 && (
+                      <>
+                        {focusProgress.done > 0 || focusProgress.pending > 0 ? (
+                          <span className="text-white/40" aria-hidden="true">
+                            ·
+                          </span>
+                        ) : null}
+                        <span className="inline-flex items-center gap-1 text-[#ffb4ac]">
+                          <i className="ball-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
+                          进行中 {focusProgress.live} 场
+                        </span>
+                      </>
+                    )}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2">
+            <div className="relative z-10 mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
               <button
                 type="button"
                 onClick={onGoRankings}
@@ -1093,7 +1160,13 @@ export function ScheduleView({
 
               {filteredMatches.length === 0 ? (
                 <div className="sheet flex flex-col items-center gap-2.5 px-4 py-7 text-center text-[12.5px] text-muted">
-                  <span>{matchFilter === 'today' ? '今日及次日凌晨暂无待赛对阵' : '该筛选下暂无对阵'}</span>
+                  <span>
+                    {matchFilter === 'today'
+                      ? '今日及次日凌晨暂无待赛对阵'
+                      : matchFilter === 'completed'
+                        ? '暂无已完赛赛果'
+                        : '该筛选下暂无对阵'}
+                  </span>
                   {matchFilter !== 'all' && matchesList.length > 0 && (
                     <button
                       type="button"
@@ -1105,53 +1178,85 @@ export function ScheduleView({
                   )}
                 </div>
               ) : (
-                <div className="sheet" data-testid="matches-list">
-                  {groupedMatchSections.map((sec) => (
-                    <div key={sec.key} className="border-b border-line2 last:border-b-0">
-                      <div className="match-group-head" data-testid="match-group-head">
-                        <span className="num shrink-0 font-bold text-ink">{sec.dateLabel}</span>
-                        <span className="truncate font-medium text-ink2">{sec.metaLabel}</span>
-                      </div>
-
-                      {sec.timeSlots.map((slot) => (
-                        <div key={slot.key} className="swiss-time-slot">
-                          <div className="swiss-time-rail" data-testid="match-time-head">
-                            <div className="flex items-baseline gap-2 md:block">
-                              <span
-                                className={cx(
-                                  'num font-display font-extrabold leading-none text-ink',
-                                  slot.time ? 'text-[22px] md:text-[26px]' : 'text-[17px] md:text-[19px]',
-                                )}
-                              >
-                                {slot.time ?? '完赛'}
-                              </span>
-                              <span className="num text-[10.5px] font-semibold text-muted md:mt-1 md:block">
-                                {slot.items.length} 场
-                              </span>
-                            </div>
-                            {slot.lateNext && (
-                              <span className="border border-gold/50 bg-gold/12 px-1.5 py-px text-[10px] font-bold text-gold">
-                                次日凌晨
-                              </span>
-                            )}
+                <>
+                  {groupedMatchSections.length > 0 && (
+                    <div className="sheet" data-testid="matches-list">
+                      {groupedMatchSections.map((sec) => (
+                        <div key={sec.key} className="border-b border-line2 last:border-b-0">
+                          <div className="match-group-head" data-testid="match-group-head">
+                            <span className="num shrink-0 font-bold text-ink">{sec.dateLabel}</span>
+                            <span className="truncate font-medium text-ink2">{sec.metaLabel}</span>
                           </div>
-                          <ul className="min-w-0">
-                            {slot.items.map((m) => (
-                              <MatchOrderRow
-                                key={m.id}
-                                m={m}
-                                odds={oddsByKey.get(m.matchKey)}
-                                duplicateSurnames={duplicateSurnames}
-                                rankById={rankById}
-                                onOpenPlayer={onOpenPlayer}
-                              />
-                            ))}
-                          </ul>
+
+                          {sec.timeSlots.map((slot) => (
+                            <div key={slot.key} className="swiss-time-slot">
+                              <div className="swiss-time-rail" data-testid="match-time-head">
+                                <div className="flex items-baseline gap-2 md:block">
+                                  <span
+                                    className={cx(
+                                      'num font-display font-extrabold leading-none text-ink',
+                                      slot.time ? 'text-[22px] md:text-[26px]' : 'text-[17px] md:text-[19px]',
+                                    )}
+                                  >
+                                    {slot.time ?? '完赛'}
+                                  </span>
+                                  <span className="num text-[10.5px] font-semibold text-muted md:mt-1 md:block">
+                                    {slot.items.length} 场
+                                  </span>
+                                </div>
+                                {slot.lateNext && (
+                                  <span className="border border-gold/50 bg-gold/12 px-1.5 py-px text-[10px] font-bold text-gold">
+                                    次日凌晨
+                                  </span>
+                                )}
+                              </div>
+                              <ul className="min-w-0">
+                                {slot.items.map((m) => (
+                                  <MatchOrderRow
+                                    key={m.id}
+                                    m={m}
+                                    odds={oddsByKey.get(m.matchKey)}
+                                    duplicateSurnames={duplicateSurnames}
+                                    rankById={rankById}
+                                    onOpenPlayer={onOpenPlayer}
+                                  />
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
                         </div>
                       ))}
                     </div>
-                  ))}
-                </div>
+                  )}
+                  {showRecentResults && (
+                    <div className="sheet" data-testid="match-recent-results">
+                      <div className="match-recent-head" data-testid="match-recent-head">
+                        <span className="truncate">已完赛 · 最新赛果</span>
+                        <button
+                          type="button"
+                          onClick={() => setMatchFilter('completed')}
+                          data-testid="match-recent-all"
+                          className="match-recent-all"
+                        >
+                          查看全部 {filterCounts.completed} 场 →
+                        </button>
+                      </div>
+                      <ul className="min-w-0">
+                        {recentFocusCompleted.map((m) => (
+                          <MatchOrderRow
+                            key={m.id}
+                            m={m}
+                            recent
+                            odds={oddsByKey.get(m.matchKey)}
+                            duplicateSurnames={duplicateSurnames}
+                            rankById={rankById}
+                            onOpenPlayer={onOpenPlayer}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
               )}
 
               {filteredMatches.length > RECENT_MATCH_LIMIT && (
@@ -1162,7 +1267,11 @@ export function ScheduleView({
                   aria-expanded={showAllMatches}
                   className="inline-flex h-9 w-full items-center justify-center gap-1 border border-line2 bg-panel text-[12px] font-bold text-ink transition hover:border-ink hover:bg-panel2"
                 >
-                  {showAllMatches ? `收起，仅看最近 ${RECENT_MATCH_LIMIT} 场` : `展开全部 ${filteredMatches.length} 场`}
+                  {showAllMatches
+                    ? matchFilter === 'all' && recentFocusCompleted.length > 0
+                      ? '收起，仅看近期与最新赛果'
+                      : `收起，仅看最近 ${RECENT_MATCH_LIMIT} 场`
+                    : `展开全部 ${filteredMatches.length} 场`}
                   <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', showAllMatches && 'rotate-180')} />
                 </button>
               )}

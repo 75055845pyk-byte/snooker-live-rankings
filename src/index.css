@@ -1825,6 +1825,36 @@ button.gs-card:hover {
   font-weight: 650;
   color: var(--c-ink2);
 }
+.match-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--c-panel2) 78%, transparent);
+  border-bottom: 1px solid var(--c-line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-ink);
+}
+.match-recent-all {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--c-brand-text);
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+.match-recent-all:hover {
+  color: var(--c-brand);
+  text-decoration: underline;
+}
 .agenda-month-head {
   display: flex;
   align-items: center;
