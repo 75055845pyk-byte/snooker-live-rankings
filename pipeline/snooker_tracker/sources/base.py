@@ -58,6 +58,9 @@ class SourceBundle:
     # parsed main event pages (completed results + upcoming) for the same events, merged
     # with template=24 by player pair + round so finished scores survive the next refresh
     match_event_pages: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # parsed template=21 live-scores pages (recent + ongoing + imminent) for events active
+    # today; overlaid on the base rows with completed > live > pending priority
+    match_live_events: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class DataSource(ABC):

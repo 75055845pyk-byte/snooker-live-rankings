@@ -136,12 +136,15 @@ class HtmlSource(DataSource):
                 self.notes.append(f"invitational event page {eid} ({ev.get('name')}) unavailable: {exc}")
 
         # 4) concrete fixtures (template=24 upcoming) + results/upcoming from the main event
-        #    page (completed scores survive after matches drop off the upcoming list), one
-        #    fetch per source per event, cache-fallback; the provider abstraction keeps
+        #    page (completed scores survive after matches drop off the upcoming list) +
+        #    template=21 Live Scores for events active today (in_progress / today_start),
+        #    one fetch per source per event, cache-fallback; the provider abstraction keeps
         #    api.snooker.org t=6/7/14/15 pluggable later. Failures never block the refresh.
         match_events: dict[str, dict] = {}
         match_event_pages: dict[str, dict] = {}
-        from ..matches import HTML_EVENT_PAGE_PROVIDER, HTML_MATCH_PROVIDER, pick_match_events
+        match_live_events: dict[str, dict] = {}
+        from ..matches import (HTML_EVENT_PAGE_PROVIDER, HTML_LIVE_PROVIDER, HTML_MATCH_PROVIDER,
+                               event_active_today, merge_event_matches, pick_match_events)
         for ev in pick_match_events(cal_cur, self.today):
             eid = int(ev["id"])
             try:
@@ -171,6 +174,17 @@ class HtmlSource(DataSource):
                     self.notes.append(f"match event page {eid} ({ev.get('name')}) unparseable: {exc}")
             if page_doc:
                 match_event_pages[str(eid)] = page_doc
+            # template=21 live scores: only request for events active today (in_progress/today_start)
+            if event_active_today(ev, merge_event_matches(match_events.get(str(eid)), page_doc), self.today):
+                try:
+                    live_provider = HTML_LIVE_PROVIDER
+                    html_l = get(live_provider.cache_key(eid), live_provider.url(eid), live_provider.offline_name(eid),
+                                 allow_cache_fallback=True)
+                    match_live_events[str(eid)] = live_provider.parse(html_l, eid)
+                except FetchError as exc:
+                    self.notes.append(f"live scores page {eid} ({ev.get('name')}) unavailable: {exc}")
+                except Exception as exc:
+                    self.notes.append(f"live scores page {eid} ({ev.get('name')}) unparseable: {exc}")
 
         return SourceBundle(
             mode="html",
@@ -194,4 +208,5 @@ class HtmlSource(DataSource):
             draw_error=draw_error,
             match_events=match_events,
             match_event_pages=match_event_pages,
+            match_live_events=match_live_events,
         )

@@ -15,7 +15,8 @@ Business files compared: rankings.json, one_year.json, schedule.json, history.js
   * draws.json    : ignore builtAtUtc / event.pageGeneratedAt (optional next-event draw tree;
     bracket, results or stage-map changes DO trigger a refresh/deploy)
   * matches.json  : ignore generatedAtUtc / per-event pageGeneratedAt (optional concrete
-    fixtures; fixture, time, score or phase changes DO trigger a refresh/deploy)
+    fixtures + completed/live scores; fixture, kickoff time, live/completed score or
+    phase changes DO trigger a refresh/deploy)
   * odds.json     : ignore generatedAtUtc / updatedAtUtc / requestsUsedToday / fetchedAtUtc
     (optional pre-match odds; actual odds changes DO trigger a refresh/deploy)
   * meta.json     : ignored entirely

@@ -67,6 +67,8 @@ const focusEventMatches = matchesDoc.matches.filter((m) => Number(m.eventId) ===
 const focusDoneMatches = focusEventMatches.filter((m) => m.status === 'completed')
 const focusPendingCount = focusEventMatches.filter((m) => m.status === 'pending').length
 const focusLiveCount = focusEventMatches.filter((m) => m.status === 'live').length
+const focusLiveMatches = focusEventMatches.filter((m) => m.status === 'live')
+const heroLive = focusLiveMatches[0] || null
 const focusExpectProgress = focusLiveCount > 0 || (focusDoneMatches.length > 0 && focusPendingCount > 0)
 const recentFocusDone = [...focusDoneMatches].reverse().slice(0, 4)
 const nonCompletedCount = matchesDoc.matches.filter((m) => m.status !== 'completed').length
@@ -233,6 +235,22 @@ try {
       : (await heroProgressLoc.count()) === 0,
     heroProgressText,
   )
+  const heroScoreLoc = page.locator('[data-testid="schedule-focus"] [data-testid="hero-score"]')
+  const heroScoreCount = await heroScoreLoc.count()
+  const heroScoreText = heroScoreCount ? norm(await heroScoreLoc.innerText()) : ''
+  const heroScoreBg = heroScoreCount ? await heroScoreLoc.evaluate((el) => getComputedStyle(el).backgroundColor) : ''
+  check(
+    `Hero live scoreboard (crimson X : Y + LIVE / IN PLAY NOW / LIVE SCOREBOARD + 进度条 进行中 ${focusLiveCount} 场)`,
+    focusLiveCount === 0 || (
+      heroKickoffText === 'LIVE' && heroStrapText.includes('LIVE SCOREBOARD') &&
+      heroScoreCount === 1 && heroScoreText === `${heroLive.score1} : ${heroLive.score2}` &&
+      (await heroScoreLoc.getAttribute('data-live')) === 'true' &&
+      heroScoreBg === 'rgb(163, 32, 25)' &&
+      focusText.includes('IN PLAY NOW') && focusText.includes('实时更新中') &&
+      heroProgressText.includes(`进行中 ${focusLiveCount} 场`)
+    ),
+    JSON.stringify({ heroLive: heroLive?.id, heroKickoffText, heroStrapText, heroScoreText, heroScoreBg }),
+  )
 
   const matchRows = page.locator('[data-testid="match-row"]')
   const upcomingRows = page.locator('[data-testid="match-row"]:not([data-recent="true"])')
@@ -242,10 +260,10 @@ try {
   const firstGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   const firstTimeHeadText = norm(await page.locator('[data-testid="match-time-head"]').first().innerText())
   const firstMatchBox = await matchRows.first().boundingBox()
-  const firstTimeExpect = firstRowMatch.timeBeijing || '完赛'
+  const firstTimeExpect = firstRowMatch.timeBeijing || (firstRowMatch.status === 'live' ? '进行中' : '完赛')
   const firstDateExpect = firstRowMatch.dateBeijing
     ? (isTodayMatch(firstRowMatch) ? '今日' : `${Number(firstRowMatch.dateBeijing.slice(5, 7))}/${Number(firstRowMatch.dateBeijing.slice(8, 10))}`)
-    : '已完赛'
+    : (firstRowMatch.status === 'live' ? '进行中' : '已完赛')
   check(
     `近期对阵秩序表 is the schedule home core: ${matchCount} fixtures, default shows ${compactUpcomingExpected} upcoming${recentFocusDone.length ? ` + ${recentFocusDone.length} latest results` : ''} (${defaultAllRowCount} rows) grouped by date/stage + time rail`,
     matchCount > 8 && (await matchRows.count()) === defaultAllRowCount && (await upcomingRows.count()) === compactUpcomingExpected &&
@@ -262,6 +280,21 @@ try {
   const recentFirstText = recentFirst ? norm(await page.locator(`[data-testid="match-row"][data-recent="true"][data-match-id="${recentFirst.id}"]`).innerText()) : ''
   const recentAllText = (await page.locator('[data-testid="match-recent-all"]').count()) ? norm(await page.locator('[data-testid="match-recent-all"]').innerText()) : ''
   const recentHeadText = (await page.locator('[data-testid="match-recent-head"]').count()) ? norm(await page.locator('[data-testid="match-recent-head"]').innerText()) : ''
+  const liveRowsDefault = page.locator('[data-testid="match-row"][data-status="live"]:not([data-recent="true"])')
+  const liveDefaultCount = await liveRowsDefault.count()
+  const firstLiveText = liveDefaultCount ? norm(await liveRowsDefault.first().innerText()) : ''
+  const firstLiveShadow = liveDefaultCount ? await liveRowsDefault.first().evaluate((el) => getComputedStyle(el).boxShadow) : ''
+  check(
+    `秩序表 IN PLAY / 进行中 行置顶并高亮（${Math.min(focusLiveCount, compactUpcomingExpected)} 场 live：红底 + IN PLAY + 实时局分）`,
+    focusLiveCount === 0 || (
+      liveDefaultCount === Math.min(focusLiveCount, compactUpcomingExpected) &&
+      (await upcomingRows.first().getAttribute('data-status')) === 'live' &&
+      firstLiveText.includes('IN PLAY') && firstLiveText.includes('进行中') &&
+      firstLiveText.includes(`${heroLive.score1} - ${heroLive.score2}`) &&
+      firstLiveShadow !== 'none'
+    ),
+    JSON.stringify({ liveDefaultCount, firstLiveText: firstLiveText.slice(0, 120), firstLiveShadow }),
+  )
   check(
     `默认全部视图露出 已完赛 · 最新赛果：${recentFocusDone.length} 场真实比分 + 查看全部 ${matchCompletedCount} 场 →，桌面首屏可见`,
     recentFocusDone.length === 0 || (
@@ -1595,7 +1628,8 @@ try {
     !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 440 && mFocusBox.y + mFocusBox.height <= 788 &&
       mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes(focusPhaseText) &&
       mHeroKickoff === heroKickoffExpected &&
-      (!focusExpectProgress || (mFocus.includes(`已完 ${focusDoneMatches.length} 场`) && mFocus.includes(`待赛 ${focusPendingCount} 场`))) &&
+      (!focusExpectProgress || (mFocus.includes(`已完 ${focusDoneMatches.length} 场`) && mFocus.includes(`待赛 ${focusPendingCount} 场`) &&
+        (focusLiveCount === 0 || mFocus.includes(`进行中 ${focusLiveCount} 场`)))) &&
       !mFocus.includes('Mat...') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
       (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
@@ -1618,6 +1652,18 @@ try {
     `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures below the 7:5 Hero (target >= 2, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
     mMatchesFirst.total === defaultAllRowCount && mMatchesFirst.visible >= 2 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
     JSON.stringify(mMatchesFirst),
+  )
+  const mLiveRows = m.locator('[data-testid="match-row"][data-status="live"]:not([data-recent="true"])')
+  const mLiveCount = await mLiveRows.count()
+  const mLiveText = mLiveCount ? norm(await mLiveRows.first().innerText()) : ''
+  check(
+    `mobile 秩序表 IN PLAY live rows: ${mLiveCount} 场 进行中 + 实时局分${heroLive ? ` (${heroLive.score1} - ${heroLive.score2})` : ''}`,
+    focusLiveCount === 0 || (
+      mLiveCount >= Math.min(focusLiveCount, compactUpcomingExpected) &&
+      mLiveText.includes('IN PLAY') && mLiveText.includes('进行中') &&
+      mLiveText.includes(`${heroLive.score1} - ${heroLive.score2}`)
+    ),
+    JSON.stringify({ mLiveCount, mLiveText: mLiveText.slice(0, 110) }),
   )
   const mFilterInfo = await m.evaluate(() => {
     const el = document.querySelector('[data-testid="match-filters"]')

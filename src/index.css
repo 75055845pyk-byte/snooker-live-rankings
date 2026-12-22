@@ -533,8 +533,20 @@ body {
 .swiss-mrow:hover {
   background: var(--c-row-hover);
 }
+.swiss-mrow[data-status="live"] {
+  background: color-mix(in srgb, var(--c-danger) 6%, transparent);
+  box-shadow: inset 3px 0 0 var(--c-danger);
+}
 [data-theme="dark"] .swiss-mrow:hover {
   box-shadow: inset 3px 0 0 var(--c-brand);
+}
+[data-theme="dark"] .swiss-mrow[data-status="live"] {
+  background: color-mix(in srgb, var(--c-danger) 12%, transparent);
+  box-shadow: inset 3px 0 0 #ff6b61;
+}
+[data-theme="dark"] .swiss-mrow[data-status="live"]:hover {
+  background: color-mix(in srgb, var(--c-danger) 16%, transparent);
+  box-shadow: inset 3px 0 0 #ff6b61;
 }
 @media (min-width: 640px) {
   .swiss-mrow {

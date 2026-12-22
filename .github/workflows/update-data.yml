@@ -1,7 +1,8 @@
 name: Refresh data & deploy
 
-# 低频刷新（每 6 小时一次）+ 三个触发钩子：
-#   schedule             定时：UTC 每 6 小时的第 23 分（北京时间 08:23 / 14:23 / 20:23 / 02:23）
+# 刷新频率（比赛核心时段短周期 + 非核心时段低频保底）+ 三个触发钩子：
+#   schedule（比赛时段）   UTC 11:00–22:45 每 15 分钟一次（覆盖中国晚间 / 英国下午与晚间场次，跟进 template=21 实时局分）
+#   schedule（低频保底）   UTC 每 6 小时的第 23 分（北京时间 08:23 / 14:23 / 20:23 / 02:23）
 #   workflow_dispatch    手动：可选 force_deploy（默认 false）与 notify（默认 true）布尔参数
 #   repository_dispatch  外部 webhook / 脚本触发：event_type = refresh-rankings
 #
@@ -17,6 +18,10 @@ name: Refresh data & deploy
 
 on:
   schedule:
+    # 比赛核心时段（UTC 11:00–22:45，覆盖 11:00–22:00 主要场次）：每 15 分钟刷新一次实时比分
+    # 仅时间戳变动（generatedAtUtc / pageGeneratedAt）时 diff_data.py 判定无实质变化，自动跳过 commit & deploy
+    - cron: "*/15 11-22 * * *"
+    # 非核心时段低频保底：每 6 小时一次
     - cron: "23 */6 * * *"
   workflow_dispatch:
     inputs:

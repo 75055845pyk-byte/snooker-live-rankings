@@ -181,6 +181,33 @@ def test_diff_detects_matches_and_odds_business_change(tmp_path):
     # restore matches.json so the odds sub-check starts from an unchanged baseline
     _write(tmp_path / "new" / "matches.json", m)
 
+    # live in-play score updates are substantive (trigger commit/deploy); timestamp-only moves are not
+    m_live = {
+        "schemaVersion": 1, "generatedAtUtc": "2026-12-22T12:30:00Z", "today": "2026-12-22",
+        "events": [{"id": 2794, "pageGeneratedAt": "2026-12-22T12:18:00Z", "status": "in_progress"}],
+        "matches": [{"id": "2794:15", "status": "live", "score1": 1, "score2": 1}],
+    }
+    _write(tmp_path / "old" / "matches.json", m_live)
+    m_live2 = json.loads(json.dumps(m_live))
+    m_live2["generatedAtUtc"] = "2026-12-22T12:45:00Z"
+    m_live2["events"][0]["pageGeneratedAt"] = "2026-12-22T12:45:00Z"
+    _write(tmp_path / "new" / "matches.json", m_live2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is False and files == []
+    m_live2["matches"][0]["score1"] = 2
+    _write(tmp_path / "new" / "matches.json", m_live2)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["matches.json"] and "对阵" in summary
+    # live -> completed transition with 3-x final also triggers
+    m_live3 = json.loads(json.dumps(m_live2))
+    m_live3["matches"][0].update({"status": "completed", "score1": 3, "score2": 0})
+    _write(tmp_path / "new" / "matches.json", m_live3)
+    changed, summary, files = diff_data.diff_and_summarize(tmp_path / "old", tmp_path / "new")
+    assert changed is True and files == ["matches.json"]
+    # restore both sides so the odds sub-check starts from an unchanged matches baseline
+    _write(tmp_path / "old" / "matches.json", m)
+    _write(tmp_path / "new" / "matches.json", m)
+
     o = {
         "schemaVersion": 1, "generatedAtUtc": "2026-12-21T08:55:00Z", "updatedAtUtc": "2026-12-21T08:55:00Z",
         "enabled": True, "requestsUsedToday": 2, "matches": [{"matchKey": "k1", "player1Odds": 1.65, "player2Odds": 2.2, "fetchedAtUtc": "2026-12-21T08:55:00Z"}],
@@ -292,10 +319,12 @@ def _load_workflow(name: str) -> dict:
 def test_update_workflow_triggers_and_guards():
     wf = _load_workflow("update-data.yml")
     on = wf["on"]
-    # schedule: every 6 hours (minute 23, hour step 6)
+    # schedule: match-window cron every 15 min (UTC 11:00–22:45) + low-frequency 6-hour fallback
     crons = [c["cron"] for c in on["schedule"]]
-    assert crons == ["23 */6 * * *"]
-    minute, hour, dom, month, dow = crons[0].split()
+    assert crons == ["*/15 11-22 * * *", "23 */6 * * *"]
+    match_min, match_hour, match_dom, match_month, match_dow = crons[0].split()
+    assert match_min == "*/15" and match_hour == "11-22" and (match_dom, match_month, match_dow) == ("*", "*", "*")
+    minute, hour, dom, month, dow = crons[1].split()
     assert minute.isdigit() and hour == "*/6" and dom == month == dow == "*"
     # workflow_dispatch: optional boolean inputs with required defaults
     inputs = on["workflow_dispatch"]["inputs"]

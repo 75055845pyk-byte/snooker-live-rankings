@@ -171,7 +171,7 @@ def test_build_matches_keeps_scores_orders_completed_last_and_phase():
     }
     doc = matches.build_matches(bundle, _mini_rankings(), schedule_doc, None, None, {"built_at_iso": "2026-12-22T06:00:00Z"})
     assert doc["today"] == "2026-12-22" and doc["errorZh"] is None
-    assert doc["provider"] == "snooker-org-html-eventpage+template24+invitationals+draws"
+    assert doc["provider"] == "snooker-org-html-eventpage+template21+template24+invitationals+draws"
     # 12 completed + 9 pending shape generalised: mixed completed/pending -> 进行中
     assert [(e["id"], e["stageZh"], e["matchCount"], e["status"]) for e in doc["events"]] == [(2794, "第 1 组", 6, "in_progress")]
     ms = doc["matches"]
@@ -189,6 +189,150 @@ def test_build_matches_keeps_scores_orders_completed_last_and_phase():
     assert m3["status"] == "pending" and m3["scheduledUtc"] == "2026-12-22T11:00:00Z" and m3["score1"] is None
     assert m3["scheduledBeijing"] == "2026-12-22 19:00" and m3["timeBeijing"] == "19:00"
     assert ms[-1]["id"] == "2794:5"
+
+
+def test_template21_parser_reads_live_scores_and_ignores_bare_timestamps():
+    doc = parse.parse_live_scores(ff.live_scores_html())
+    assert doc["generatedAt"] == "2026-12-22T12:30:00Z"
+    assert "Live Scores" in doc["title"]
+    ms = doc["matches"]
+    assert len(ms) == 5
+    assert [m["status"] for m in ms] == ["pending", "live", "live", "completed", "completed"]
+    # imminent row: Est. + explicit UTC span -> UTC kept (Beijing conversion happens downstream)
+    assert ms[0]["scheduledUtc"] == "2026-12-22T14:00:00Z" and ms[0]["estimated"] is True
+    assert ms[0]["bestOf"] == 5 and ms[0]["round"] == "Grp A"
+    # live rows: partial scores, no winner, no kickoff span ("Last modified: ..." titles ignored)
+    assert (ms[1]["player1"]["name"], ms[1]["score1"], ms[1]["score2"], ms[1]["player2"]["name"]) == ("Alpha One", 2, 1, "Gamma Three")
+    assert ms[1]["status"] == "live" and ms[1]["winnerPid"] is None and ms[1]["scheduledUtc"] is None
+    assert ms[1]["bestOf"] == 5 and ms[1]["estimated"] is False
+    # completed rows: winner class + scores, still no fabricated kickoff time
+    assert (ms[3]["score1"], ms[3]["score2"], ms[3]["winnerPid"]) == (3, 2, 102)
+    assert ms[3]["scheduledUtc"] is None and ms[3]["bestOf"] is None
+    # bare server-local stamp "22.12.2026 13:12:26" (span.this-moddate) is never parsed as a time
+    assert [m["scheduledUtc"] for m in ms if m["scheduledUtc"]] == ["2026-12-22T14:00:00Z"]
+    # empty Live Scores page (no #ongoing table) is valid and yields []
+    empty = parse.parse_live_scores(ff.live_scores_empty_html())
+    assert empty["matches"] == [] and empty["generatedAt"] == "2026-12-22T12:30:00Z"
+    # a non Live Scores page is rejected instead of silently treated as empty
+    try:
+        parse.parse_live_scores("<html><head><title>404</title></head><body>nope</body></html>")
+        raise AssertionError("non Live Scores page should raise ValueError")
+    except ValueError:
+        pass
+
+
+def test_merge_template21_priorities_and_timezone_safety():
+    page = parse.parse_event(ff.cl_event_page_html())
+    tmpl = _cl_template_doc()
+    live_doc = parse.parse_live_scores(ff.live_scores_html())
+    merged = matches.merge_event_matches(tmpl, page, live_doc)
+    assert len(merged) == 6
+    by_pair = {frozenset((m["player1"]["pid"], m["player2"]["pid"])): m for m in merged}
+    # pending base + live t21 -> live 2-1, base orientation A/C, known UTC kickoff preserved
+    ac = by_pair[frozenset((101, 103))]
+    assert ac["status"] == "live" and (ac["score1"], ac["score2"]) == (2, 1) and ac["winnerPid"] is None
+    assert ac["player1"]["pid"] == 101 and ac["scheduledUtc"] == "2026-12-22T11:00:00Z"
+    assert ac["round"] == "Grp A" and ac["bestOf"] == 5
+    # live row listed in reverse order (D vs B 1-2) -> base orientation B vs D with flipped score 2-1
+    bd = by_pair[frozenset((102, 104))]
+    assert bd["status"] == "live" and bd["player1"]["pid"] == 102 and (bd["score1"], bd["score2"]) == (2, 1)
+    assert bd["scheduledUtc"] == "2026-12-22T12:30:00Z"
+    # completed base (B 3-2 A) with completed t21 -> base orientation/score/winner/time kept
+    ab = by_pair[frozenset((101, 102))]
+    assert ab["status"] == "completed" and ab["player1"]["pid"] == 102 and (ab["score1"], ab["score2"]) == (3, 2)
+    assert ab["winnerPid"] == 102 and ab["scheduledUtc"] == "2026-12-21T11:00:00Z"
+    # template=21 Est. row kept for the template-only A/D fixture (explicit UTC -> Beijing 22:00)
+    ad = by_pair[frozenset((101, 104))]
+    assert ad["status"] == "pending" and ad["scheduledUtc"] == "2026-12-22T14:00:00Z"
+
+    # --- direct priority matrix on minimal docs ---
+    A = {"pid": 101, "name": "Alpha One", "seed": None, "countryClass": "eng"}
+    B = {"pid": 102, "name": "Beta Two", "seed": None, "countryClass": "cn"}
+
+    def page_doc_with(status, s1=None, s2=None, winner=None, gen="2026-12-22T12:18:00Z", sched="2026-12-22T12:30:00Z"):
+        return {"generatedAt": gen, "main": [{"name": "Group", "bestOf": None, "matches": [{
+            "player1": A, "player2": B, "score1": s1, "score2": s2, "status": status,
+            "winnerPid": winner, "scheduledUtc": sched,
+        }]}]}
+
+    def live_doc_with(status, s1=None, s2=None, winner=None, gen="2026-12-22T12:30:00Z", sched=None):
+        return {"generatedAt": gen, "matches": [{
+            "round": "Grp A", "bestOf": 5, "player1": A, "player2": B, "score1": s1, "score2": s2,
+            "status": status, "winnerPid": winner, "scheduledUtc": sched,
+        }]}
+
+    # completed > live: t21 final 3-1 wins over an event page still showing live 2-1; time kept
+    m = matches.merge_event_matches(None, page_doc_with("live", 2, 1), live_doc_with("completed", 3, 1))
+    assert len(m) == 1
+    assert m[0]["status"] == "completed" and (m[0]["score1"], m[0]["score2"], m[0]["winnerPid"]) == (3, 1, 101)
+    assert m[0]["scheduledUtc"] == "2026-12-22T12:30:00Z" and m[0]["round"] == "Grp A" and m[0]["bestOf"] == 5
+    # completed > live: a newer live t21 row can never downgrade an archived completed result
+    m = matches.merge_event_matches(None, page_doc_with("completed", 3, 1, 101), live_doc_with("live", 2, 1, gen="2026-12-22T12:45:00Z"))
+    assert len(m) == 1 and m[0]["status"] == "completed" and (m[0]["score1"], m[0]["score2"]) == (3, 1)
+    # live > pending: t21 live promotes a pending event-page row
+    m = matches.merge_event_matches(None, page_doc_with("pending"), live_doc_with("live", 1, 0))
+    assert m[0]["status"] == "live" and (m[0]["score1"], m[0]["score2"]) == (1, 0) and m[0]["winnerPid"] is None
+    # fresher live source wins; a stale cached live score can never downgrade a newer one
+    newer = matches.merge_event_matches(None, page_doc_with("live", 1, 0, gen="2026-12-22T12:18:00Z"),
+                                        live_doc_with("live", 2, 1, gen="2026-12-22T12:30:00Z"))
+    assert (newer[0]["score1"], newer[0]["score2"]) == (2, 1)
+    stale = matches.merge_event_matches(None, page_doc_with("live", 2, 1, gen="2026-12-22T12:30:00Z"),
+                                        live_doc_with("live", 1, 0, gen="2026-12-22T12:18:00Z"))
+    assert (stale[0]["score1"], stale[0]["score2"]) == (2, 1)
+    # timezone safety: a live row with no kickoff span (bare stamps only) never clears the known UTC
+    # time; an explicit UTC Est. span only fills a missing time
+    m = matches.merge_event_matches(None, page_doc_with("pending", sched="2026-12-22T12:30:00Z"), live_doc_with("live", 1, 0, sched=None))
+    assert m[0]["scheduledUtc"] == "2026-12-22T12:30:00Z"
+    m = matches.merge_event_matches(None, page_doc_with("pending", sched=None), live_doc_with("pending", sched="2026-12-22T14:00:00Z"))
+    assert m[0]["scheduledUtc"] == "2026-12-22T14:00:00Z"
+
+
+def test_merge_template21_graceful_degradation():
+    page = parse.parse_event(ff.cl_event_page_html())
+    tmpl = _cl_template_doc()
+    base = matches.merge_event_matches(tmpl, page)
+    # missing / empty / table-less live page leaves the base merge untouched
+    assert matches.merge_event_matches(tmpl, page, None) == base
+    assert matches.merge_event_matches(tmpl, page, {"generatedAt": "2026-12-22T12:30:00Z", "matches": []}) == base
+    assert matches.merge_event_matches(tmpl, page, parse.parse_live_scores(ff.live_scores_empty_html())) == base
+    # live-only doc (no event page / template) still yields the in-play + completed rows
+    live_only = matches.merge_event_matches(None, None, parse.parse_live_scores(ff.live_scores_html()))
+    assert len(live_only) == 5 and [r["order"] for r in live_only] == [1, 2, 3, 4, 5]
+    assert [r["status"] for r in live_only] == ["pending", "live", "live", "completed", "completed"]
+    # live row promoted only from t21 with no time at all still builds (live may be undated)
+    only_live = matches.merge_event_matches(None, None, {"generatedAt": "2026-12-22T12:30:00Z", "matches": [{
+        "round": "Grp A", "bestOf": 5,
+        "player1": {"pid": 101, "name": "Alpha One", "seed": None, "countryClass": "eng"},
+        "player2": {"pid": 102, "name": "Beta Two", "seed": None, "countryClass": "cn"},
+        "score1": 1, "score2": 0, "status": "live", "winnerPid": None, "scheduledUtc": None,
+    }]})
+    assert len(only_live) == 1 and only_live[0]["status"] == "live" and only_live[0]["scheduledUtc"] is None
+
+
+def test_build_matches_orders_live_first_and_allows_undated_live():
+    page = {"generatedAt": "2026-12-22T12:18:00Z", "main": [{"name": "Group", "bestOf": None, "matches": [
+        {"player1": {"pid": 101, "name": "Alpha One", "seed": None, "countryClass": "eng"},
+         "player2": {"pid": 102, "name": "Beta Two", "seed": None, "countryClass": "cn"},
+         "score1": None, "score2": None, "status": "pending", "winnerPid": None, "scheduledUtc": "2026-12-22T14:00:00Z"},
+        {"player1": {"pid": 103, "name": "Gamma Three", "seed": None, "countryClass": "sco"},
+         "player2": {"pid": 104, "name": "Delta Four", "seed": None, "countryClass": "wal"},
+         "score1": 2, "score2": 1, "status": "live", "winnerPid": None, "scheduledUtc": None},
+    ]}]}
+    bundle = SimpleNamespace(season=2026, match_events={}, match_event_pages={"2794": page}, match_live_events={})
+    schedule_doc = {"current": [{
+        "id": 2794, "slug": "championship-league", "nameEn": "Championship League - Group 1",
+        "nameZh": "冠军联赛（邀请赛版）第 1 组", "type": "invitational", "countsForRanking": False,
+        "start": "2026-12-22", "end": "2026-12-22", "venue": "Mattioli Arena", "city": "Leicester", "countryZh": "英格兰",
+    }], "remaining": [], "finished": []}
+    doc = matches.build_matches(bundle, _mini_rankings(), schedule_doc, None, None, {"built_at_iso": "2026-12-22T12:40:00Z"})
+    assert [(e["id"], e["status"], e["matchCount"]) for e in doc["events"]] == [(2794, "in_progress", 2)]
+    ms = doc["matches"]
+    # undated live row leads; timed pending row follows
+    assert [m["id"] for m in ms] == ["2794:2", "2794:1"]
+    live_m = ms[0]
+    assert live_m["status"] == "live" and (live_m["score1"], live_m["score2"]) == (2, 1) and live_m["winnerId"] is None
+    assert live_m["scheduledUtc"] is None and live_m["scheduledBeijing"] is None and live_m["dateBeijing"] is None
+    assert ms[1]["status"] == "pending" and ms[1]["scheduledBeijing"] == "2026-12-22 22:00"
 
 
 def test_build_matches_merges_template24_masters_and_german_draws():
@@ -278,7 +422,7 @@ def test_html_source_fetches_template24_page_for_active_event(tmp_path):
     rc = build.main(_args(fx, out, tmp_path / "failed"))
     assert rc == 0
     d = json.loads((out / "matches.json").read_text(encoding="utf-8"))
-    assert d["provider"].startswith("snooker-org-html-eventpage+template24")
+    assert d["provider"].startswith("snooker-org-html-eventpage+template21+template24")
     # active Scottish Open (event 9001): main event page (already fetched as current_event, no
     # extra request) supplies Final pending + 2 completed semis; template=24 adds 4 fixtures
     sc = [m for m in d["matches"] if m["eventSlug"] == "scottish-open"]
@@ -298,6 +442,47 @@ def test_html_source_fetches_template24_page_for_active_event(tmp_path):
     doc_keys = [doc["key"] for doc in meta["dataSource"]["docs"]]
     assert any(k == "match_event_9001" for k in doc_keys)
     assert "match_event_page_9001" not in doc_keys  # event page reused from current_event
+    # active event without an offline live-scores fixture degrades gracefully (note only)
+    assert "match_live_9001" not in doc_keys
+    assert any("live scores page 9001" in n for n in meta["dataSource"]["notes"])
+    assert build.validate_outputs(out) == []
+
+
+def test_html_source_fetches_template21_live_page_for_active_event(tmp_path):
+    fx = tmp_path / "fx"
+    shutil.copytree(FIXTURES, fx)
+    (fx / "match_event9001.html").write_text(ff.schedule_matches_html(), encoding="utf-8")
+    (fx / "match_live9001.html").write_text(ff.live_scores_html(), encoding="utf-8")
+    out = tmp_path / "data"
+    rc = build.main(_args(fx, out, tmp_path / "failed"))
+    assert rc == 0
+    d = json.loads((out / "matches.json").read_text(encoding="utf-8"))
+    assert d["provider"] == "snooker-org-html-eventpage+template21+template24+invitationals+draws"
+    sc = [m for m in d["matches"] if m["eventSlug"] == "scottish-open"]
+    # base 7 rows (event page 3 + template 4) + 1 t21-only imminent A/D row appended
+    assert len(sc) == 8
+    # template pair B vs D (pending 2026-12-22 11:00Z) promoted to live B 2-1 D from reversed t21 row
+    live_rows = [m for m in sc if m["status"] == "live"]
+    assert len(live_rows) == 1
+    bd = live_rows[0]
+    assert bd["id"] == "9001:7" and bd["player1"]["nameZh"] == "贝塔" and bd["player2"]["nameEn"] == "Delta Four"
+    assert (bd["score1"], bd["score2"]) == (2, 1) and bd["winnerId"] is None
+    assert bd["scheduledUtc"] == "2026-12-22T11:00:00Z" and bd["dateBeijing"] == "2026-12-22"
+    # t21 completed C 3-1 D wins over template live C vs D (completed > live) and keeps UTC kickoff
+    cd = next(m for m in sc if m["player1"]["nameEn"] == "Gamma Three" and m["player2"]["nameEn"] == "Delta Four"
+              and m["scheduledUtc"] == "2026-12-21T12:30:00Z")
+    assert cd["status"] == "completed" and (cd["score1"], cd["score2"]) == (3, 1) and cd["winnerId"] == 103
+    # t21 completed B 3-2 A promotes the template A vs B pending row (base orientation kept -> A 2-3 B)
+    ab = next(m for m in sc if m["player1"]["nameEn"] == "Alpha One" and m["player2"]["nameEn"] == "Beta Two"
+              and m["roundZh"] == "A 组")
+    assert ab["status"] == "completed" and (ab["score1"], ab["score2"]) == (2, 3) and ab["winnerId"] == 102
+    assert ab["scheduledUtc"] == "2026-12-21T11:00:00Z"
+    # t21-only imminent A vs D appended (Est. explicit UTC -> Beijing 22:00)
+    ad = next(m for m in sc if m["id"] == "9001:8")
+    assert ad["status"] == "pending" and ad["scheduledBeijing"] == "2026-12-22 22:00" and ad["roundZh"] == "A 组"
+    meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+    doc_keys = [doc["key"] for doc in meta["dataSource"]["docs"]]
+    assert "match_live_9001" in doc_keys
     assert build.validate_outputs(out) == []
 
 
@@ -325,6 +510,19 @@ def test_match_providers_and_api_reservation():
     assert ep.url(2794) == "https://www.snooker.org/res/index.asp?event=2794"
     assert ep.cache_key(2794) == "match_event_page_2794" and ep.offline_name(2794) == "event2794.html"
     assert ep.parse(ff.cl_event_page_html(), 2794)["title"].startswith("Championship League - Group 1")
+    lp = matches.HTML_LIVE_PROVIDER
+    assert lp.url(2794) == "https://www.snooker.org/res/index.asp?template=21&event=2794"
+    assert lp.cache_key(2794) == "match_live_2794" and lp.offline_name(2794) == "match_live2794.html"
+    assert lp.parse(ff.live_scores_html(), 2794)["title"].startswith("Live Scores")
+    # template=21 is only requested for events active today (in_progress / today_start)
+    assert matches.event_active_today({"start": "2027-01-10", "end": "2027-01-17", "status": "upcoming"},
+                                      [{"status": "pending", "scheduledUtc": "2027-01-10T13:00:00Z"}], "2026-12-22") is False
+    assert matches.event_active_today({"start": "2026-12-21", "end": "2026-12-22", "status": "current"},
+                                      [{"status": "pending"}], "2026-12-22") is True
+    assert matches.event_active_today({"start": "2026-12-23", "end": "2026-12-23", "status": "upcoming"},
+                                      [{"status": "pending"}], "2026-12-23") is True
+    assert matches.event_active_today({"start": "2026-12-21", "end": "2026-12-22", "status": "current"},
+                                      [{"status": "live"}], "2026-12-23") is True
     api = matches.ApiMatchesProvider()
     assert api.templates == (6, 7, 14, 15) and "t=6" in api.url(2794)
     try:

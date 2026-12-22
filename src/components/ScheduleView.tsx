@@ -275,6 +275,11 @@ function MatchOrderRow({
         <span className="num truncate">
           {[m.roundZh, m.bestOf ? `BO${m.bestOf}` : null].filter(Boolean).join(' · ') || '待赛'}
         </span>
+        {live && (
+          <span className="inline-flex shrink-0 items-center border border-danger/50 bg-danger/12 px-1 py-px text-[9px] font-extrabold leading-none tracking-[0.08em] text-danger sm:hidden">
+            IN PLAY · 进行中
+          </span>
+        )}
       </div>
 
       {/* 球员对决居中记分铭牌 */}
@@ -288,13 +293,18 @@ function MatchOrderRow({
         {renderPlayer(m.player2, r2, 'right', p2Win)}
       </div>
 
-      {/* 右侧状态 / 可选赔率参考 */}
+      {/* 右侧状态 / 可选赔率参考（手机端 live 行把 进行中 合并进 IN PLAY 徽标，避免多占一行） */}
       {(live || done || showOdds) && (
-        <div className="flex items-center justify-between gap-2 text-[10.5px] sm:justify-end">
+        <div
+          className={cx(
+            'flex items-center justify-between gap-2 text-[10.5px] sm:justify-end',
+            live && !showOdds && 'hidden sm:flex',
+          )}
+        >
           {live ? (
-            <span className="inline-flex items-center gap-1 font-bold text-danger">
+            <span className="inline-flex items-center gap-1 font-bold tracking-[0.04em] text-danger">
               <i className="ball-dot is-live !h-1.5 !w-1.5" aria-hidden="true" />
-              进行中
+              IN PLAY · 进行中
             </span>
           ) : done ? (
             <span className="font-semibold text-ink2">完赛</span>
@@ -804,25 +814,41 @@ export function ScheduleView({
   const showRecentResults = matchFilter === 'all' && !showAllMatches && recentFocusCompleted.length > 0
   const visibleMatches = useMemo(() => {
     if (showRecentResults) {
-      return matchesList.filter((m) => m.status !== 'completed').slice(0, COMPACT_UPCOMING_LIMIT)
+      // 默认折叠态：IN PLAY / 进行中 行置顶，其次按开球时间
+      return matchesList
+        .filter((m) => m.status !== 'completed')
+        .sort((a, b) => {
+          const al = a.status === 'live' ? 0 : 1
+          const bl = b.status === 'live' ? 0 : 1
+          if (al !== bl) return al - bl
+          return (a.scheduledUtc || '9999').localeCompare(b.scheduledUtc || '9999')
+        })
+        .slice(0, COMPACT_UPCOMING_LIMIT)
     }
     return showAllMatches ? filteredMatches : filteredMatches.slice(0, RECENT_MATCH_LIMIT)
   }, [filteredMatches, matchesList, showAllMatches, showRecentResults])
 
-  // 先按 日期 + 赛事/组别/BO 分组，再按 开球时间档 形成左侧宽时间轨；无开球时间的完赛场归入「已完赛」
+  // 先按 日期 + 赛事/组别/BO 分组，再按 开球时间档 形成左侧宽时间轨；无开球时间的场次归入「进行中」/「已完赛」
   const groupedMatchSections = useMemo(() => {
     const sections: {
       key: string
       dateLabel: string
       metaLabel: string
-      timeSlots: { key: string; time: string | null; lateNext: boolean; items: MatchEntry[] }[]
+      timeSlots: { key: string; time: string | null; live: boolean; lateNext: boolean; items: MatchEntry[] }[]
     }[] = []
     for (const m of visibleMatches) {
       const hasTime = !!m.dateBeijing && !!m.timeBeijing
       const lateNext = hasTime && isLateNightNextDay(m, today, tomorrow)
-      const displayDate = hasTime ? (lateNext ? today : (m.dateBeijing as string)) : 'completed'
+      const undatedKey = m.status === 'live' ? 'live' : 'completed'
+      const displayDate = hasTime ? (lateNext ? today : (m.dateBeijing as string)) : undatedKey
       const d = splitDate(hasTime ? displayDate : today)
-      const dateLabel = !hasTime ? '已完赛' : displayDate === today ? `今日 · ${d.m}/${d.d}` : `${d.m}/${d.d}`
+      const dateLabel = hasTime
+        ? displayDate === today
+          ? `今日 · ${d.m}/${d.d}`
+          : `${d.m}/${d.d}`
+        : m.status === 'live'
+          ? '进行中'
+          : '已完赛'
       const metaLabel = `${[m.eventShortZh, m.stageZh, m.roundZh].filter(Boolean).join(' · ')}${m.bestOf ? ` · BO${m.bestOf}` : ''}`
       const secKey = `${displayDate}|${metaLabel}`
       let sec = sections[sections.length - 1]
@@ -830,10 +856,10 @@ export function ScheduleView({
         sec = { key: secKey, dateLabel, metaLabel, timeSlots: [] }
         sections.push(sec)
       }
-      const timeKey = hasTime ? `${m.dateBeijing}|${m.timeBeijing}` : 'completed'
+      const timeKey = hasTime ? `${m.dateBeijing}|${m.timeBeijing}` : undatedKey
       let slot = sec.timeSlots[sec.timeSlots.length - 1]
       if (!slot || slot.key !== timeKey) {
-        slot = { key: timeKey, time: hasTime ? (m.timeBeijing as string) : null, lateNext, items: [] }
+        slot = { key: timeKey, time: hasTime ? (m.timeBeijing as string) : null, live: m.status === 'live', lateNext, items: [] }
         sec.timeSlots.push(slot)
       }
       slot.items.push(m)
@@ -928,9 +954,11 @@ export function ScheduleView({
     ? heroMatch.dateBeijing === today
       ? `今日 · ${heroMatch.dateBeijing.slice(5)}`
       : heroMatch.dateBeijing
-    : heroIsDone
-      ? '已完赛'
-      : ''
+    : heroIsLive
+      ? '实时局分 · 进行中'
+      : heroIsDone
+        ? '已完赛'
+        : ''
   const heroStrap = heroIsLive ? 'LIVE SCOREBOARD' : heroIsDone ? 'LATEST RESULT · 最新赛果' : 'NEXT MATCH · 焦点对阵'
   const heroFoot = heroIsLive
     ? '实时更新中'
@@ -1075,9 +1103,13 @@ export function ScheduleView({
                   <div className="flex flex-col items-center justify-center">
                     {heroHasScore ? (
                       <div
+                        data-testid="hero-score"
+                        data-live={heroIsLive ? 'true' : 'false'}
                         className={cx(
-                          'num border px-3 py-1 font-display text-[30px] font-extrabold leading-none tracking-[0.04em] sm:text-[36px]',
-                          heroIsLive ? 'border-[#e05a52] bg-[#8e1b16] text-white' : 'border-white/30 bg-white/10 text-white',
+                          'num border font-display font-extrabold leading-none',
+                          heroIsLive
+                            ? 'border-[#ff8f85]/75 bg-[#a32019] px-4 py-1.5 text-[40px] tracking-[0.02em] text-white shadow-[0_0_0_1px_rgba(255,143,133,0.25),0_0_26px_rgba(227,74,64,0.4)] sm:px-5 sm:text-[52px]'
+                            : 'border-white/30 bg-white/10 px-3 py-1 text-[30px] tracking-[0.04em] text-white sm:text-[36px]',
                         )}
                       >
                         {heroMatch.score1} : {heroMatch.score2}
@@ -1194,11 +1226,15 @@ export function ScheduleView({
                                 <div className="flex items-baseline gap-2 md:block">
                                   <span
                                     className={cx(
-                                      'num font-display font-extrabold leading-none text-ink',
-                                      slot.time ? 'text-[22px] md:text-[26px]' : 'text-[17px] md:text-[19px]',
+                                      'num font-display font-extrabold leading-none',
+                                      slot.time
+                                        ? 'text-[22px] text-ink md:text-[26px]'
+                                        : slot.live
+                                          ? 'text-[17px] text-danger md:text-[19px]'
+                                          : 'text-[17px] text-ink md:text-[19px]',
                                     )}
                                   >
-                                    {slot.time ?? '完赛'}
+                                    {slot.time ?? (slot.live ? '进行中' : '完赛')}
                                   </span>
                                   <span className="num text-[10.5px] font-semibold text-muted md:mt-1 md:block">
                                     {slot.items.length} 场

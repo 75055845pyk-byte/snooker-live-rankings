@@ -1,4 +1,4 @@
-"""Build optional data/matches.json: concrete fixtures + finished scores for the schedule home.
+"""Build optional data/matches.json: concrete fixtures + finished/live scores for the schedule home.
 
 Sources (low-frequency, cache-fallback, failure-isolated):
   1. snooker.org ``template=24`` upcoming-matches pages for active / near-term events
@@ -11,6 +11,13 @@ Sources (low-frequency, cache-fallback, failure-isolated):
      pair + round; the event page wins on scores/status, template=24 supplies kickoff
      times, round labels and Best-of.  Completed rows without a source kickoff time keep
      ``None`` time fields and are ordered at the end of their event group in source order.
+  1c. ``template=21&event=<id>`` Live Scores (recent + ongoing + imminent), fetched only
+     for events active today (``in_progress`` / ``today_start``).  Its in-play rows are
+     overlaid on the base rows with priority ``completed > live > pending``; a final 3-x
+     from Live Scores is kept even before the results/event pages archive it.  Bare
+     server-local timestamps (``span.this-moddate``, "Last modified: ...") are ignored:
+     only explicit ``...Z`` values in ``data-localtime-format`` spans are accepted, and a
+     missing time is filled but a known UTC/Beijing kickoff time is never overwritten.
   2. Existing ``invitationals.json`` Masters Round 1 (8 matches, no re-fetch).
   3. Existing ``draws.json`` German Masters Round 1 held-over Berlin matches (16, no re-fetch).
 
@@ -80,6 +87,24 @@ class HtmlTemplate24Provider(MatchScheduleProvider):
         return parse.parse_schedule_matches(html)
 
 
+class HtmlTemplate21Provider(MatchScheduleProvider):
+    """snooker.org ``template=21`` Live Scores (recent + ongoing + imminent matches)."""
+
+    name = "snooker-html-template21"
+
+    def cache_key(self, event_id: int) -> str:
+        return f"match_live_{event_id}"
+
+    def offline_name(self, event_id: int) -> str:
+        return f"match_live{event_id}.html"
+
+    def url(self, event_id: int) -> str:
+        return f"{config.SNOOKER_RES_URL}?template=21&event={event_id}"
+
+    def parse(self, html: str | bytes, event_id: int) -> dict[str, Any]:
+        return parse.parse_live_scores(html)
+
+
 class HtmlEventPageProvider(MatchScheduleProvider):
     """snooker.org main event page (``?event=<id>``): results + upcoming in one document."""
 
@@ -127,6 +152,18 @@ class ApiMatchesProvider(MatchScheduleProvider):
 
 HTML_MATCH_PROVIDER = HtmlTemplate24Provider()
 HTML_EVENT_PAGE_PROVIDER = HtmlEventPageProvider()
+HTML_LIVE_PROVIDER = HtmlTemplate21Provider()
+
+
+def event_active_today(ev: dict[str, Any], rows: list[dict[str, Any]], today_iso: str) -> bool:
+    """True when the event is in progress / starts today (only then fetch template=21)."""
+    if any(_norm_status(r.get("status")) == "live" for r in rows):
+        return True
+    start = ev.get("start") or ""
+    end = ev.get("end") or start
+    if not start:
+        return False
+    return ev.get("status") == "current" or (start <= today_iso <= end)
 
 
 def pick_match_events(calendar: dict[str, Any], today_iso: str, window_days: int = MATCH_WINDOW_DAYS,
@@ -276,9 +313,13 @@ def _match_round_key(round_label: str | None, p1: dict[str, Any] | None, p2: dic
     return (_round_bucket(round_label), pair)
 
 
+_STATUS_RANK = {"pending": 0, "live": 1, "completed": 2}
+
+
 def _norm_template_row(m: dict[str, Any], order: int) -> dict[str, Any] | None:
     if not m.get("player1") or not m.get("player2"):
         return None
+    status = _norm_status(m.get("status"), m.get("winnerPid"))
     return {
         "round": m.get("round") or "",
         "bestOf": m.get("bestOf"),
@@ -286,11 +327,21 @@ def _norm_template_row(m: dict[str, Any], order: int) -> dict[str, Any] | None:
         "player2": m["player2"],
         "score1": m.get("score1"),
         "score2": m.get("score2"),
-        "status": _norm_status(m.get("status"), m.get("winnerPid")),
-        "winnerPid": m.get("winnerPid"),
+        "status": status,
+        "winnerPid": m.get("winnerPid") if status == "completed" else None,
         "scheduledUtc": m.get("scheduledUtc"),
         "order": order,
     }
+
+
+def _norm_doc_rows(doc: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Concrete fixture rows (template=24 / template=21 shape) in source order."""
+    rows: list[dict[str, Any]] = []
+    for i, m in enumerate((doc or {}).get("matches") or []):
+        row = _norm_template_row(m, i)
+        if row is not None:
+            rows.append(row)
+    return rows
 
 
 def _norm_page_rows(page_doc: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -322,28 +373,18 @@ def _norm_page_rows(page_doc: dict[str, Any] | None) -> list[dict[str, Any]]:
     return rows
 
 
-def merge_event_matches(template_doc: dict[str, Any] | None, page_doc: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """Merge main-event-page results (completed + upcoming) with template=24 fixtures.
-
-    De-duplicates by unordered player pair + round bucket.  The event page is authoritative
-    for status / scores / winner; template=24 supplies kickoff times, round labels (e.g.
-    ``Grp A``) and Best-of when the event page omits them.  Matches present only in
-    template=24 are appended so an upcoming-only page still works when the event page is
-    missing or partial.  ``order`` follows the event-page source order (unmatched template
-    rows after it) so undated completed rows keep a stable, non-fabricated ordering.
-    """
-    t_rows: list[dict[str, Any]] = []
-    for i, m in enumerate((template_doc or {}).get("matches") or []):
-        row = _norm_template_row(m, i)
-        if row is not None:
-            t_rows.append(row)
-    p_rows = _norm_page_rows(page_doc)
+def _merge_page_and_template(t_rows: list[dict[str, Any]], p_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Merge main-event-page rows with template=24 rows (base pass, no live overlay)."""
     if not p_rows:
-        return t_rows
-    if not t_rows:
-        for i, row in enumerate(p_rows):
+        out = [dict(r) for r in t_rows]
+        for i, row in enumerate(out):
             row["order"] = i + 1
-        return p_rows
+        return out
+    if not t_rows:
+        out = [dict(r) for r in p_rows]
+        for i, row in enumerate(out):
+            row["order"] = i + 1
+        return out
 
     t_lookup: dict[tuple[str, tuple[int, int]], list[int]] = {}
     for idx, row in enumerate(t_rows):
@@ -400,6 +441,108 @@ def merge_event_matches(template_doc: dict[str, Any] | None, page_doc: dict[str,
     for i, row in enumerate(merged):
         row["order"] = i + 1
     return merged
+
+
+def merge_event_matches(template_doc: dict[str, Any] | None, page_doc: dict[str, Any] | None,
+                        live_doc: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Merge event-page results + template=24 upcoming + template=21 live scores.
+
+    Base rows (event page + template=24) are de-duplicated by unordered player pair + round
+    bucket; the event page is authoritative for status/scores/winner, template=24 supplies
+    kickoff times, round labels (e.g. ``Grp A``) and Best-of.  Template=21 Live Scores rows
+    are then overlaid on the same key with status priority ``completed > live > pending``
+    (a final 3-x from Live Scores wins even if the event/results pages are not archived
+    yet).  For equal status the newer ``generatedAt`` supplies the score, so a stale cached
+    live page can never downgrade a fresher score.  Base orientation is kept (scores and
+    winner are flipped when the live row lists the players in reverse).  Known UTC kickoff
+    times are never overwritten: template=21 can only fill a missing time from an explicit
+    ``...Z`` ``data-localtime-format`` span.  Unmatched Live Scores rows are appended so
+    in-play/completed matches missing from the other pages still surface.
+    """
+    t_rows = _norm_doc_rows(template_doc)
+    p_rows = _norm_page_rows(page_doc)
+    l_rows = _norm_doc_rows(live_doc)
+    base = _merge_page_and_template(t_rows, p_rows)
+    if not l_rows:
+        return base
+    if not base:
+        out = [dict(r) for r in l_rows]
+        for i, row in enumerate(out):
+            row["order"] = i + 1
+        return out
+
+    page_ts = _parse_utc((page_doc or {}).get("generatedAt"))
+    tmpl_ts = _parse_utc((template_doc or {}).get("generatedAt"))
+    base_ts = page_ts or tmpl_ts
+    live_ts = _parse_utc((live_doc or {}).get("generatedAt"))
+
+    lookup: dict[tuple[str, tuple[int, int]], list[int]] = {}
+    for idx, row in enumerate(base):
+        key = _match_round_key(row.get("round"), row.get("player1"), row.get("player2"))
+        if key is not None:
+            lookup.setdefault(key, []).append(idx)
+    used: set[int] = set()
+    next_order = max((int(r.get("order") or 0) for r in base), default=0) + 1
+
+    for lr in l_rows:
+        key = _match_round_key(lr.get("round"), lr.get("player1"), lr.get("player2"))
+        target_idx = None
+        if key is not None:
+            for idx in lookup.get(key, []):
+                if idx not in used:
+                    used.add(idx)
+                    target_idx = idx
+                    break
+        l_status = lr["status"]
+        if target_idx is None:
+            row = dict(lr)
+            row["order"] = next_order
+            next_order += 1
+            base.append(row)
+            if key is not None:
+                lookup.setdefault(key, []).append(len(base) - 1)
+            continue
+
+        b = base[target_idx]
+        b1, b2 = b["player1"].get("pid"), b["player2"].get("pid")
+        l1, l2 = lr["player1"].get("pid"), lr["player2"].get("pid")
+        flip = not (l1 == b1 and l2 == b2)
+        ls1, ls2 = (lr["score1"], lr["score2"]) if not flip else (lr["score2"], lr["score1"])
+        # winnerPid is a player identity (not a side index), so it stays valid when orientation flips
+        lw = lr.get("winnerPid")
+        if l_status == "completed" and lw is None and ls1 is not None and ls2 is not None and ls1 != ls2:
+            lw = b1 if ls1 > ls2 else b2
+
+        # timezone safety: fill a missing kickoff time only from an explicit UTC t21 span
+        if not b.get("scheduledUtc") and lr.get("scheduledUtc"):
+            b["scheduledUtc"] = lr["scheduledUtc"]
+        if b.get("bestOf") is None and lr.get("bestOf") is not None:
+            b["bestOf"] = lr["bestOf"]
+        if _round_bucket(b.get("round")) == "group" and (b.get("round") or "").strip().lower() == "group" and lr.get("round"):
+            b["round"] = lr["round"]
+
+        b_rank = _STATUS_RANK.get(b["status"], 0)
+        l_rank = _STATUS_RANK.get(l_status, 0)
+        take_scores = False
+        if l_rank > b_rank:
+            b["status"] = l_status
+            take_scores = True
+        elif l_rank == b_rank:
+            if l_status == "live":
+                # both live: fresher source wins (a cached older live page must not downgrade)
+                take_scores = live_ts is None or base_ts is None or live_ts >= base_ts
+            elif l_status == "completed":
+                take_scores = live_ts is not None and (base_ts is None or live_ts >= base_ts)
+        if take_scores:
+            if ls1 is not None and ls2 is not None:
+                b["score1"], b["score2"] = ls1, ls2
+                if l_status == "completed":
+                    b["winnerPid"] = lw
+                elif l_status == "live":
+                    b["winnerPid"] = None
+            elif l_status == "completed" and lw is not None:
+                b["winnerPid"] = lw
+    return base
 
 
 def event_phase(ev: dict[str, Any], ev_matches: list[dict[str, Any]], now_utc: datetime, today_bj: str) -> str:
@@ -491,13 +634,13 @@ def build_matches(
                   status: str, score1: int | None, score2: int | None, winner_id: Any, idx_in_event: int) -> None:
         if not p1 or not p2:
             return
-        if status != "completed" and not scheduled_utc:
+        if status == "pending" and not scheduled_utc:
             return
         hm, d_bj, t_bj, _ = _beijing_parts(scheduled_utc)
         if not hm:
-            if status != "completed":
+            if status == "pending":
                 return
-            # finished row whose source page publishes no kickoff time: keep null time fields
+            # finished/live row whose source pages publish no kickoff time: keep null time fields
             scheduled_utc = None
         match_id = f"{ev_meta['id']}:{slot or idx_in_event}"
         matches_out.append({
@@ -527,11 +670,12 @@ def build_matches(
         })
         ev_meta["matchCount"] += 1
 
-    # ---- 1) active / near-term events: event-page results merged with template=24 ----
+    # ---- 1) active / near-term events: event page + template=24 + template=21 live ----
     match_events = getattr(bundle, "match_events", None) or {}
     match_event_pages = getattr(bundle, "match_event_pages", None) or {}
+    match_live_events = getattr(bundle, "match_live_events", None) or {}
     event_ids: list[int] = []
-    for src in (match_events, match_event_pages):
+    for src in (match_events, match_event_pages, match_live_events):
         for key in src:
             try:
                 eid = int(key)
@@ -542,11 +686,12 @@ def build_matches(
     for eid in event_ids:
         template_doc = match_events.get(str(eid)) or match_events.get(eid)
         page_doc = match_event_pages.get(str(eid)) or match_event_pages.get(eid)
-        raw_matches = merge_event_matches(template_doc, page_doc)
+        live_doc = match_live_events.get(str(eid)) or match_live_events.get(eid)
+        raw_matches = merge_event_matches(template_doc, page_doc, live_doc)
         if not raw_matches:
             continue
         item = sched_by_id.get(eid)
-        page_generated = (page_doc or {}).get("generatedAt") or (template_doc or {}).get("generatedAt")
+        page_generated = (page_doc or {}).get("generatedAt") or (live_doc or {}).get("generatedAt") or (template_doc or {}).get("generatedAt")
         if item is not None:
             name_zh = item.get("nameZh") or f"Event {eid}"
             name_en = item.get("nameEn") or name_zh
@@ -570,8 +715,8 @@ def build_matches(
                 continue
             status = _norm_status(m.get("status"), m.get("winnerPid"))
             scheduled_utc = m.get("scheduledUtc")
-            if status != "completed" and not scheduled_utc:
-                continue  # undated non-finished fixture cannot be placed on the time rail
+            if status == "pending" and not scheduled_utc:
+                continue  # undated pending fixture cannot be placed on the time rail
             i1 = idx.lookup(raw1.get("pid"), raw1.get("name"), raw1.get("countryClass"))
             i2 = idx.lookup(raw2.get("pid"), raw2.get("name"), raw2.get("countryClass"))
             p1 = {"id": i1["id"], "nameEn": i1["nameEn"], "nameZh": i1.get("nameZh"), "flag": i1.get("flag"),
@@ -681,11 +826,17 @@ def build_matches(
     event_rank = {ev["id"]: i for i, ev in enumerate(events_out)}
 
     def _match_sort_key(m: dict[str, Any]) -> tuple[Any, ...]:
-        # per event: kickoff-sorted fixtures first, then undated completed rows in source order
+        # per event: undated live rows lead, kickoff-sorted fixtures follow, undated completed last
         tail = str(m.get("id") or "").rsplit(":", 1)[-1]
+        if m.get("scheduledUtc"):
+            bucket = 1
+        elif m.get("status") == "live":
+            bucket = 0
+        else:
+            bucket = 2
         return (
             event_rank.get(m["eventId"], len(event_rank)),
-            0 if m.get("scheduledUtc") else 1,
+            bucket,
             m.get("scheduledUtc") or "",
             int(tail) if tail.isdigit() else 0,
             tail,
@@ -699,7 +850,7 @@ def build_matches(
         "generatedAtUtc": now_iso,
         "today": today_bj,
         "attribution": "Data source: snooker.org",
-        "provider": "snooker-org-html-eventpage+template24+invitationals+draws",
+        "provider": "snooker-org-html-eventpage+template21+template24+invitationals+draws",
         "noteZh": None,
         "errorZh": None,
         "events": events_out,

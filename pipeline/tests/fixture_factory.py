@@ -1046,6 +1046,96 @@ def cl_event_page_html(generated: str = "2026-12-22 05:19:00Z") -> str:
 </body></html>'''
 
 
+def live_scores_html(generated: str = "2026-12-22 12:30:00Z") -> str:
+    """Synthetic snooker.org ``template=21`` Live Scores page (recent + ongoing + imminent).
+
+    Rows mirror the real table: imminent rows carry an ``Est.`` UTC span, live rows use the
+    ``unfinished`` class with partial scores (no kickoff span), completed rows mark the
+    winner via ``td.player.winner`` (no kickoff span).  A bare server-local stamp
+    (``span.this-moddate`` "22.12.2026 13:12:26") and score titles ("Last modified: ...")
+    are present to prove they are never parsed as kickoff times.
+    """
+    players = {
+        101: ("eng", "Alpha One"),
+        102: ("cn", "Beta Two"),
+        103: ("sco", "Gamma Three"),
+        104: ("wal", "Delta Four"),
+    }
+
+    def pcell(pid: int, is_winner: bool = False) -> str:
+        cls, name = players[pid]
+        return (
+            '<td class="nationality"><img src="/res/scorekeeper/gfx/flags/icondrawer/16/England.png" alt="England" /></td>'
+            f'<td class="player{" winner" if is_winner else ""}"><a class="{cls}" href="/res/index.asp?player={pid}" title="{name}">{name}</a></td>'
+        )
+
+    def row(p1: int, p2: int, *, s1: str = "", s2: str = "", live: bool = False, winner: int | None = None,
+            sched: str | None = None) -> str:
+        if live:
+            tr_cls = "gradeA even unfinished oneonone round19 latestmod"
+            score = (f'<td class="score first-score" colspan="1" title="Last modified: Today 13:12">{s1}</td>'
+                     '<td class="score-delim" title="Last modified: Today 13:12">-</td>'
+                     f'<td class="last-score" title="Last modified: Today 13:12">{s2}</td>')
+            right = ('<td class="scheduled" rowspan="1"><a class="scores" href="https://www.wst.tv/match-centre/synthetic" '
+                     'target="_blank" title="Live scores">Live</a></td>')
+            info = '<span class="roundinfo">(<span title="Best of 5 frames">5</span>)</span>'
+        elif sched:
+            tr_cls = "gradeA even oneonone round19"
+            score = '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            right = ('<td class="scheduled editcell" rowspan="1" title="Estimated time">Est. <span class="scheduled" '
+                     f'data-localtime-format="ddd dd MMM HH:mm">{sched}</span> </td>')
+            info = '<span class="roundinfo">(<span title="Best of 5 frames">5</span>)</span>'
+        else:
+            tr_cls = "gradeA even oneonone round19"
+            score = (f'<td class="score first-score" colspan="1" title="Last modified: Today 12:08">{s1}</td>'
+                     '<td class="score-delim" title="Last modified: Today 12:08">-</td>'
+                     f'<td class="last-score" title="Last modified: Today 12:08">{s2}</td>')
+            right = ('<td class="scheduled" rowspan="1"><a class="scores" href="https://www.wst.tv/match-centre/synthetic" '
+                     'target="_blank" title="Frame details">Details</a></td>')
+            info = ""
+        return f'''<tr class="{tr_cls}" valign="top">
+<td class="round" rowspan="1"><a href="/res/index.asp?event=2794#r19" title="Group A">Grp A</a> {info}</td>
+{pcell(p1, winner == p1)}
+{score}
+{pcell(p2, winner == p2)}
+<td class="player h2h" rowspan="1">&nbsp;</td>
+{right}</tr>'''
+
+    rows = "\n".join([
+        '<tr class="event"><td colspan="10">Championship League - Group 1 (21&#8209;22 Dec 2026)</td></tr>',
+        '<tr class="eventinfo"><td colspan="10">All matches are streamed</td></tr>',
+        row(101, 104, sched="2026-12-22 14:00:00Z"),        # imminent (Est., explicit UTC span)
+        row(101, 103, s1="2", s2="1", live=True),           # live: A vs C
+        row(104, 102, s1="1", s2="2", live=True),           # live reversed: D vs B -> B 2-1 D
+        row(102, 101, s1="3", s2="2", winner=102),          # completed: B 3-2 A (reversed vs event page)
+        row(103, 104, s1="3", s2="1", winner=103),          # completed: C 3-1 D
+    ])
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Live Scores (Championship League - Group 1 2026)  - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain">Live Scores [ - ] [ + ]</h1>
+<p class="info">Recent, ongoing and imminent matches (5) in <a href="/res/index.asp?event=2794">Championship League - Group 1</a>. Last updated scores in bold. All times in timezone <strong>UTC</strong>.</p>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="ongoing">
+<thead><tr><th>Championship League - Group 1 (21&#8209;22&nbsp;Dec&nbsp;2026)</th></tr></thead>
+<tbody>
+{rows}
+</tbody>
+</table>
+<span class="this-moddate">22.12.2026 13:12:26</span></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+
+
+def live_scores_empty_html(generated: str = "2026-12-22 12:30:00Z") -> str:
+    """Synthetic template=21 page for an event with no ongoing/imminent matches (no #ongoing table)."""
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Live Scores (German Masters 2027)  - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain">Live Scores [ - ] [ + ]</h1>
+<p class="info">Recent, ongoing and imminent matches (0) in German Masters . Last updated scores in bold.</p>
+</div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+
+
 def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     """Write the complete synthetic fixture set using the offline naming convention."""
     dest.mkdir(parents=True, exist_ok=True)
