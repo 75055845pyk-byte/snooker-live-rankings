@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/snooker-tracker/matches.schema.json",
-  "title": "matches.json (optional concrete upcoming fixtures for the schedule home)",
+  "title": "matches.json (optional concrete fixtures + finished scores for the schedule home)",
   "type": "object",
   "required": ["schemaVersion", "season", "generatedAtUtc", "today", "attribution", "provider", "noteZh", "errorZh", "events", "matches"],
   "properties": {
@@ -64,10 +64,10 @@
           "roundZh": { "type": "string" },
           "slot": { "type": ["string", "null"] },
           "bestOf": { "type": ["integer", "null"] },
-          "scheduledUtc": { "type": "string" },
-          "scheduledBeijing": { "type": "string" },
-          "dateBeijing": { "type": "string" },
-          "timeBeijing": { "type": "string" },
+          "scheduledUtc": { "type": ["string", "null"] },
+          "scheduledBeijing": { "type": ["string", "null"] },
+          "dateBeijing": { "type": ["string", "null"] },
+          "timeBeijing": { "type": ["string", "null"] },
           "player1": { "$ref": "#/$defs/playerRef" },
           "player2": { "$ref": "#/$defs/playerRef" },
           "status": { "enum": ["pending", "live", "completed"] },

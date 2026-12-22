@@ -66,12 +66,129 @@ def test_event_phase_distinguishes_today_start_vs_in_progress():
     # live score / completed result -> 进行中
     assert matches.event_phase(ev, [{"status": "live", "scheduledUtc": "2026-12-21T11:00:00Z"}], now, today_bj) == "in_progress"
     assert matches.event_phase(ev, [{"status": "completed", "scheduledUtc": "2026-12-21T07:00:00Z"}], now, today_bj) == "in_progress"
+    # live outranks completed results
+    assert matches.event_phase(ev, [{"status": "completed"}, {"status": "live"}], now, "2026-12-22") == "in_progress"
+    # yesterday 12 completed + today 9 pending (no live, before today's first kickoff) -> 进行中, never 今日开赛
+    mixed = [{"status": "completed", "scheduledUtc": None}] * 12 + [{"status": "pending", "scheduledUtc": "2026-12-22T11:00:00Z"}] * 9
+    assert matches.event_phase({"start": "2026-12-21", "end": "2026-12-22"}, mixed,
+                               datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc), "2026-12-22") == "in_progress"
     # future event -> 未开赛
     assert matches.event_phase({"start": "2027-01-10", "end": "2027-01-17"}, [{"status": "pending", "scheduledUtc": "2027-01-10T13:00:00Z"}], now, today_bj) == "upcoming"
     # today without any concrete match info -> still 今日开赛, never falsely 进行中
     assert matches.event_phase(ev, [], now, today_bj) == "today_start"
-    # past event with all results completed -> completed
+    # all completed: still 进行中 while the calendar day is current, 已完赛 once the end date has passed
+    assert matches.event_phase({"start": "2026-12-22", "end": "2026-12-22"}, [{"status": "completed", "scheduledUtc": None}], now, "2026-12-22") == "in_progress"
     assert matches.event_phase({"start": "2026-12-10", "end": "2026-12-16"}, [{"status": "completed", "scheduledUtc": "2026-12-14T13:00:00Z"}], now, today_bj) == "completed"
+
+
+def test_event_page_parser_reads_tbody_group_results_and_upcoming():
+    doc = parse.parse_event(ff.cl_event_page_html())
+    assert doc["generatedAt"] == "2026-12-22T05:19:00Z"
+    assert [r["name"] for r in doc["main"]] == ["Final", "Semifinals", "Group"]
+    rounds = {r["name"]: r for r in doc["main"]}
+    assert rounds["Final"]["bestOf"] == 5 and len(rounds["Final"]["matches"]) == 1
+    assert rounds["Final"]["matches"][0]["player1"] is None  # TBD placeholder, not a concrete fixture
+    grp = rounds["Group"]["matches"]
+    assert len(grp) == 5  # tbody.leaguetable standings skipped; plain tbody match rows parsed
+    assert [m["status"] for m in grp] == ["completed", "completed", "pending", "pending", "completed"]
+    first = grp[0]
+    assert (first["player1"]["name"], first["score1"], first["score2"]) == ("Beta Two", 3, 2)
+    assert first["winnerPid"] == 102 and first["scheduledUtc"] is None
+    assert grp[2]["scheduledUtc"] == "2026-12-22T11:00:00Z" and grp[2]["status"] == "pending"
+    assert grp[4]["winnerPid"] == 102 and grp[4]["scheduledUtc"] is None
+
+
+def _cl_template_doc() -> dict:
+    """Simulated template=24 upcoming page for the synthetic CL event page (9 remaining style)."""
+    A = {"pid": 101, "name": "Alpha One", "seed": None, "countryClass": "eng"}
+    B = {"pid": 102, "name": "Beta Two", "seed": None, "countryClass": "cn"}
+    C = {"pid": 103, "name": "Gamma Three", "seed": None, "countryClass": "sco"}
+    D = {"pid": 104, "name": "Delta Four", "seed": None, "countryClass": "wal"}
+
+    def row(p1, p2, sched):
+        return {"round": "Grp A", "bestOf": 5, "player1": p1, "player2": p2, "score1": None, "score2": None,
+                "status": "pending", "winnerPid": None, "scheduledUtc": sched, "walkover": False, "unfinished": False}
+
+    return {"generatedAt": "2026-12-22T05:10:00Z", "title": "Upcoming Matches", "info": "", "matches": [
+        row(B, A, "2026-12-21T11:00:00Z"),   # overlaps page #1 (completed) with flipped order
+        row(A, C, "2026-12-22T11:00:00Z"),   # overlaps page #3 (pending)
+        row(C, D, "2026-12-22T12:30:00Z"),   # overlaps page #2 (page says completed -> page wins)
+        row(D, B, "2026-12-22T12:30:00Z"),   # overlaps page #4 (pending) with flipped order
+        row(A, D, "2026-12-22T14:00:00Z"),   # template-only fixture still kept
+    ]}
+
+
+def test_merge_event_matches_dedupes_completed_and_upcoming():
+    page = parse.parse_event(ff.cl_event_page_html())
+    merged = matches.merge_event_matches(_cl_template_doc(), page)
+    assert len(merged) == 6  # 5 page rows + 1 template-only; every overlapping pair de-duplicated
+    pairs = [frozenset((m["player1"]["pid"], m["player2"]["pid"])) for m in merged]
+    assert len(pairs) == len(set(pairs))
+    assert all(m["round"] == "Grp A" and m["bestOf"] == 5 for m in merged)
+    assert [(m["status"], m["score1"], m["score2"], m["winnerPid"], m["scheduledUtc"]) for m in merged] == [
+        ("completed", 3, 2, 102, "2026-12-21T11:00:00Z"),
+        ("completed", 3, 1, 103, "2026-12-22T12:30:00Z"),
+        ("pending", None, None, None, "2026-12-22T11:00:00Z"),
+        ("pending", None, None, None, "2026-12-22T12:30:00Z"),
+        ("completed", 3, 0, 102, None),
+        ("pending", None, None, None, "2026-12-22T14:00:00Z"),
+    ]
+    # event-page orientation / status wins on overlap; template-only row appended last
+    assert merged[0]["player1"]["pid"] == 102 and merged[0]["player2"]["pid"] == 101
+    assert merged[1]["status"] == "completed" and merged[1]["player1"]["pid"] == 103
+    assert merged[3]["player1"]["pid"] == 102 and merged[3]["player2"]["pid"] == 104
+    assert (merged[5]["player1"]["pid"], merged[5]["player2"]["pid"]) == (101, 104)
+
+
+def test_merge_event_matches_graceful_without_results_or_pages():
+    tmpl = _cl_template_doc()
+    # event page missing/unavailable -> template=24 upcoming rows unchanged
+    only_t = matches.merge_event_matches(tmpl, None)
+    assert len(only_t) == 5 and all(m["status"] == "pending" and m["scheduledUtc"] for m in only_t)
+    # event page with only TBD placeholder rows -> still template=24 rows
+    tbd_only = {"main": [{"name": "Final", "bestOf": 5, "matches": [{"player1": None, "player2": None, "status": "pending", "scheduledUtc": None}]}]}
+    assert len(matches.merge_event_matches(tmpl, tbd_only)) == 5
+    # template=24 missing -> event page still yields completed scores + upcoming fixtures
+    only_p = matches.merge_event_matches(None, parse.parse_event(ff.cl_event_page_html()))
+    assert len(only_p) == 5
+    assert [m["status"] for m in only_p] == ["completed", "completed", "pending", "pending", "completed"]
+    assert only_p[4]["scheduledUtc"] is None
+    # both missing / no concrete rows -> empty (frontend falls back to the station calendar)
+    assert matches.merge_event_matches(None, None) == []
+    assert matches.merge_event_matches({"matches": []}, {"main": [{"name": "Group", "matches": [{"player1": None, "player2": None, "status": "pending"}]}]}) == []
+
+
+def test_build_matches_keeps_scores_orders_completed_last_and_phase():
+    page = parse.parse_event(ff.cl_event_page_html())
+    bundle = SimpleNamespace(season=2026, match_events={"2794": _cl_template_doc()}, match_event_pages={"2794": page})
+    schedule_doc = {
+        "current": [{
+            "id": 2794, "slug": "championship-league", "nameEn": "Championship League - Group 1",
+            "nameZh": "冠军联赛（邀请赛版）第 1 组", "type": "invitational", "countsForRanking": False,
+            "start": "2026-12-21", "end": "2026-12-22", "venue": "Mattioli Arena", "city": "Leicester", "countryZh": "英格兰",
+        }],
+        "remaining": [], "finished": [],
+    }
+    doc = matches.build_matches(bundle, _mini_rankings(), schedule_doc, None, None, {"built_at_iso": "2026-12-22T06:00:00Z"})
+    assert doc["today"] == "2026-12-22" and doc["errorZh"] is None
+    assert doc["provider"] == "snooker-org-html-eventpage+template24+invitationals+draws"
+    # 12 completed + 9 pending shape generalised: mixed completed/pending -> 进行中
+    assert [(e["id"], e["stageZh"], e["matchCount"], e["status"]) for e in doc["events"]] == [(2794, "第 1 组", 6, "in_progress")]
+    ms = doc["matches"]
+    # timed rows kickoff-sorted first (id 1 = completed-with-time), undated completed id 5 last
+    assert [m["id"] for m in ms] == ["2794:1", "2794:3", "2794:2", "2794:4", "2794:6", "2794:5"]
+    assert all(m["roundZh"] == "A 组" and m["bestOf"] == 5 for m in ms)
+    by_id = {m["id"]: m for m in ms}
+    m1 = by_id["2794:1"]
+    assert m1["status"] == "completed" and (m1["score1"], m1["score2"], m1["winnerId"]) == (3, 2, 102)
+    assert m1["scheduledBeijing"] == "2026-12-21 19:00" and m1["dateBeijing"] == "2026-12-21"
+    m5 = by_id["2794:5"]
+    assert m5["status"] == "completed" and (m5["score1"], m5["score2"], m5["winnerId"]) == (3, 0, 102)
+    assert m5["scheduledUtc"] is None and m5["scheduledBeijing"] is None and m5["dateBeijing"] is None and m5["timeBeijing"] is None
+    m3 = by_id["2794:3"]
+    assert m3["status"] == "pending" and m3["scheduledUtc"] == "2026-12-22T11:00:00Z" and m3["score1"] is None
+    assert m3["scheduledBeijing"] == "2026-12-22 19:00" and m3["timeBeijing"] == "19:00"
+    assert ms[-1]["id"] == "2794:5"
 
 
 def test_build_matches_merges_template24_masters_and_german_draws():
@@ -161,13 +278,26 @@ def test_html_source_fetches_template24_page_for_active_event(tmp_path):
     rc = build.main(_args(fx, out, tmp_path / "failed"))
     assert rc == 0
     d = json.loads((out / "matches.json").read_text(encoding="utf-8"))
-    assert d["provider"].startswith("snooker-org-html-template24")
-    # template=24 page for the active Scottish Open (event 9001): 4 synthetic fixtures mapped to rankings names
+    assert d["provider"].startswith("snooker-org-html-eventpage+template24")
+    # active Scottish Open (event 9001): main event page (already fetched as current_event, no
+    # extra request) supplies Final pending + 2 completed semis; template=24 adds 4 fixtures
     sc = [m for m in d["matches"] if m["eventSlug"] == "scottish-open"]
-    assert len(sc) == 4 and sc[0]["player1"]["nameZh"] == "阿尔法" and sc[0]["roundZh"] == "A 组"
+    assert len(sc) == 7
+    # event-page Final (pending, kickoff 2026-12-16 13:00Z) sorts before the template rows
+    assert sc[0]["roundZh"] == "决赛" and sc[0]["player1"]["nameZh"] == "阿尔法" and sc[0]["status"] == "pending"
+    tmpl_first = next(m for m in sc if m["roundZh"] == "A 组")
+    assert tmpl_first["player1"]["nameZh"] == "阿尔法" and tmpl_first["timeBeijing"] == "19:00" and tmpl_first["bestOf"] == 5
+    done_semis = [m for m in sc if m["status"] == "completed"]
+    assert len(done_semis) == 3 and all(m["score1"] is not None and m["score2"] is not None and m["winnerId"] for m in done_semis)
+    # completed semis from the event page have no kickoff time -> null time fields, ordered last
+    undated = [m for m in sc if m["scheduledUtc"] is None]
+    assert len(undated) == 2 and sc[-2:] == undated
+    assert all(m["dateBeijing"] is None and m["timeBeijing"] is None for m in undated)
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     assert meta["reconciliation"]["ok"] is True
-    assert any(doc["key"] == "match_event_9001" for doc in meta["dataSource"]["docs"])
+    doc_keys = [doc["key"] for doc in meta["dataSource"]["docs"]]
+    assert any(k == "match_event_9001" for k in doc_keys)
+    assert "match_event_page_9001" not in doc_keys  # event page reused from current_event
     assert build.validate_outputs(out) == []
 
 
@@ -191,6 +321,10 @@ def test_match_providers_and_api_reservation():
     # snooker.org only honours template before event (event-first triggers 307 -> noasp)
     assert hp.url(2794) == "https://www.snooker.org/res/index.asp?template=24&event=2794"
     assert hp.cache_key(2794) == "match_event_2794" and hp.offline_name(2794) == "match_event2794.html"
+    ep = matches.HTML_EVENT_PAGE_PROVIDER
+    assert ep.url(2794) == "https://www.snooker.org/res/index.asp?event=2794"
+    assert ep.cache_key(2794) == "match_event_page_2794" and ep.offline_name(2794) == "event2794.html"
+    assert ep.parse(ff.cl_event_page_html(), 2794)["title"].startswith("Championship League - Group 1")
     api = matches.ApiMatchesProvider()
     assert api.templates == (6, 7, 14, 15) and "t=6" in api.url(2794)
     try:

@@ -44,7 +44,23 @@ const isTodayMatch = (m) => {
 const matchTodayCount = matchesDoc.matches.filter(isTodayMatch).length
 const matchMastersCount = matchesDoc.matches.filter((m) => m.seriesKey === 'masters').length
 const matchGermanCount = matchesDoc.matches.filter((m) => m.seriesKey === 'german-masters').length
+const matchCompletedCount = matchesDoc.matches.filter((m) => m.status === 'completed').length
+const matchUndatedCompleted = matchesDoc.matches.filter((m) => m.status === 'completed' && !m.scheduledUtc)
+const firstRowMatch = matchesDoc.matches[0]
+const firstPendingMatch = matchesDoc.matches.find((m) => m.status === 'live') || matchesDoc.matches.find((m) => m.status === 'pending') || null
+const matchMetaLabel = (m) => `${[m.eventShortZh, m.stageZh, m.roundZh].filter(Boolean).join(' · ')}${m.bestOf ? ` · BO${m.bestOf}` : ''}`
+const shortNameOf = (p) => {
+  const n = p?.nameZh || p?.nameEn || ''
+  return n.includes('·') ? n.split('·').pop() : n
+}
+const heroKickoffExpected = firstPendingMatch
+  ? (firstPendingMatch.status === 'live' ? 'LIVE' : (firstPendingMatch.timeBeijing || '—'))
+  : '完赛'
+const heroStrapExpected = firstPendingMatch
+  ? (firstPendingMatch.status === 'live' ? 'LIVE SCOREBOARD' : 'NEXT MATCH')
+  : 'LATEST RESULT'
 const focusMatchEvent = matchesDoc.events.find((e) => e.status === 'in_progress' || e.status === 'today_start') || matchesDoc.events[0]
+const focusPhaseText = ({ in_progress: '进行中', today_start: '今日开赛', upcoming: '未开赛', completed: '已完赛' })[focusMatchEvent.status] || ''
 const whatIfTarget = rankings.currentEvent
 const focusSimLabel = whatIfTarget && focusMatchEvent && whatIfTarget.slug !== focusMatchEvent.seriesKey ? `推演${whatIfTarget.shortZh || '下站'}` : '推演本站'
 
@@ -168,11 +184,13 @@ try {
   // ---- Swiss 7:5 hero + 近期对阵秩序表 + merged CL series
   const focusBox = await page.locator('[data-testid="schedule-focus"]').boundingBox()
   const focusText = norm(await page.locator('[data-testid="schedule-focus"]').innerText())
+  const heroKickoffText = norm(await page.locator('[data-testid="hero-kickoff"]').innerText())
+  const heroStrapText = norm(await page.locator('[data-testid="hero-strap"]').innerText())
   check(
-    `赛程 Hero band (7:5 Swiss grid, ≤360px): nearest focus 冠军联赛第 1 组 今日开赛 + 查看世界排名 / ${focusSimLabel}`,
+    `赛程 Hero band (7:5 Swiss grid, ≤360px): nearest focus 冠军联赛第 1 组 ${focusPhaseText} + 查看世界排名 / ${focusSimLabel}`,
     !!focusBox && focusBox.height <= 360 && focusText.includes('冠军联赛（邀请赛版）') && focusText.includes('第 1 组') &&
-      focusText.includes('今日开赛') && !focusText.includes('进行中') &&
-      focusText.includes('2026年12月21日–22日') && focusText.includes('Mattioli Arena') && focusText.includes('Leicester') &&
+      focusText.includes(focusPhaseText) &&
+      focusText.includes('Mattioli Arena') && focusText.includes('Leicester') &&
       (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('查看世界排名') &&
       norm(await page.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
       focusSimLabel === `推演${whatIfTarget.shortZh}` && !focusText.includes('推演本站') &&
@@ -180,17 +198,32 @@ try {
       !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)),
     JSON.stringify({ h: focusBox?.height, text: focusText.slice(0, 160), focusSimLabel }),
   )
+  check(
+    `Hero 焦点对阵 picks live > next upcoming (${heroKickoffText} · ${heroStrapText}), never an older completed fixture as NEXT MATCH`,
+    heroKickoffText === heroKickoffExpected && heroStrapText.includes(heroStrapExpected) &&
+      (heroStrapExpected !== 'NEXT MATCH' || !heroStrapText.includes('LATEST RESULT')) &&
+      (firstPendingMatch && firstPendingMatch.dateBeijing === matchesDoc.today
+        ? focusText.includes(`今日 · ${matchesDoc.today.slice(5)}`)
+        : true),
+    JSON.stringify({ heroKickoffText, heroKickoffExpected, heroStrapText, heroStrapExpected }),
+  )
 
   const matchRows = page.locator('[data-testid="match-row"]')
   const firstMatchText = norm(await matchRows.first().innerText())
   const firstGroupHeadText = norm(await page.locator('[data-testid="match-group-head"]').first().innerText())
   const firstTimeHeadText = norm(await page.locator('[data-testid="match-time-head"]').first().innerText())
   const firstMatchBox = await matchRows.first().boundingBox()
+  const firstTimeExpect = firstRowMatch.timeBeijing || '完赛'
+  const firstDateExpect = firstRowMatch.dateBeijing
+    ? (isTodayMatch(firstRowMatch) ? '今日' : `${Number(firstRowMatch.dateBeijing.slice(5, 7))}/${Number(firstRowMatch.dateBeijing.slice(8, 10))}`)
+    : '已完赛'
   check(
     `近期对阵秩序表 is the schedule home core: ${matchCount} fixtures, default shows first ${Math.min(8, matchCount)} rows grouped by date/stage + time rail`,
     matchCount > 8 && (await matchRows.count()) === 8 && !!firstMatchBox && firstMatchBox.height >= 36 && firstMatchBox.height <= 72 &&
-      firstGroupHeadText.includes('今日') && firstGroupHeadText.includes('冠军联赛 · 第 1 组 · A 组 · BO5') &&
-      firstTimeHeadText.includes('19:00') && firstMatchText.includes('威尔逊') && firstMatchText.includes('VS') && firstMatchText.includes('穆迪') &&
+      firstGroupHeadText.includes(firstDateExpect) && firstGroupHeadText.includes(matchMetaLabel(firstRowMatch)) &&
+      firstTimeHeadText.includes(firstTimeExpect) &&
+      firstMatchText.includes(shortNameOf(firstRowMatch.player1)) && firstMatchText.includes(shortNameOf(firstRowMatch.player2)) &&
+      (firstRowMatch.status !== 'pending' || firstMatchText.includes('VS')) &&
       (await page.locator('[data-testid="match-odds"]').count()) === 0 && oddsDoc.matches.length === 0,
     `${firstGroupHeadText} | ${firstTimeHeadText} || ${firstMatchText} | h=${firstMatchBox?.height}`,
   )
@@ -253,10 +286,26 @@ try {
   await page.locator('[data-testid="match-expand"]').click()
   await page.waitForTimeout(250)
   check(
-    `match 展开全部 shows all ${matchCount} fixtures sorted by kickoff time`,
+    `match 展开全部 shows all ${matchCount} fixtures (kickoff-sorted upcoming first, then completed results at group end)`,
     (await matchRows.count()) === matchCount &&
       norm(await page.locator('[data-testid="match-expand"]').innerText()).includes('收起') &&
-      (await page.locator('[data-testid="match-time-head"]').first().innerText()).includes('19:00'),
+      norm(await page.locator('[data-testid="match-time-head"]').first().innerText()).includes(firstTimeExpect),
+  )
+  const doneRows = page.locator('[data-testid="match-row"][data-status="completed"]')
+  const groupHeadsAll = (await page.locator('[data-testid="match-group-head"]').allInnerTexts()).map(norm)
+  const timeHeadsAll = (await page.locator('[data-testid="match-time-head"]').allInnerTexts()).map(norm)
+  const firstDone = matchesDoc.matches.find((m) => m.status === 'completed')
+  const firstDoneText = firstDone ? norm(await page.locator(`[data-testid="match-row"][data-match-id="${firstDone.id}"]`).innerText()) : ''
+  check(
+    `completed results render inside the order table with scores (${matchCompletedCount} completed, first ${firstDone ? `${firstDone.score1} - ${firstDone.score2}` : '—'})`,
+    (await doneRows.count()) === matchCompletedCount &&
+      (matchUndatedCompleted.length === 0 || (groupHeadsAll.some((t) => t.includes('已完赛')) && timeHeadsAll.some((t) => t.includes('完赛')))) &&
+      (!firstDone || (
+        firstDoneText.includes(`${firstDone.score1} - ${firstDone.score2}`) && firstDoneText.includes('完赛') &&
+        firstDoneText.includes(shortNameOf(firstDone.player1)) && firstDoneText.includes(shortNameOf(firstDone.player2)) &&
+        (firstDone.scheduledUtc ? true : (await page.locator(`[data-testid="match-row"][data-match-id="${firstDone.id}"]`).getAttribute('data-date')) === '')
+      )),
+    JSON.stringify({ done: await doneRows.count(), matchCompletedCount, firstDone: firstDone?.id, firstDoneText: firstDoneText.slice(0, 80) }),
   )
   await page.locator('[data-testid="match-expand"]').click()
   await page.waitForTimeout(200)
@@ -268,7 +317,7 @@ try {
   check(
     '站级赛程 folds 冠军联赛 into compact series row (冠军联赛系列 · 其余 7 组) without repeating hero group',
     agendaText.includes('站级赛程') && !agendaText.includes('邀请赛 · 不计/不扣积分') &&
-      seriesHead.includes('冠军联赛（邀请赛版）') && seriesHead.includes('邀请') && seriesHead.includes('今日开赛') &&
+      seriesHead.includes('冠军联赛（邀请赛版）') && seriesHead.includes('邀请') && seriesHead.includes(focusPhaseText) &&
       seriesHead.includes('其余 7 组') && seriesHead.includes('Mattioli Arena · Leicester') && seriesHead.includes('展开全部 8 组') &&
       (await series.locator('.series-stage-row').count()) === 0,
     seriesHead.slice(0, 180),
@@ -277,10 +326,11 @@ try {
   await page.waitForTimeout(240)
   const seriesExpandedText = norm(await series.innerText())
   check(
-    'clicking the CL parent card expands all 8 groups (第 1 组 今日开赛, 第 2 组…冠军组 未开赛) with venue shown only once',
+    `clicking the CL parent card expands all 8 groups (第 1 组 ${focusPhaseText}, 第 2 组…冠军组 未开赛) with venue shown only once`,
     (await series.locator('.series-stage-row').count()) === 8 &&
       seriesExpandedText.includes('第 7 组') && seriesExpandedText.includes('冠军组') &&
       (seriesExpandedText.match(/Mattioli Arena/g) || []).length === 1 &&
+      (await series.locator('[data-testid="agenda-2794"]').getAttribute('data-status')) === focusMatchEvent.status &&
       (await series.locator('[data-testid="agenda-2795"]').getAttribute('data-status')) === 'upcoming' &&
       (await series.locator('[data-testid="agenda-2795"]').innerText()).includes('未开赛') &&
       (await series.locator('[data-testid="agenda-2793"]').innerText()).includes('冠军组'),
@@ -304,7 +354,12 @@ try {
       !agendaText.includes('下一站'),
     `${mastersRow} | ${germanRow}`,
   )
-  check('no 进行中 mislabel before the first CL match starts (今日开赛 only)', !seriesHead.includes('进行中') && (await page.locator('[data-testid="schedule-focus"]').innerText()).includes('今日开赛'))
+  check(
+    `CL phase is data-driven: event_phase=${focusMatchEvent.status} shown as ${focusPhaseText} (no stale 今日开赛 before/after start)`,
+    seriesHead.includes(focusPhaseText) &&
+      (focusMatchEvent.status !== 'in_progress' || seriesHead.includes('进行中')) &&
+      norm(await page.locator('[data-testid="schedule-focus"]').innerText()).includes(focusPhaseText),
+  )
 
   // quick button 看榜单 → rankings view + #rankings anchor
   await page.locator('[data-testid="schedule-go-rankings"]').click()
@@ -1444,17 +1499,19 @@ try {
   )
   const mFocusBox = await m.locator('[data-testid="schedule-focus"]').boundingBox()
   const mFocus = norm(await m.locator('[data-testid="schedule-focus"]').innerText())
+  const mHeroKickoff = norm(await m.locator('[data-testid="hero-kickoff"]').innerText())
   check(
-    `mobile 赛程 first screen: 7:5 poster Hero (≤440px) for 冠军联赛第 1 组 今日开赛 with 查看世界排名 / ${focusSimLabel}, no overflow`,
+    `mobile 赛程 first screen: 7:5 poster Hero (≤440px) for 冠军联赛第 1 组 ${focusPhaseText} with 查看世界排名 / ${focusSimLabel}, no overflow`,
     !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 440 && mFocusBox.y + mFocusBox.height <= 788 &&
-      mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes('今日开赛') &&
+      mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes(focusPhaseText) &&
+      mHeroKickoff === heroKickoffExpected &&
       !mFocus.includes('Mat...') &&
       (await m.locator('[data-testid="schedule-go-rankings"]').isVisible()) &&
       (await m.locator('[data-testid="schedule-simulate"]').isVisible()) &&
       norm(await m.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
       !mFocus.includes('推演本站') &&
       !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
-    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 120), focusSimLabel }),
+    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 120), focusSimLabel, mHeroKickoff }),
   )
   const mMatchesFirst = await m.evaluate(() => {
     const rowsEls = [...document.querySelectorAll('[data-testid="match-row"]')]
@@ -1861,8 +1918,8 @@ try {
     }
   })
   check(
-    'mobile schedule v2: 近期对阵 + 站级赛程 with merged CL series (今日开赛), finished folded, no long pills',
-    mSch.text.includes('近期对阵') && mSch.text.includes('冠军联赛（邀请赛版）') && mSch.text.includes('今日开赛') &&
+    `mobile schedule v2: 近期对阵 + 站级赛程 with merged CL series (${focusPhaseText}), finished folded, no long pills`,
+    mSch.text.includes('近期对阵') && mSch.text.includes('冠军联赛（邀请赛版）') && mSch.text.includes(focusPhaseText) &&
       mSch.text.includes('德国大师赛') && mSch.text.includes('2027年1月') &&
       !mSch.text.includes('邀请赛 · 不计/不扣积分') &&
       mSch.finOpen === false && mSch.finSummary.includes(`已完赛（${schedule.finished.length}）`) && !mSch.overflow &&

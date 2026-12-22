@@ -954,6 +954,98 @@ def schedule_matches_html(generated: str = "2026-12-21 08:19:00Z") -> str:
 </body></html>'''
 
 
+def cl_event_page_html(generated: str = "2026-12-22 05:19:00Z") -> str:
+    """Synthetic Championship League event page with Results + Upcoming.
+
+    Mirrors snooker.org's post-start layout: TBD Final/Semifinals rows, a
+    ``tbody.leaguetable`` standings block (must be ignored), then a plain ``tbody`` with
+    group fixtures — completed rows carry scores but no kickoff time span, upcoming rows
+    carry ``data-localtime-format`` kickoff times.
+    """
+    players = {
+        101: ("eng", "Alpha One", 1),
+        102: ("cn", "Beta Two", 2),
+        103: ("sco", "Gamma Three", 3),
+        104: ("wal", "Delta Four", 4),
+    }
+
+    def pcell(pid: int) -> str:
+        cls, name, seed = players[pid]
+        return (
+            '<td class="nationality"><img src="/res/scorekeeper/gfx/flags/icondrawer/16/England.png" alt="England" /></td>'
+            f'<td class="player"><a class="{cls}" href="/res/index.asp?player={pid}" title="{name}">{name}</a>'
+            f' <span class="seeding">[{seed}]</span></td>'
+        )
+
+    def tbd_row() -> str:
+        return (
+            '<tr class="gradeA even oneonone round15 firstinround" valign="top">'
+            '<td class="number" title="Match No.  in this round"></td><td class="nationality"></td>'
+            '<td class="player"><em>To be decided</em></td>'
+            '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            '<td class="nationality"></td><td class="player"><em>To be decided</em></td>'
+            '<td class="player h2h" rowspan="1">&nbsp;</td><td class="void" rowspan="1"> </td></tr>'
+        )
+
+    def done_row(no: int, p1: int, s1: int, s2: int, p2: int) -> str:
+        return (
+            '<tr class="gradeA even oneonone round19" valign="top">'
+            f'<td class="number" title="Match No. {no} in this round">{no}</td>'
+            f'{pcell(p1)}'
+            f'<td class="score first-score" colspan="1" title="Last modified: Mon 21 Dec 17:18">{s1}</td>'
+            '<td class="score-delim" title="Last modified: Mon 21 Dec 17:18">-</td>'
+            f'<td class="last-score" title="Last modified: Mon 21 Dec 17:18">{s2}</td>'
+            f'{pcell(p2)}'
+            '<td class="player h2h" rowspan="1">&nbsp;</td>'
+            '<td class="scheduled" rowspan="1"><a class="scores" href="https://www.wst.tv/match-centre/synthetic" '
+            'target="_blank" title="Frame details">Details</a></td></tr>'
+        )
+
+    def pending_row(no: int, p1: int, p2: int, sched: str) -> str:
+        return (
+            '<tr class="gradeA even oneonone round19" valign="top">'
+            f'<td class="number" title="Match No. {no} in this round">{no}</td>'
+            f'{pcell(p1)}'
+            '<td class="score first-score" colspan="1"></td><td class="score-delim">v</td><td class="last-score"></td>'
+            f'{pcell(p2)}'
+            '<td class="player h2h" rowspan="1">&nbsp;</td>'
+            '<td class="scheduled editcell" rowspan="1" title=""><span class="scheduled" '
+            f'data-localtime-format="ddd dd MMM HH:mm">{sched}</span> </td></tr>'
+        )
+
+    rows = "\n".join([
+        done_row(1, 102, 3, 2, 101),      # Beta Two 3-2 Alpha One (reversed vs template=24)
+        done_row(2, 103, 3, 1, 104),      # Gamma Three 3-1 Delta Four
+        pending_row(3, 101, 103, "2026-12-22 11:00:00Z"),
+        pending_row(4, 102, 104, "2026-12-22 12:30:00Z"),
+        done_row(5, 102, 3, 0, 103),      # page-only completed row without kickoff time
+    ])
+    return f'''<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Championship League - Group 1 2026 - snooker.org</title></head><body>
+<div id="content"><h1 class="tourMain"><span class="name">Championship League - Group 1</span> [ - ] [ + ]</h1>
+<table cellpadding="0" cellspacing="0" border="0" class="display matches" id="event">
+<thead><tr><th colspan="11"><a name="r15"></a><span class="round">Final</span><div class="roundinfo">( <span title="Best of 5 frames">Best of 5</span> )</div></th></tr></thead>
+{tbd_row()}
+<thead><tr><th colspan="11"><a name="r14"></a><span class="round">Semifinals</span><div class="roundinfo">( <span title="Best of 5 frames">Best of 5</span> )</div></th></tr></thead>
+{tbd_row()}
+{tbd_row()}
+<thead><tr><th colspan="11"><a name="r19"></a><span class="round">Group</span></th></tr></thead>
+<tbody class="leaguetable"><tr><td colspan="11">
+<table class="league">
+<thead><tr><th class="pos">#</th><th class="lplayer">Player</th><th class="matches">Matches</th></tr></thead>
+<tbody>
+<tr class="advancing"><td class="pos">1</td><td class="lplayer"><a href="/res/index.asp?player=102" class="cn">Beta Two</a></td><td class="mwon">2</td></tr>
+<tr><td class="pos">2</td><td class="lplayer"><a href="/res/index.asp?player=103" class="sco">Gamma Three</a></td><td class="mwon">1</td></tr>
+</tbody></table>
+</td></tr></tbody>
+<tbody>
+{rows}
+</tbody>
+</table></div>
+<footer><p>Generated: <span data-localtime-format="ddd dd MMM yyyy HH:mm">{generated}</span></p></footer>
+</body></html>'''
+
+
 def write_fixture_set(dest: Path, *, tamper_floor=None) -> None:
     """Write the complete synthetic fixture set using the offline naming convention."""
     dest.mkdir(parents=True, exist_ok=True)

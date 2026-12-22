@@ -756,10 +756,11 @@ export interface MatchEntry {
   roundZh: string
   slot: string | null
   bestOf: number | null
-  scheduledUtc: string
-  scheduledBeijing: string
-  dateBeijing: string
-  timeBeijing: string
+  /** null on finished rows whose source page publishes no kickoff time */
+  scheduledUtc: string | null
+  scheduledBeijing: string | null
+  dateBeijing: string | null
+  timeBeijing: string | null
   player1: MatchPlayerLite
   player2: MatchPlayerLite
   status: 'pending' | 'live' | 'completed'

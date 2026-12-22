@@ -55,6 +55,9 @@ class SourceBundle:
     draw_error: str | None = None
     # parsed template=24 upcoming-matches pages for active/near-term events (data/matches.json)
     match_events: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # parsed main event pages (completed results + upcoming) for the same events, merged
+    # with template=24 by player pair + round so finished scores survive the next refresh
+    match_event_pages: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class DataSource(ABC):

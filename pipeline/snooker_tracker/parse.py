@@ -575,22 +575,38 @@ def parse_event(html: str | bytes) -> dict[str, Any]:
     blocks: list[dict[str, Any]] = []
     for t_idx, table in enumerate(tables):
         rounds: list[dict[str, Any]] = []
-        current = None
+        current: dict[str, Any] | None = None
+
+        def add_row(tr) -> None:
+            if current is None:
+                return
+            if "info" in _classes(tr):
+                return
+            match = _parse_event_match(tr)
+            if match is not None:
+                current["matches"].append(match)
+
+        def open_round(thead) -> None:
+            nonlocal current
+            r = thead.select_one("span.round")
+            if r is None:
+                return
+            current = {"name": clean_text(r.get_text(" ", strip=True)), **_parse_roundinfo(thead), "matches": []}
+            rounds.append(current)
+
         for el in table.children:
             name = getattr(el, "name", None)
             if name == "thead":
-                r = el.select_one("span.round")
-                if r is None:
+                open_round(el)
+            elif name == "tbody":
+                # Group-stage rows (e.g. Championship League) are wrapped in a plain
+                # <tbody>; the preceding <tbody class="leaguetable"> holds standings.
+                if "leaguetable" in _classes(el):
                     continue
-                current = {"name": clean_text(r.get_text(" ", strip=True)), **_parse_roundinfo(el), "matches": []}
-                rounds.append(current)
+                for tr in el.find_all("tr", recursive=False):
+                    add_row(tr)
             elif name == "tr":
-                cls = _classes(el)
-                if "info" in cls or current is None:
-                    continue
-                match = _parse_event_match(el)
-                if match is not None:
-                    current["matches"].append(match)
+                add_row(el)
         blocks.append({"index": t_idx, "rounds": rounds})
     return {
         "generatedAt": generated_at(html),

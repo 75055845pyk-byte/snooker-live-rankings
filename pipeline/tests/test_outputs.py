@@ -577,30 +577,70 @@ def test_draws_snapshot(docs):
 
 
 def test_matches_and_odds_snapshot(docs):
-    """赛程首页具体对阵（data/matches.json）+ 默认关闭的赔率文档（data/odds.json）。"""
+    """赛程首页具体对阵（data/matches.json）+ 默认关闭的赔率文档（data/odds.json）。
+
+    不变量驱动（refresh-safe）：允许完赛比分增长 / 活跃赛事切换，但字段契约、排序、去重、
+    胜者一致性与降级形态必须始终成立，避免定时刷新后快照断言阻断提交。
+    """
     m = docs["matches"]
-    assert m["today"] == "2026-12-21" and m["errorZh"] is None
-    assert [(e["id"], e["seriesKey"], e["stageZh"], e["matchCount"], e["status"]) for e in m["events"]] == [
-        (2794, "championship-league", "第 1 组", 21, "today_start"),
-        (2560, "masters", None, 8, "upcoming"),
-        (2763, "german-masters", None, 16, "upcoming"),
-    ]
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", m["today"])
+    assert m["provider"]
     ms = m["matches"]
-    assert len(ms) == 45
-    assert [x["scheduledUtc"] for x in ms] == sorted(x["scheduledUtc"] for x in ms)
-    assert sum(1 for x in ms if x["seriesKey"] == "championship-league") == 21
-    assert sum(1 for x in ms if x["seriesKey"] == "masters") == 8
-    assert sum(1 for x in ms if x["seriesKey"] == "german-masters") == 16
-    assert sum(1 for x in ms if x["dateBeijing"] == m["today"]) == 6
-    first = ms[0]
-    assert first["eventShortZh"] == "冠军联赛" and first["stageZh"] == "第 1 组" and first["roundZh"] == "A 组"
-    assert first["bestOf"] == 5 and first["scheduledBeijing"] == "2026-12-21 19:00" and first["status"] == "pending"
-    assert first["player1"]["nameZh"] == "加里·威尔逊" and first["player2"]["nameZh"] == "斯坦·穆迪"
-    assert first["badgeZh"] == "邀请"
-    masters_m = [x for x in ms if x["seriesKey"] == "masters"]
-    assert all(x["roundZh"] == "16 强" and x["bestOf"] == 11 and x["badgeZh"] == "三大赛" and x["scheduledBeijing"] for x in masters_m)
-    german_m = [x for x in ms if x["seriesKey"] == "german-masters"]
-    assert all(x["roundZh"] == "64 强" and x["bestOf"] == 9 and x["badgeZh"] == "排名" and x["slot"].startswith("R1-") for x in german_m)
+    if m["errorZh"] is not None or not m["events"]:
+        # 可选文档优雅降级为空文档，不得阻断排名刷新
+        assert m["events"] == [] and ms == []
+    else:
+        ev_ids = [e["id"] for e in m["events"]]
+        assert len(ev_ids) == len(set(ev_ids))
+        for e in m["events"]:
+            ev_ms = [x for x in ms if x["eventId"] == e["id"]]
+            assert e["matchCount"] == len(ev_ms) > 0
+            assert e["status"] in ("in_progress", "today_start", "upcoming", "completed")
+            if e["status"] == "upcoming":
+                assert all(x["status"] == "pending" for x in ev_ms)
+            if e["status"] == "completed":
+                assert all(x["status"] == "completed" for x in ev_ms)
+        # 按赛事分组输出；组内：有开球时间的场次按时间升序在前，无开球时间的完赛场（源站未给时间）排在组末
+        rank = {eid: i for i, eid in enumerate(ev_ids)}
+        assert [rank[x["eventId"]] for x in ms] == sorted(rank[x["eventId"]] for x in ms)
+        for eid in ev_ids:
+            ev_ms = [x for x in ms if x["eventId"] == eid]
+            timed = [x for x in ev_ms if x["scheduledUtc"]]
+            undated = [x for x in ev_ms if not x["scheduledUtc"]]
+            assert ev_ms == timed + undated
+            assert [x["scheduledUtc"] for x in timed] == sorted(x["scheduledUtc"] for x in timed)
+            assert all(x["status"] == "completed" and x["scheduledBeijing"] is None and x["dateBeijing"] is None
+                       and x["timeBeijing"] is None for x in undated)
+            # 同一赛事同一轮次内同一对球员不得重复（赛事页赛果与 template=24 去重合并）
+            pairs = [(x["round"], frozenset((x["player1"]["id"], x["player2"]["id"]))) for x in ev_ms]
+            assert len(pairs) == len(set(pairs))
+        for x in ms:
+            assert x["player1"]["id"] != x["player2"]["id"]
+            assert x["status"] in ("pending", "live", "completed")
+            if x["scheduledUtc"]:
+                assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", x["scheduledUtc"])
+                assert x["scheduledBeijing"] and x["dateBeijing"] == x["scheduledBeijing"][:10]
+                assert x["timeBeijing"] == x["scheduledBeijing"][11:16]
+            else:
+                assert x["status"] == "completed"
+            if x["status"] == "pending":
+                assert x["score1"] is None and x["score2"] is None and x["winnerId"] is None
+                assert x["scheduledUtc"] is not None
+            if x["status"] == "live":
+                assert x["winnerId"] is None
+            if x["status"] == "completed" and x["score1"] is not None and x["score2"] is not None and x["score1"] != x["score2"]:
+                assert x["winnerId"] == (x["player1"]["id"] if x["score1"] > x["score2"] else x["player2"]["id"])
+            if x["status"] == "completed" and x["winnerId"] is not None:
+                assert x["winnerId"] in (x["player1"]["id"], x["player2"]["id"])
+            if x["seriesKey"] == "masters":
+                assert x["roundZh"] == "16 强" and x["bestOf"] == 11 and x["badgeZh"] == "三大赛"
+        # 冠军联赛小组阶段（若仍在活跃窗口）：完赛比分保留，轮次/赛制标签沿用 template=24 的 A 组 · BO5
+        cl = next((e for e in m["events"] if e["id"] == 2794), None)
+        if cl is not None:
+            cl_ms = [x for x in ms if x["eventId"] == 2794]
+            assert cl["stageZh"] == "第 1 组" and cl["badgeZh"] == "邀请" and cl["status"] in ("in_progress", "completed")
+            assert all(x["roundZh"] == "A 组" and x["bestOf"] == 5 and x["seriesKey"] == "championship-league" for x in cl_ms)
+            assert any(x["status"] == "completed" and x["score1"] is not None and x["winnerId"] is not None for x in cl_ms)
 
     o = docs["odds"]
     assert o["provider"] == "oddspapi" and o["sportId"] == 24
