@@ -1,33 +1,12 @@
 {
  "schemaVersion": 1,
- "today": "2026-12-22",
+ "today": "2026-12-23",
  "season": {
   "code": 2026,
   "label": "2026/27"
  },
  "attribution": "Data source: snooker.org",
- "current": [
-  {
-   "id": 2794,
-   "nameEn": "Championship League - Group 1",
-   "nameZh": "冠军联赛（邀请赛版）第 1 组",
-   "start": "2026-12-21",
-   "end": "2026-12-22",
-   "datesLabel": "2026年12月21日–22日",
-   "venue": "Mattioli Arena",
-   "city": "Leicester",
-   "country": "England",
-   "countryZh": "英格兰",
-   "prizeWinner": null,
-   "slug": "championship-league",
-   "type": "invitational",
-   "typeLabelZh": "邀请赛",
-   "countsForRanking": false,
-   "status": "in_progress",
-   "tagZh": "进行中 · 邀请赛 · 不计/不扣积分",
-   "noteZh": "邀请赛不计入世界排名，也不产生待扣积分，仅作日历提醒。"
-  }
- ],
+ "current": [],
  "remaining": [
   {
    "id": 2795,
@@ -476,6 +455,27 @@
   }
  ],
  "finished": [
+  {
+   "id": 2794,
+   "nameEn": "Championship League - Group 1",
+   "nameZh": "冠军联赛（邀请赛版）第 1 组",
+   "start": "2026-12-21",
+   "end": "2026-12-22",
+   "datesLabel": "2026年12月21日–22日",
+   "venue": "Mattioli Arena",
+   "city": "Leicester",
+   "country": "England",
+   "countryZh": "英格兰",
+   "prizeWinner": null,
+   "slug": "championship-league",
+   "type": "invitational",
+   "typeLabelZh": "邀请赛",
+   "countsForRanking": false,
+   "status": "finished",
+   "tagZh": "已完赛 · 邀请赛",
+   "noteZh": "邀请赛不计入世界排名，也不产生待扣积分，仅作日历提醒。",
+   "deducts": null
+  },
   {
    "id": 2756,
    "nameEn": "Scottish Open",

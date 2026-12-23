@@ -4,7 +4,7 @@
   "code": 2026,
   "label": "2026/27"
  },
- "builtAtUtc": "2026-12-22T14:14:26Z",
+ "builtAtUtc": "2026-12-23T06:10:09Z",
  "attribution": "Data source: snooker.org",
  "disclaimerZh": "邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。",
  "errorZh": null,
@@ -1181,11 +1181,21 @@
      "countryZh": "英格兰",
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2794",
      "stageZh": "第 1 组",
-     "status": "in_progress",
+     "status": "completed",
      "parsed": true,
-     "winner": null,
-     "runnerUp": null,
-     "score": null,
+     "winner": {
+      "id": 2166,
+      "nameEn": "Jackson Page",
+      "nameZh": "杰克逊·佩奇",
+      "flag": "gb-wls"
+     },
+     "runnerUp": {
+      "id": 89,
+      "nameEn": "Zak Surety",
+      "nameZh": "扎克·舒尔蒂",
+      "flag": "gb-eng"
+     },
+     "score": "3-2",
      "isFinalStage": false
     },
     {
