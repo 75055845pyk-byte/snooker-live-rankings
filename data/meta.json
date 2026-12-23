@@ -6,8 +6,8 @@
  },
  "officialUpdatedAt": "2026-12-20T21:10:00Z",
  "officialNote": "Updated after the Scottish Open",
- "updatedAtUtc": "2026-12-23T06:10:09Z",
- "updatedAtBeijing": "2026-12-23T14:10:09+08:00",
+ "updatedAtUtc": "2026-12-23T17:45:27Z",
+ "updatedAtBeijing": "2026-12-24T01:45:27+08:00",
  "snapshot": {
   "generatedAtUtc": "2026-12-20T21:32:00Z",
   "generatedAtBeijing": "2026-12-21T05:32:00+08:00",
@@ -37,170 +37,170 @@
    {
     "key": "provisional",
     "url": "https://www.snooker.org/res/index.asp?template=35",
-    "fetchedAtUtc": "2026-12-23T06:10:10Z",
+    "fetchedAtUtc": "2026-12-23T17:45:28Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 167469,
-    "sha256": "2d3f4a44d99f64f7c700e2cd691e71bb3329733e957e0043af87ea3e8011ed7b"
+    "sha256": "a56b3fdb12ec4561f0b03a3b4b4de6f30e6056ebd9584000c688a4373b7656df"
    },
    {
     "key": "official",
     "url": "https://www.snooker.org/res/index.asp?template=31&season=2026",
-    "fetchedAtUtc": "2026-12-23T06:10:12Z",
+    "fetchedAtUtc": "2026-12-23T17:45:31Z",
     "generatedAtUtc": "2026-12-20T21:10:00Z",
     "bytes": 162822,
-    "sha256": "604f70a5bfc9aa25261157f408a89a4cac5e08e44e050a19536e8eaeabc99a8e"
+    "sha256": "b2205f03411ea63a6afa4402baeb9162715acce269001405d40d6872c24e596d"
    },
    {
     "key": "end_of_season",
     "url": "https://www.snooker.org/res/index.asp?template=42&season=2026",
-    "fetchedAtUtc": "2026-12-23T06:10:15Z",
+    "fetchedAtUtc": "2026-12-23T17:45:33Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 212198,
-    "sha256": "219e6eb0d7cfd88e728efdfc807367c3cda9a7f4702b59e694163756c44cda94"
+    "sha256": "a94b9e46f45d11bbbfbe589614e1eb711382cfe29b4dc4216802c62d9b7f1275"
    },
    {
     "key": "one_year",
     "url": "https://www.snooker.org/res/index.asp?template=43&season=2026",
-    "fetchedAtUtc": "2026-12-23T06:10:17Z",
+    "fetchedAtUtc": "2026-12-23T17:45:36Z",
     "generatedAtUtc": "2026-12-20T21:32:00Z",
     "bytes": 290530,
-    "sha256": "8041c333d49398c01f695acb2b032b01d37e1b9d2e79589fc40c1c07eceae5a5"
+    "sha256": "29a862c7ee8c8c5019eaf8f816f7a22b0d33e7ccf50d3813eaa7a73e3e218332"
    },
    {
     "key": "prev2_end_of_season",
     "url": "https://www.snooker.org/res/index.asp?template=42&season=2024",
-    "fetchedAtUtc": "2026-12-23T06:10:20Z",
+    "fetchedAtUtc": "2026-12-23T17:45:39Z",
     "generatedAtUtc": "2025-05-14T16:49:00Z",
     "bytes": 198143,
-    "sha256": "2ff108f824038a8112571d64b8ca3d2f669fa86b6c0d58e677877c3c9d8a2b8d"
+    "sha256": "7435e0f7be0751c5faeac04f7db4b09753549441f04059d46a8294fc031aa278"
    },
    {
     "key": "prev1_one_year",
     "url": "https://www.snooker.org/res/index.asp?template=43&season=2025",
-    "fetchedAtUtc": "2026-12-23T06:10:23Z",
+    "fetchedAtUtc": "2026-12-23T17:45:42Z",
     "generatedAtUtc": "2025-12-21T21:17:00Z",
     "bytes": 291800,
-    "sha256": "ea746476afc682402c60d9bcc0cf5bf1a1efe2561ad84cd013f2549415ba5354"
+    "sha256": "a795a936c914cc3256ce1efc218803a09883bdcd91904f1ff3a5b746d0f27c79"
    },
    {
     "key": "prev1_end_of_season",
     "url": "https://www.snooker.org/res/index.asp?template=42&season=2025",
-    "fetchedAtUtc": "2026-12-23T06:10:25Z",
+    "fetchedAtUtc": "2026-12-23T17:45:45Z",
     "generatedAtUtc": "2026-05-12T11:18:00Z",
     "bytes": 215189,
-    "sha256": "9984ce00df1e4c808b918b6f4056d5efa5de3fa3eb84fcd7240625e860fe89aa"
+    "sha256": "f688cc516d2395354d3fbae188f199492eb9dad56087ae0871a11721f591375f"
    },
    {
     "key": "calendar_current",
     "url": "https://www.snooker.org/res/index.asp?template=2&season=2026",
-    "fetchedAtUtc": "2026-12-23T06:10:27Z",
-    "generatedAtUtc": "2026-12-22T23:02:00Z",
-    "bytes": 77132,
-    "sha256": "09dc1c05bb219041e6b84e49d155b001fd35fc383aa695dbd473a3b1941973bb"
+    "fetchedAtUtc": "2026-12-23T17:45:47Z",
+    "generatedAtUtc": "2026-12-23T15:39:00Z",
+    "bytes": 77137,
+    "sha256": "51a396824158d75589ca3e1dc8fc0a74a0ecf8c2db8ef67edaeee3c19189262b"
    },
    {
     "key": "calendar_next",
     "url": "https://www.snooker.org/res/index.asp?template=2&season=2027",
-    "fetchedAtUtc": "2026-12-23T06:10:30Z",
+    "fetchedAtUtc": "2026-12-23T17:45:49Z",
     "generatedAtUtc": "2026-12-22T08:19:00Z",
     "bytes": 41028,
-    "sha256": "674d5caf79bad26036d0785c68bb8174a3241f9a3a26708b1bcf86f57df79d41"
+    "sha256": "ceb9f193017bb8342b43fc8cacdca695eebb4e1674a62893b883cf36f79e0c95"
    },
    {
     "key": "event_2763",
     "url": "https://www.snooker.org/res/index.asp?event=2763",
-    "fetchedAtUtc": "2026-12-23T06:10:33Z",
+    "fetchedAtUtc": "2026-12-23T17:45:52Z",
     "generatedAtUtc": "2026-11-27T15:47:00Z",
     "bytes": 215690,
-    "sha256": "411412ef27082e1412f867d55f0f0fa4bcc7a3d7480b7b2a1d3be03047535058"
+    "sha256": "cf86aab5e5ae5c5f94f3770cb9c6d6d1dd5a55997b06ab92d37008c58f4d3fdd"
    },
    {
     "key": "inv_event_2764",
     "url": "https://www.snooker.org/res/index.asp?event=2764",
-    "fetchedAtUtc": "2026-12-23T06:10:35Z",
+    "fetchedAtUtc": "2026-12-23T17:45:55Z",
     "generatedAtUtc": "2026-08-15T20:12:00Z",
     "bytes": 82057,
-    "sha256": "948e541bc45340f0dbd393f9c0a99806ef782cd53422042b97931bd37f674d4f"
+    "sha256": "b3ded5298ef7c6f2821407d2d4fda6fc873587cafc142b203519e0eb21f738d7"
    },
    {
     "key": "inv_event_2723",
     "url": "https://www.snooker.org/res/index.asp?event=2723",
-    "fetchedAtUtc": "2026-12-23T06:10:38Z",
-    "generatedAtUtc": "2026-11-18T22:41:00Z",
-    "bytes": 73703,
-    "sha256": "0833d585c6bfa244796b5c3c17724cb9350c22e10b8bafe5a1f085850c22c6b6"
+    "fetchedAtUtc": "2026-12-23T17:45:58Z",
+    "generatedAtUtc": "2026-12-23T09:48:00Z",
+    "bytes": 74793,
+    "sha256": "fb7c1e0c8c3dc191bec0356495478ed5dbdbfe49f472865c83b5fda1e89c3e2f"
    },
    {
     "key": "inv_event_2794",
     "url": "https://www.snooker.org/res/index.asp?event=2794",
-    "fetchedAtUtc": "2026-12-23T06:10:40Z",
-    "generatedAtUtc": "2026-12-23T05:19:00Z",
-    "bytes": 86667,
-    "sha256": "207c358b579a556b31011172d398ee34a35fad8981aebada05f6abc382149865"
+    "fetchedAtUtc": "2026-12-23T17:46:00Z",
+    "generatedAtUtc": "2026-12-23T17:18:00Z",
+    "bytes": 86678,
+    "sha256": "e6133e236a81800a33eb9164e0eb576d070579bfa64793263130fefe503fa23f"
    },
    {
     "key": "inv_event_2795",
     "url": "https://www.snooker.org/res/index.asp?event=2795",
-    "fetchedAtUtc": "2026-12-23T06:10:42Z",
+    "fetchedAtUtc": "2026-12-23T17:46:03Z",
     "generatedAtUtc": "2026-12-22T20:15:00Z",
     "bytes": 66669,
-    "sha256": "1b912811da8fa9e4776bedfe3e08c0664162f4b1275d799fa9d287e6088407e4"
+    "sha256": "2ed5f9b0927bcacc3f62fc576e25b5f73dc72329d2726fc158937662795856f0"
    },
    {
     "key": "inv_event_2796",
     "url": "https://www.snooker.org/res/index.asp?event=2796",
-    "fetchedAtUtc": "2026-12-23T06:10:45Z",
+    "fetchedAtUtc": "2026-12-23T17:46:05Z",
     "generatedAtUtc": "2026-12-21T15:44:00Z",
     "bytes": 63576,
-    "sha256": "7ca2f4809be15f5ea7094e7553b2bebb3eb75ee5deebc8a96fc86a051698465d"
+    "sha256": "b1c295ba960262d8cb3193b692670e50bbc596731ede47b676abe14a6ce3242d"
    },
    {
     "key": "inv_event_2797",
     "url": "https://www.snooker.org/res/index.asp?event=2797",
-    "fetchedAtUtc": "2026-12-23T06:10:47Z",
+    "fetchedAtUtc": "2026-12-23T17:46:08Z",
     "generatedAtUtc": "2026-12-21T15:44:00Z",
     "bytes": 63562,
-    "sha256": "221b5bf900dc1188650014f1e161f1ec79eac6bb7567956b24ccf02d587a6083"
+    "sha256": "c2e05d950d8521b4f28dfd2794a39692acdb388faf0f300906b5215a3168b589"
    },
    {
     "key": "inv_event_2798",
     "url": "https://www.snooker.org/res/index.asp?event=2798",
-    "fetchedAtUtc": "2026-12-23T06:10:50Z",
+    "fetchedAtUtc": "2026-12-23T17:46:11Z",
     "generatedAtUtc": "2026-12-21T15:47:00Z",
     "bytes": 63604,
-    "sha256": "9aa1670c024faa31d7fba041c364e61aa7aa1c82024297197c440078971c7b66"
+    "sha256": "a1acb35ef201c718085fa3f5e4d094d3660c480e93efb37fbef04f3462cdccf2"
    },
    {
     "key": "inv_event_2560",
     "url": "https://www.snooker.org/res/index.asp?event=2560",
-    "fetchedAtUtc": "2026-12-23T06:10:52Z",
+    "fetchedAtUtc": "2026-12-23T17:46:13Z",
     "generatedAtUtc": "2026-12-09T21:27:00Z",
     "bytes": 64343,
-    "sha256": "cbbcab0ef14fdc0e70c78204add4713bae11e001767f75f7660dabf15c048b58"
+    "sha256": "a441dcaf6c522c8a58d429520b3c092269db7ab7561390c7e840acd83f30d3c3"
    },
    {
     "key": "inv_event_2799",
     "url": "https://www.snooker.org/res/index.asp?event=2799",
-    "fetchedAtUtc": "2026-12-23T06:10:55Z",
+    "fetchedAtUtc": "2026-12-23T17:46:15Z",
     "generatedAtUtc": "2026-12-21T15:46:00Z",
     "bytes": 63624,
-    "sha256": "839387bc8db11478a55b1224e6a4d8d5ad4291f1fe72bfa5b1148df236f9eb96"
+    "sha256": "e968e21d4402750dd3b0c9ca715efa350d32ebfa33eeb24ac66b8c6f5969f6d8"
    },
    {
     "key": "inv_event_2800",
     "url": "https://www.snooker.org/res/index.asp?event=2800",
-    "fetchedAtUtc": "2026-12-23T06:10:57Z",
+    "fetchedAtUtc": "2026-12-23T17:46:18Z",
     "generatedAtUtc": "2026-12-21T15:46:00Z",
     "bytes": 63481,
-    "sha256": "1c674a8fdb38b4d33d5e0d8365869c26fa1d381a5c11ca4fbb4e5cb0f1b452cb"
+    "sha256": "df52a604c76b2d8d0a62a57957f0f5db3058d115a0644c4571fd28f92182e6ea"
    },
    {
     "key": "inv_event_2793",
     "url": "https://www.snooker.org/res/index.asp?event=2793",
-    "fetchedAtUtc": "2026-12-23T06:10:59Z",
-    "generatedAtUtc": "2026-12-23T05:18:00Z",
-    "bytes": 211423,
-    "sha256": "fd55b885794fd7a63b2af5cd9d3b16aa6121c3446046a18ba9fbfc3f940f78ec"
+    "fetchedAtUtc": "2026-12-23T17:46:21Z",
+    "generatedAtUtc": "2026-12-23T17:18:00Z",
+    "bytes": 211425,
+    "sha256": "d70bb844b146c61b813e346a854b81e1635423de7e4b77e2661fb4129364572f"
    }
   ],
   "notes": [],
