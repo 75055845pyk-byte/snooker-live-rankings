@@ -16,6 +16,7 @@ import { ScheduleView } from './components/ScheduleView'
 import { PlayerDrawer } from './components/PlayerDrawer'
 import { WhatIfDrawer } from './components/WhatIfView'
 import { DataStatusModal } from './components/DataStatusModal'
+import { SourceCredit } from './components/ui'
 
 const RANK_MODE_KEY = 'snooker-tracker:rank-mode'
 type RankingsSub = 'world' | 'oneyear'
@@ -56,7 +57,7 @@ function Footer({ embed }: { embed: boolean }) {
     return (
       <footer className="mt-4 border-t border-line">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-2 px-3 py-2.5 text-[10.5px] text-muted sm:px-5">
-          <span>Data source: snooker.org · 排名以 WST 官方公布为准</span>
+          <SourceCredit prefix="· 排名以 WST 官方公布为准 ·" />
           <span className="hidden sm:inline">非商业个人项目</span>
         </div>
       </footer>
@@ -67,7 +68,7 @@ function Footer({ embed }: { embed: boolean }) {
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-5 text-[11px] leading-relaxed text-muted sm:px-5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <BrandMark className="h-4 w-4" />
-          <span className="font-semibold text-ink2">Data source: snooker.org</span>
+          <SourceCredit className="text-ink2" />
           <span>· 非商业个人项目 · 排名以 WST 官方公布为准</span>
         </span>
         <span>视觉语言为原创致敬，并非 WST 官方网站</span>

@@ -160,3 +160,23 @@ export const KIND_LABEL: Record<string, string> = {
   carryover: '遗留积分（特例覆盖）',
   reset: '积分重置（旧积分不再计入）',
 }
+
+/** Required per-view source credit: "Data source: snooker.org" linking to snooker.org. */
+export function SourceCredit({ className, prefix }: { className?: string; prefix?: ReactNode }) {
+  return (
+    <span className={cx('inline-flex flex-wrap items-center gap-x-1', className)} data-testid="source-credit">
+      {prefix}
+      <span>
+        Data source:{' '}
+        <a
+          href="https://www.snooker.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline decoration-dotted underline-offset-2 transition hover:text-ink"
+        >
+          snooker.org
+        </a>
+      </span>
+    </span>
+  )
+}

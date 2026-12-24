@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { OneYearDoc, OneYearPlayer } from '../types'
 import { cx, fmtMoney, playerName, rankDeltaMeta } from '../lib/format'
-import { EmptyState, Flag, Pill } from './ui'
+import { EmptyState, Flag, Pill, SourceCredit } from './ui'
 
 const ZONE_STYLE: Record<string, string> = {
   tc: 'bg-gold',
@@ -181,6 +181,10 @@ export function OneYearView({
           </ol>
         </div>
       )}
+
+      <p className="px-1 pt-1 text-[10.5px] text-muted">
+        <SourceCredit prefix="单赛季积分榜 ·" />
+      </p>
     </div>
   )
 }

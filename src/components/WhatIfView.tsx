@@ -17,7 +17,7 @@ import {
 } from '../lib/drawConstraints'
 import { showToast } from '../lib/toast'
 import { useModalA11y } from '../lib/useModalA11y'
-import { Flag, RankDelta } from './ui'
+import { Flag, RankDelta, SourceCredit } from './ui'
 
 interface EventOption {
   key: string
@@ -918,6 +918,9 @@ export function WhatIfDrawer({
             onOpenPlayer={onOpenPlayer}
             seedPlayerId={seedPlayerId}
           />
+          <p className="mt-3 text-[10px] text-muted">
+            <SourceCredit prefix="推演基线 ·" />
+          </p>
         </div>
       </aside>
     </div>

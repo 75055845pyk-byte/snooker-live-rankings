@@ -11,7 +11,7 @@ import type {
   TriplePlayerRef,
 } from '../types'
 import { cx, fmtBeijingShort, fmtMonthDayZh, fmtMoney } from '../lib/format'
-import { Flag } from './ui'
+import { Flag, SourceCredit } from './ui'
 import { RackTrianglesSvg } from './Brand'
 
 function refName(p: TriplePlayerRef | null | undefined): string {
@@ -713,7 +713,7 @@ export function InvitationalsView({ data, onOpenPlayer }: { data: InvitationalsD
 
       <p className="px-0.5 text-[10.5px] leading-relaxed text-muted">
         本专区与排名积分、扣分矩阵完全隔离：邀请赛 / 大师赛 / 冠军联赛均不计世界排名积分，也不会出现在待扣矩阵或推演中。
-        数据来源：{data.attribution || 'snooker.org'}（赛事页 / 历史决赛页）。
+        数据来源：<SourceCredit prefix="赛事页 / 历史决赛页 ·" />
       </p>
     </div>
   )

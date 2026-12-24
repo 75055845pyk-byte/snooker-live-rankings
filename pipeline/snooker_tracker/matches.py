@@ -794,12 +794,17 @@ def build_matches(
                 dev.get("countryZh") or "", dev.get("sourceUrl"), dev.get("pageGeneratedAt"), None,
             )
             events_meta[eid] = ev_meta
+            ev_start = ev_meta.get("start") or ""
             for i, m in enumerate(r1["matches"]):
                 if not m.get("scheduledUtc") or not m.get("player1") or not m.get("player2"):
                     continue
+                status = _norm_status(m.get("status"), m.get("winnerId"))
+                if status == "completed" and ev_start and str(m.get("scheduledUtc"))[:10] < ev_start:
+                    # qualifier round completed weeks before the main venue: keep it in the
+                    # draw tree / results, but do not show it as a main-event recent match
+                    continue
                 p1 = _player_obj(m.get("player1"))
                 p2 = _player_obj(m.get("player2"))
-                status = _norm_status(m.get("status"), m.get("winnerId"))
                 add_match(
                     ev_meta, p1, p2,
                     round_raw=r1.get("name") or "Round 1", round_zh="64 强",
@@ -850,7 +855,11 @@ def build_matches(
         "generatedAtUtc": now_iso,
         "today": today_bj,
         "attribution": "Data source: snooker.org",
-        "provider": "snooker-org-html-eventpage+template21+template24+invitationals+draws",
+        "provider": (
+            "api.snooker.org t=6/7/14/15 + invitationals + draws"
+            if getattr(bundle, "mode", "") == "api"
+            else "snooker-org-html-eventpage+template21+template24+invitationals+draws"
+        ),
         "noteZh": None,
         "errorZh": None,
         "events": events_out,

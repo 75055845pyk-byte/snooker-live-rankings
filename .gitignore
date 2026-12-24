@@ -11,9 +11,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# ---- raw fetched fixtures, caches, screenshots, scratch, staging (keep the repo light) ----
-# tmp/ covers tmp/fixtures, tmp/cache, tmp/wst, tmp/shots*, tmp/launcher, tmp/prev-data, ...
+# ---- raw fetched fixtures, API caches, screenshots, scratch, staging (keep the repo light) ----
+# tmp/ covers tmp/fixtures, tmp/cache, tmp/api-cache, tmp/wst, tmp/shots*, tmp/launcher, tmp/prev-data, ...
+# raw API responses are intermediate cache only: never committed, never published to Pages
 tmp/
+tmp/api-cache/
 data.staging/
 *.staging/
 
@@ -24,6 +26,7 @@ data.staging/
 # ---- local env & secrets (never commit tokens / webhook URLs / X-Requested-By values) ----
 .env
 .env.*
+!.env.example
 *.local
 
 # ---- OS / editors ----

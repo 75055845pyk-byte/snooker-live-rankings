@@ -282,7 +282,11 @@ def _final_result_from_rounds(rounds: list[dict[str, Any]], doc: dict[str, Any] 
         "runnerUpPrize": final_round.get("_runnerUpPrize"),
     }
     if m["score1"] is not None and m["score2"] is not None:
-        out["score"] = f"{m['score1']}-{m['score2']}"
+        s1, s2 = m["score1"], m["score2"]
+        w = m.get("winnerId")
+        if w is not None and m.get("player2") and w == m["player2"].get("id"):
+            s1, s2 = s2, s1  # publish winner-first score (e.g. 11-6, 10-8)
+        out["score"] = f"{s1}-{s2}"
     if _match_finished(m) and m["winnerId"] is not None:
         p1, p2 = m["player1"], m["player2"]
         if p1 and p2:

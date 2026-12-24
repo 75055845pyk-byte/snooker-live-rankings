@@ -45,7 +45,8 @@ from .catalog import (
     successor_slug,
 )
 from .fetch import Fetcher, FetchError, beijing_iso, iso_z, utc_now
-from .sources import ApiAdapterIncomplete, ApiNotConfigured, ApiSource, ApiUnavailable, HtmlSource, SourceBundle
+from .api_client import ApiAuthError, ApiError, ApiResponseError, load_local_env
+from .sources import ApiNotConfigured, ApiSource, ApiUnavailable, HtmlSource, SourceBundle
 from .sources.base import pick_in_progress_event
 from .textutil import (
     add_years_iso,
@@ -109,6 +110,21 @@ def pinyin_of(zh: str) -> tuple[str, str, str]:
     return "".join(parts), " ".join(parts), "".join(p[0] for p in parts)
 
 
+def _names_compatible(a: str, b: str) -> bool:
+    """Tolerant English-name check (diacritics / middle initials like 'T Tirapongpaiboon')."""
+    def fold(x: str) -> str:
+        import unicodedata
+        s = "".join(ch for ch in unicodedata.normalize("NFKD", x or "") if not unicodedata.combining(ch))
+        return norm_name(s.replace("\u2019", "'"))
+    na, nb = fold(a), fold(b)
+    if na == nb:
+        return True
+    ta, tb = na.split(), nb.split()
+    if not ta or not tb or ta[-1] != tb[-1]:
+        return False
+    return len(ta) == len(tb) and ta[0][0] == tb[0][0]
+
+
 class NameCtx:
     def __init__(self, zh_map: dict[int, dict[str, str]]):
         self.zh = zh_map
@@ -116,7 +132,7 @@ class NameCtx:
 
     def name(self, pid: int, en: str) -> dict[str, Any]:
         entry = self.zh.get(pid)
-        if entry and norm_name(entry.get("en", "")) != norm_name(en):
+        if entry and not _names_compatible(entry.get("en", ""), en):
             # mapping belongs to a different player id -> ignore to stay safe
             entry = None
         if entry:
@@ -1338,13 +1354,14 @@ def build_meta(
         "dataSource": {
             "mode": bundle.mode,
             "buildMode": ctx["build_mode"],
-            "name": "snooker.org 公开页面（template=35/42/43/31/2 + 进行中赛事页）" if bundle.mode == "html" else "api.snooker.org",
+            "name": ("api.snooker.org 官方 JSON API（t=5/6/7/10/12/14/15/20/21 + rt 排名榜）"
+                     if bundle.mode == "api" else "snooker.org 公开页面（template=35/42/43/31/2 + 进行中赛事页）"),
             "attribution": "Data source: snooker.org",
             "nonCommercial": True,
-            "lowFrequency": {"minIntervalSeconds": config.MIN_REQUEST_INTERVAL},
+            "lowFrequency": {"minIntervalSeconds": config.API_MIN_INTERVAL if bundle.mode == "api" else config.MIN_REQUEST_INTERVAL},
             "docs": fetch_meta.get("docs", []),
             "notes": fetch_meta.get("notes", []) + bundle.notes,
-            "requestedByConfigured": bool(config.API_REQUESTED_BY),
+            "requestedByConfigured": bool(config.requested_by_from_env()),
         },
         "apiAdapter": ctx.get("api_probe"),
         "reconciliation": {
@@ -1466,7 +1483,9 @@ def run(args: argparse.Namespace) -> int:
 
     offline = bool(args.offline)
     fixtures_dir = Path(args.fixtures).resolve() if args.fixtures else config.DEFAULT_FIXTURES_DIR
-    cache_dir = Path(args.cache).resolve() if args.cache else config.DEFAULT_CACHE_DIR
+    source_mode = args.source
+    api_mode = (not offline) and source_mode in ("auto", "api")
+    cache_dir = Path(args.cache).resolve() if args.cache else (config.API_CACHE_DIR if api_mode else config.DEFAULT_CACHE_DIR)
 
     fetcher = Fetcher(
         cache_dir=cache_dir,
@@ -1478,23 +1497,38 @@ def run(args: argparse.Namespace) -> int:
     today = args.today or built_at.strftime("%Y-%m-%d")
 
     # ---- choose data source --------------------------------------------------
-    source_mode = args.source
     notes: list[str] = []
     api_probe = None
-    api = ApiSource(season_hint=2026)
-    if source_mode in ("auto", "api"):
-        probe = api.probe()
-        api_probe = probe
-        if source_mode == "api":
-            try:
-                api.collect(fetcher)  # will normally raise (not configured / 401 / mapping pending)
-            except (ApiNotConfigured, ApiUnavailable, ApiAdapterIncomplete) as exc:
-                notes.append(f"api source unavailable, falling back to html: {exc}")
-        source_mode = "html"
-    source = HtmlSource(today=today)
-
     try:
-        bundle = source.collect(fetcher)
+        if offline:
+            source = HtmlSource(today=today)
+            bundle = source.collect(fetcher)
+        elif api_mode:
+            from .api_client import ApiClient
+            client = ApiClient(requested_by=config.requested_by_from_env(), cache_dir=cache_dir)
+            source = ApiSource(cache_dir=cache_dir, prev_data_dir=out_dir, today=today, client=client, note_extra=notes)
+            bundle = source.collect()
+            api_probe = bundle.api_adapter
+        else:
+            source = HtmlSource(today=today)
+            bundle = source.collect(fetcher)
+    except ApiNotConfigured as exc:
+        print(f"[FATAL] {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "api_not_configured", str(exc))
+        return 2
+    except ApiAuthError as exc:
+        print(f"[FATAL] snooker API rejected X-Requested-By: {exc}", file=sys.stderr)
+        preserve_failed(failed_dir, "api_auth_failed", str(exc))
+        return 2
+    except (ApiUnavailable, ApiResponseError, ApiError) as exc:
+        # transient outage / invalid payload: keep the last published snapshot untouched and
+        # exit 0 so neither CI nor the live site is broken by a short snooker.org incident
+        print(
+            f"[WARN] api.snooker.org unavailable or returned invalid data: {exc}; "
+            f"keeping previous published data in {out_dir} untouched",
+            file=sys.stderr,
+        )
+        return 0
     except FetchError as exc:
         print(f"[FATAL] fetch failed: {exc}", file=sys.stderr)
         preserve_failed(failed_dir, "fetch_failed", str(exc))
@@ -1505,13 +1539,14 @@ def run(args: argparse.Namespace) -> int:
         return 2
 
     if not api_probe:
+        configured = bool(config.requested_by_from_env())
         api_probe = {
-            "configured": bool(config.API_REQUESTED_BY),
+            "configured": configured,
             "headerEnv": config.API_REQUESTED_BY_ENV,
             "reachable": None,
-            "status": "not_configured" if not config.API_REQUESTED_BY else "skipped",
+            "status": "not_configured" if not configured else "skipped",
             "lastError": None,
-            "endpoints": ["?t=5&s=<season>&tr=main", "?t=6&e=<event_id>", "?rt=MoneyRankings&s=<season>"],
+            "endpoints": ["?t=5&s=<season>&tr=main", "?t=6&e=<event_id>", "?rt=ProjectedMoneyRankings&s=<season>"],
         }
 
     # ---- integrity gates ------------------------------------------------------
@@ -1770,14 +1805,16 @@ def validate_outputs(directory: Path) -> list[str]:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Build snooker rankings data JSON from snooker.org")
-    p.add_argument("--offline", action="store_true", help="read raw HTML fixtures instead of fetching")
+    p = argparse.ArgumentParser(description="Build snooker rankings data JSON from api.snooker.org")
+    p.add_argument("--offline", action="store_true", help="read raw HTML fixtures instead of fetching (legacy fixture mode)")
     p.add_argument("--fixtures", default=None, help="fixtures directory (default: tmp/fixtures)")
     p.add_argument("--out", default=None, help="output directory (default: data/)")
-    p.add_argument("--cache", default=None, help="live fetch cache directory (default: tmp/cache)")
-    p.add_argument("--source", choices=["html", "auto", "api"], default="html", help="data source adapter (default: html)")
+    p.add_argument("--cache", default=None, help="API raw cache directory (default: tmp/api-cache)")
+    p.add_argument("--source", choices=["api", "auto", "html"], default="auto",
+                   help="data source adapter: api (default live), html (legacy pages), auto (offline=html, live=api)")
+    p.add_argument("--env-file", default=None, help="optional .env path for local runs (default: repo root .env)")
     p.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD), useful for tests")
-    p.add_argument("--interval", default=str(config.MIN_REQUEST_INTERVAL), help="min seconds between live requests")
+    p.add_argument("--interval", default=str(config.MIN_REQUEST_INTERVAL), help="legacy HTML fetcher interval (seconds)")
     p.add_argument("--allow-mismatch", action="store_true", help="publish even if reconciliation fails (flagged in meta.json)")
     p.add_argument("--append-history", action="store_true", help="also append history snapshots in offline mode")
     p.add_argument("--failed-dir", default=None, help="where to keep staged output when reconciliation fails (default: tmp/failed-build)")
@@ -1790,6 +1827,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if not args.offline and args.source in ("auto", "api"):
+        # local convenience only: CI injects SNOOKER_ORG_X_REQUESTED_BY from Secrets.
+        # Values are never printed; existing env vars always win.
+        load_local_env(Path(args.env_file).resolve() if args.env_file else None)
     try:
         return run(args)
     except FetchError as exc:

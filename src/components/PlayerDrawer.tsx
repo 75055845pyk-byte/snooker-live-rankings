@@ -4,7 +4,7 @@ import type { HistoryDoc, InvitationalsDoc, MetaDoc, OneYearDoc, Player, Ranking
 import { cx, fmtBeijing, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, playerName } from '../lib/format'
 import { nodeProjection } from '../lib/simulate'
 import { useModalA11y } from '../lib/useModalA11y'
-import { Flag, Pill, RankDelta, TelemetryBar } from './ui'
+import { Flag, Pill, RankDelta, SourceCredit, TelemetryBar } from './ui'
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'gold' | 'accent' }) {
   return (
@@ -470,7 +470,7 @@ export function PlayerDrawer({
           )}
 
           <p className="pb-1 text-[10px] leading-relaxed text-muted">
-            对账：{meta.reconciliation.ok ? '✓ 全部球员 £0 误差通过' : '⚠ 存在差异，详见数据状态'} · 以 WST 官方公布为准 · Data source: snooker.org
+            对账：{meta.reconciliation.ok ? '✓ 全部球员 £0 误差通过' : '⚠ 存在差异，详见数据状态'} · 以 WST 官方公布为准 · <SourceCredit />
           </p>
         </div>
       </aside>

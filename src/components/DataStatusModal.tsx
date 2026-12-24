@@ -3,6 +3,7 @@ import { CheckCircle2, RefreshCw, ShieldAlert, X } from 'lucide-react'
 import type { MetaDoc, RankingsDoc } from '../types'
 import { cx, fmtBeijing, fmtMonthDayZh, fmtUtc, playerName } from '../lib/format'
 import { useModalA11y } from '../lib/useModalA11y'
+import { SourceCredit } from './ui'
 
 const CHECK_LABELS: Record<string, string> = {
   player_sets_match: '预览榜 / 赛季末榜球员集合一致',
@@ -191,13 +192,13 @@ export function DataStatusModal({
           {/* 工程细节（渐进披露） */}
           <details className="rounded-none border border-line bg-panel px-3 py-2">
             <summary className="flex cursor-pointer list-none items-center justify-between text-[11.5px] font-semibold text-ink2">
-              <span>数据来源与抓取记录（{meta.dataSource.docs.length} 个页面）</span>
+              <span>数据来源与抓取记录（{meta.dataSource.docs.length} 个 API 响应）</span>
               <span className="text-muted">展开</span>
             </summary>
             <div className="mt-2 space-y-2 text-[11px] text-muted">
               <p className="leading-relaxed">
                 数据来源：{meta.dataSource.name}（{meta.dataSource.buildMode === 'live' ? '实时抓取' : '离线夹具'}，低频 ≥{meta.dataSource.lowFrequency?.minIntervalSeconds ?? 2}s，非商业个人项目）。
-                实时榜 template=35；赛季末底盘 template=42；单赛季榜 template=43；官方榜 template=31。完整榜单仅供展示，排名以 WST 官方公布为准。
+                实时榜 ProjectedMoneyRankings；赛季末底盘 ProjectedEndOfSeasonMoneySeedings；单赛季榜 ProvOneYearMoneyRankings；官方榜 MoneyRankings。完整榜单仅供展示，排名以 WST 官方公布为准。
               </p>
               <div className="scroll-thin overflow-x-auto rounded-none border border-line">
                 <table className="tbl w-full min-w-[500px] text-[10.5px]">
@@ -225,7 +226,7 @@ export function DataStatusModal({
           </details>
 
           <p className="text-center text-[10.5px] text-muted">
-            Data source: snooker.org · 刷新会绕过缓存重新读取 data/*.json
+            <SourceCredit prefix="刷新会绕过缓存重新读取 data/*.json ·" />
           </p>
         </div>
       </div>

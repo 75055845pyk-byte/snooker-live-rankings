@@ -4,7 +4,7 @@
   "code": 2026,
   "label": "2026/27"
  },
- "builtAtUtc": "2026-12-23T22:37:46Z",
+ "builtAtUtc": "2026-12-24T05:10:09Z",
  "attribution": "Data source: snooker.org",
  "disclaimerZh": "邀请赛 / 三大赛专区：不计入世界排名积分 · 不参与扣分（仅作荣誉与赛程展示）。",
  "errorZh": null,
@@ -60,7 +60,7 @@
     "runnerUp": null,
     "score": null,
     "parsed": true,
-    "pageGeneratedAt": "2026-12-09T21:27:00Z",
+    "pageGeneratedAt": "2026-12-24T05:10:09Z",
     "rounds": [
      {
       "name": "Round 1",
@@ -78,7 +78,7 @@
          "nameEn": "Kyren Wilson",
          "nameZh": "凯伦·威尔逊",
          "flag": "gb-eng",
-         "seed": 1,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -86,7 +86,7 @@
          "nameEn": "Ronnie O'Sullivan",
          "nameZh": "罗尼·奥沙利文",
          "flag": "gb-eng",
-         "seed": 11,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -111,7 +111,7 @@
          "nameEn": "Shaun Murphy",
          "nameZh": "肖恩·墨菲",
          "flag": "gb-eng",
-         "seed": 8,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -119,7 +119,7 @@
          "nameEn": "Mark Allen",
          "nameZh": "马克·艾伦",
          "flag": "gb-nir",
-         "seed": 12,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -144,7 +144,7 @@
          "nameEn": "Neil Robertson",
          "nameZh": "尼尔·罗伯逊",
          "flag": "au",
-         "seed": 5,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -152,7 +152,7 @@
          "nameEn": "Chris Wakelin",
          "nameZh": "克里斯·韦克林",
          "flag": "gb-eng",
-         "seed": 13,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -177,7 +177,7 @@
          "nameEn": "Judd Trump",
          "nameZh": "贾德·特鲁姆普",
          "flag": "gb-eng",
-         "seed": 4,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -185,7 +185,7 @@
          "nameEn": "Mark J Williams",
          "nameZh": "马克·威廉姆斯",
          "flag": "gb-wls",
-         "seed": 9,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -210,7 +210,7 @@
          "nameEn": "Zhao Xintong",
          "nameZh": "赵心童",
          "flag": "cn",
-         "seed": 3,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -218,7 +218,7 @@
          "nameEn": "Xiao Guodong",
          "nameZh": "肖国栋",
          "flag": "cn",
-         "seed": 14,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -243,7 +243,7 @@
          "nameEn": "Mark Selby",
          "nameZh": "马克·塞尔比",
          "flag": "gb-eng",
-         "seed": 6,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -251,7 +251,7 @@
          "nameEn": "Barry Hawkins",
          "nameZh": "巴里·霍金斯",
          "flag": "gb-eng",
-         "seed": 10,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -276,7 +276,7 @@
          "nameEn": "John Higgins",
          "nameZh": "约翰·希金斯",
          "flag": "gb-sct",
-         "seed": 7,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -284,7 +284,7 @@
          "nameEn": "Chang Bingyu",
          "nameZh": "常冰玉",
          "flag": "cn",
-         "seed": 15,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -309,7 +309,7 @@
          "nameEn": "Wu Yize",
          "nameZh": "吴宜泽",
          "flag": "cn",
-         "seed": 2,
+         "seed": null,
          "inRankings": true
         },
         "player2": {
@@ -317,7 +317,7 @@
          "nameEn": "Ali Carter",
          "nameZh": "阿里·卡特",
          "flag": "gb-eng",
-         "seed": 16,
+         "seed": null,
          "inRankings": true
         },
         "player1Label": null,
@@ -1124,7 +1124,7 @@
     "score": "11-6",
     "prizeWinner": 210000,
     "prizeRunnerUp": 105000,
-    "pageGeneratedAt": "2026-08-15T20:12:00Z"
+    "pageGeneratedAt": "2026-12-24T05:10:09Z"
    },
    {
     "id": 2723,
@@ -1156,7 +1156,7 @@
     "score": "10-8",
     "prizeWinner": 150000,
     "prizeRunnerUp": 60000,
-    "pageGeneratedAt": "2026-12-23T09:48:00Z"
+    "pageGeneratedAt": "2026-12-24T05:10:09Z"
    }
   ],
   "championshipLeague": {
@@ -1213,7 +1213,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2795",
      "stageZh": "第 2 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1234,7 +1234,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2796",
      "stageZh": "第 3 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1255,7 +1255,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2797",
      "stageZh": "第 4 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1276,7 +1276,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2798",
      "stageZh": "第 5 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1297,7 +1297,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2799",
      "stageZh": "第 6 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1318,7 +1318,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2800",
      "stageZh": "第 7 组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,
@@ -1339,7 +1339,7 @@
      "sourceUrl": "https://www.snooker.org/res/index.asp?event=2793",
      "stageZh": "冠军组",
      "status": "upcoming",
-     "parsed": true,
+     "parsed": false,
      "winner": null,
      "runnerUp": null,
      "score": null,

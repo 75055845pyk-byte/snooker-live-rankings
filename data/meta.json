@@ -4,20 +4,20 @@
   "code": 2026,
   "label": "2026/27"
  },
- "officialUpdatedAt": "2026-12-20T21:10:00Z",
+ "officialUpdatedAt": "2026-12-20T21:00:00Z",
  "officialNote": "Updated after the Scottish Open",
- "updatedAtUtc": "2026-12-23T22:37:46Z",
- "updatedAtBeijing": "2026-12-24T06:37:46+08:00",
+ "updatedAtUtc": "2026-12-24T05:10:09Z",
+ "updatedAtBeijing": "2026-12-24T13:10:09+08:00",
  "snapshot": {
-  "generatedAtUtc": "2026-12-20T21:32:00Z",
-  "generatedAtBeijing": "2026-12-21T05:32:00+08:00",
+  "generatedAtUtc": "2026-12-24T05:10:09Z",
+  "generatedAtBeijing": "2026-12-24T13:10:09+08:00",
   "officialListUpdatedAfter": {
    "eventId": 2756,
    "nameEn": "Scottish Open",
    "nameZh": "苏格兰公开赛",
-   "generatedAtUtc": "2026-12-20T21:10:00Z"
+   "generatedAtUtc": "2026-12-20T21:00:00Z"
   },
-  "officialUpdatedAt": "2026-12-20T21:10:00Z",
+  "officialUpdatedAt": "2026-12-20T21:00:00Z",
   "officialNote": "Updated after the Scottish Open",
   "prevSnapshotAtUtc": {
    "generatedAtUtc": "2026-12-20T14:17:00Z",
@@ -25,198 +25,324 @@
   }
  },
  "dataSource": {
-  "mode": "html",
+  "mode": "api",
   "buildMode": "live",
-  "name": "snooker.org 公开页面（template=35/42/43/31/2 + 进行中赛事页）",
+  "name": "api.snooker.org 官方 JSON API（t=5/6/7/10/12/14/15/20/21 + rt 排名榜）",
   "attribution": "Data source: snooker.org",
   "nonCommercial": true,
   "lowFrequency": {
-   "minIntervalSeconds": 2.0
+   "minIntervalSeconds": 32.0
   },
   "docs": [
    {
-    "key": "provisional",
-    "url": "https://www.snooker.org/res/index.asp?template=35",
-    "fetchedAtUtc": "2026-12-23T22:37:46Z",
-    "generatedAtUtc": "2026-12-20T21:32:00Z",
-    "bytes": 167469,
-    "sha256": "5c59bdc3c8ec6799c778357ebb9903147e7d0c98834f7b51dc79863eb26f382c"
+    "key": "t=20",
+    "url": "https://api.snooker.org/?t=20",
+    "fetchedAtUtc": "2026-12-24T05:10:10Z",
+    "generatedAtUtc": "2026-12-24T05:10:10Z",
+    "bytes": 25,
+    "sha256": "4a7af96be9998a8b3a0d86b403a9e6bfac0f679ac4bc9eb83b412968706f25c4"
    },
    {
-    "key": "official",
-    "url": "https://www.snooker.org/res/index.asp?template=31&season=2026",
-    "fetchedAtUtc": "2026-12-23T22:37:49Z",
-    "generatedAtUtc": "2026-12-20T21:10:00Z",
-    "bytes": 162822,
-    "sha256": "61deee4fc4d694646b7577ae31201e9541d4ad20ddc8c9d722b8417d05d5ac20"
+    "key": "t=5&s=2026&tr=main",
+    "url": "https://api.snooker.org/?t=5&s=2026&tr=main",
+    "fetchedAtUtc": "2026-12-24T05:10:48Z",
+    "generatedAtUtc": "2026-12-24T05:10:48Z",
+    "bytes": 72936,
+    "sha256": "92d59da5779b4cc8355b2fc60866851934477c42338ed0065ab35a5f03c5f6bf"
    },
    {
-    "key": "end_of_season",
-    "url": "https://www.snooker.org/res/index.asp?template=42&season=2026",
-    "fetchedAtUtc": "2026-12-23T22:37:52Z",
-    "generatedAtUtc": "2026-12-20T21:32:00Z",
-    "bytes": 212198,
-    "sha256": "2c249176da0ae956fc2e4ef09f8ac39480a731bd4c3343e3038997d6c1c3b500"
+    "key": "t=5&s=2027&tr=main",
+    "url": "https://api.snooker.org/?t=5&s=2027&tr=main",
+    "fetchedAtUtc": "2026-12-24T05:11:22Z",
+    "generatedAtUtc": "2026-12-24T05:11:22Z",
+    "bytes": 2520,
+    "sha256": "b4891cd2a1b047e1b707ac158a212e28b11a3888e8c832fa18610ceaedb3cf90"
    },
    {
-    "key": "one_year",
-    "url": "https://www.snooker.org/res/index.asp?template=43&season=2026",
-    "fetchedAtUtc": "2026-12-23T22:37:55Z",
-    "generatedAtUtc": "2026-12-20T21:32:00Z",
-    "bytes": 290530,
-    "sha256": "156306880bf29c3e0b2f842909d2c1d37c0dfd2217ddfc795d9ee2e2b9b0ec56"
+    "key": "t=5&s=2024&tr=main",
+    "url": "https://api.snooker.org/?t=5&s=2024&tr=main",
+    "fetchedAtUtc": "2026-12-24T04:29:21Z",
+    "generatedAtUtc": "2026-12-24T04:29:21Z",
+    "bytes": 75512,
+    "sha256": "d1ef9d2aa59174b46d96e52dff785d81a9f8bcd916b5ca53460ee1b6c8310bd3"
    },
    {
-    "key": "prev2_end_of_season",
-    "url": "https://www.snooker.org/res/index.asp?template=42&season=2024",
-    "fetchedAtUtc": "2026-12-23T22:37:57Z",
-    "generatedAtUtc": "2025-05-14T16:49:00Z",
-    "bytes": 198143,
-    "sha256": "67e0fada44ec51c6ca5bf104d531565f8b55f778c8be13d3a0b8e6bc11d30678"
+    "key": "t=5&s=2025&tr=main",
+    "url": "https://api.snooker.org/?t=5&s=2025&tr=main",
+    "fetchedAtUtc": "2026-12-24T04:29:57Z",
+    "generatedAtUtc": "2026-12-24T04:29:57Z",
+    "bytes": 72856,
+    "sha256": "831555e35abf1faf3b38c621a5e0b616ed90e1b1c610a1d230f0de745a701759"
    },
    {
-    "key": "prev1_one_year",
-    "url": "https://www.snooker.org/res/index.asp?template=43&season=2025",
-    "fetchedAtUtc": "2026-12-23T22:38:00Z",
-    "generatedAtUtc": "2025-12-21T21:17:00Z",
-    "bytes": 291800,
-    "sha256": "a93c1f1f5229833511e800804de7c8e66d27c0d267d95d73a9cd6d3025eaba12"
+    "key": "t=10&st=p&s=2026",
+    "url": "https://api.snooker.org/?t=10&st=p&s=2026",
+    "fetchedAtUtc": "2026-12-24T04:25:24Z",
+    "generatedAtUtc": "2026-12-24T04:25:24Z",
+    "bytes": 86775,
+    "sha256": "0f2e03114fb0fbd4e8e7a25554bcae0a91d05d409f6dd6dab290875661ceff6b"
    },
    {
-    "key": "prev1_end_of_season",
-    "url": "https://www.snooker.org/res/index.asp?template=42&season=2025",
-    "fetchedAtUtc": "2026-12-23T22:38:03Z",
-    "generatedAtUtc": "2026-05-12T11:18:00Z",
-    "bytes": 215189,
-    "sha256": "eb71b63f7d50109e5e7028898aae46e553628447d127722d24b5f216c6acd8b5"
+    "key": "t=10&st=a&s=2026",
+    "url": "https://api.snooker.org/?t=10&st=a&s=2026",
+    "fetchedAtUtc": "2026-12-24T04:37:27Z",
+    "generatedAtUtc": "2026-12-24T04:37:27Z",
+    "bytes": 374762,
+    "sha256": "3551e83f4c239659000b88d688d8b711aa9dd808769548f731e5ef6b7f7d32e5"
    },
    {
-    "key": "calendar_current",
-    "url": "https://www.snooker.org/res/index.asp?template=2&season=2026",
-    "fetchedAtUtc": "2026-12-23T22:38:06Z",
-    "generatedAtUtc": "2026-12-23T20:00:00Z",
-    "bytes": 78197,
-    "sha256": "c343a5504ce7d5ae2bc3d64f14808e5ca0fcf71b4dcedc7c294b89611e9e24bf"
+    "key": "rt=ProjectedMoneyRankings&s=2026",
+    "url": "https://api.snooker.org/?rt=ProjectedMoneyRankings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:11:56Z",
+    "generatedAtUtc": "2026-12-24T05:11:56Z",
+    "bytes": 18647,
+    "sha256": "bcffb3837a1c681f004cc5fde2739f9eeb187d376038926e8e9e7434203ae8d9"
    },
    {
-    "key": "calendar_next",
-    "url": "https://www.snooker.org/res/index.asp?template=2&season=2027",
-    "fetchedAtUtc": "2026-12-23T22:38:08Z",
-    "generatedAtUtc": "2026-12-22T08:19:00Z",
-    "bytes": 41028,
-    "sha256": "703ab6ffd2413777c6ba7b533c8cb68db1640cf420cdb5fb1ffe37b42eb93624"
+    "key": "rt=ProjectedEndOfSeasonMoneySeedings&s=2026",
+    "url": "https://api.snooker.org/?rt=ProjectedEndOfSeasonMoneySeedings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:12:30Z",
+    "generatedAtUtc": "2026-12-24T05:12:30Z",
+    "bytes": 20044,
+    "sha256": "9c570004a9c84083e87f826c9bb3e55487c640078b0edbce60f847c9d721062d"
    },
    {
-    "key": "event_2763",
-    "url": "https://www.snooker.org/res/index.asp?event=2763",
-    "fetchedAtUtc": "2026-12-23T22:38:10Z",
-    "generatedAtUtc": "2026-11-27T15:47:00Z",
-    "bytes": 215690,
-    "sha256": "125eb4151c05c0f01070521e874269633c0ceaa81c25f4521c3d59612ca1c2ec"
+    "key": "rt=MoneyRankings&s=2026",
+    "url": "https://api.snooker.org/?rt=MoneyRankings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:13:05Z",
+    "generatedAtUtc": "2026-12-24T05:13:05Z",
+    "bytes": 17494,
+    "sha256": "21af1ff34730e1b92a5aed03a0a41a743373699034958dbbb2028b0967ef2107"
    },
    {
-    "key": "inv_event_2764",
-    "url": "https://www.snooker.org/res/index.asp?event=2764",
-    "fetchedAtUtc": "2026-12-23T22:38:13Z",
-    "generatedAtUtc": "2026-08-15T20:12:00Z",
-    "bytes": 82057,
-    "sha256": "41c4bcefa10e7a19654996fce9730b78f0cfff01e26ff0b22a08622fd5f62ad5"
+    "key": "rt=ProvOneYearMoneyRankings&s=2026",
+    "url": "https://api.snooker.org/?rt=ProvOneYearMoneyRankings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:13:39Z",
+    "generatedAtUtc": "2026-12-24T05:13:39Z",
+    "bytes": 27033,
+    "sha256": "3dc826a958540cd6613fe7de96fef1936cae831773b17433cb44e7c7b2863e1a"
    },
    {
-    "key": "inv_event_2723",
-    "url": "https://www.snooker.org/res/index.asp?event=2723",
-    "fetchedAtUtc": "2026-12-23T22:38:16Z",
-    "generatedAtUtc": "2026-12-23T09:48:00Z",
-    "bytes": 74793,
-    "sha256": "fca382df1b873ac58353665ba64bc63e30bfa9a079fd4e4b12ba833137f239d1"
+    "key": "rt=PrevMoneyRankings&s=2026",
+    "url": "https://api.snooker.org/?rt=PrevMoneyRankings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:14:12Z",
+    "generatedAtUtc": "2026-12-24T05:14:12Z",
+    "bytes": 18005,
+    "sha256": "e1352ee58dc98d140969868dca1d05b04ca7fcb0261ba152143f8e0860ac2b6a"
    },
    {
-    "key": "inv_event_2794",
-    "url": "https://www.snooker.org/res/index.asp?event=2794",
-    "fetchedAtUtc": "2026-12-23T22:38:19Z",
-    "generatedAtUtc": "2026-12-23T22:18:00Z",
-    "bytes": 86860,
-    "sha256": "d1734dcd3205ddbb5371070ec8494a5a728e079ac942c1c9d37f14e16a94dd73"
+    "key": "rt=PrevOneYearMoneyRankings&s=2026",
+    "url": "https://api.snooker.org/?rt=PrevOneYearMoneyRankings&s=2026",
+    "fetchedAtUtc": "2026-12-24T05:14:46Z",
+    "generatedAtUtc": "2026-12-24T05:14:46Z",
+    "bytes": 26876,
+    "sha256": "c28023fafdb37e5b4ba5e7262881b2f9c678f30a369d045f6816b09e29704d30"
    },
    {
-    "key": "inv_event_2795",
-    "url": "https://www.snooker.org/res/index.asp?event=2795",
-    "fetchedAtUtc": "2026-12-23T22:38:21Z",
-    "generatedAtUtc": "2026-12-22T20:15:00Z",
-    "bytes": 66669,
-    "sha256": "7cc11cdb5d50985a8d025c7a609356e5a9337a32330315e4f59fc366493dd7f1"
+    "key": "t=12&s=2026",
+    "url": "https://api.snooker.org/?t=12&s=2026",
+    "fetchedAtUtc": "2026-12-24T04:39:10Z",
+    "generatedAtUtc": "2026-12-24T04:39:10Z",
+    "bytes": 129441,
+    "sha256": "5c9a749e8503f2389f5f6b144f1314131a12bb0ab6a1530c03a83f8ee9a7c074"
    },
    {
-    "key": "inv_event_2796",
-    "url": "https://www.snooker.org/res/index.asp?event=2796",
-    "fetchedAtUtc": "2026-12-23T22:38:24Z",
-    "generatedAtUtc": "2026-12-21T15:44:00Z",
-    "bytes": 63576,
-    "sha256": "bf816bf6c0d1848faf6b1eca22863d30521725121b0cf1423f79933ac7043b1b"
+    "key": "t=6&e=2763",
+    "url": "https://api.snooker.org/?t=6&e=2763",
+    "fetchedAtUtc": "2026-12-24T04:54:00Z",
+    "generatedAtUtc": "2026-12-24T04:54:00Z",
+    "bytes": 18346,
+    "sha256": "5f01c5753c2f4cf42b0395acabda66b8d4c6125bb811ab7b800f1cc6ff365dba"
    },
    {
-    "key": "inv_event_2797",
-    "url": "https://www.snooker.org/res/index.asp?event=2797",
-    "fetchedAtUtc": "2026-12-23T22:38:26Z",
-    "generatedAtUtc": "2026-12-21T15:44:00Z",
-    "bytes": 63562,
-    "sha256": "4bb5cbc43e1d3d16f7b6fd3a8c6c6361fa764d24e9cf50546c52badab6721408"
+    "key": "t=6&e=2773",
+    "url": "https://api.snooker.org/?t=6&e=2773",
+    "fetchedAtUtc": "2026-12-24T04:54:35Z",
+    "generatedAtUtc": "2026-12-24T04:54:35Z",
+    "bytes": 78171,
+    "sha256": "b4733d2222181183a2937abfe2e3d81bf5cf5e9ecbe85fdc0f586426fc1061f9"
    },
    {
-    "key": "inv_event_2798",
-    "url": "https://www.snooker.org/res/index.asp?event=2798",
-    "fetchedAtUtc": "2026-12-23T22:38:29Z",
-    "generatedAtUtc": "2026-12-21T15:47:00Z",
-    "bytes": 63604,
-    "sha256": "4727c200ff4d672817b5b8e221f99421fd70fa260ad16e378e231ce5c049587f"
+    "key": "t=21&e=2760",
+    "url": "https://api.snooker.org/?t=21&e=2760",
+    "fetchedAtUtc": "2026-12-24T04:43:08Z",
+    "generatedAtUtc": "2026-12-24T04:43:08Z",
+    "bytes": 3912,
+    "sha256": "2052fcb7aa7babdf6420c067c694b92d423768a4927935f12c5750f088801595"
    },
    {
-    "key": "inv_event_2560",
-    "url": "https://www.snooker.org/res/index.asp?event=2560",
-    "fetchedAtUtc": "2026-12-23T22:38:32Z",
-    "generatedAtUtc": "2026-12-09T21:27:00Z",
-    "bytes": 64343,
-    "sha256": "224878f2e1b8851ca34ea1d9bcb0215b8b0ca5c89ca267bdae4b98d89332dbc7"
+    "key": "t=21&e=2755",
+    "url": "https://api.snooker.org/?t=21&e=2755",
+    "fetchedAtUtc": "2026-12-24T04:43:42Z",
+    "generatedAtUtc": "2026-12-24T04:43:42Z",
+    "bytes": 4358,
+    "sha256": "058b02ea82e5d0af4b4f292725cc41f1e3cf963a90fb4eb46cbea4aba23aa967"
    },
    {
-    "key": "inv_event_2799",
-    "url": "https://www.snooker.org/res/index.asp?event=2799",
-    "fetchedAtUtc": "2026-12-23T22:38:35Z",
-    "generatedAtUtc": "2026-12-21T15:46:00Z",
-    "bytes": 63624,
-    "sha256": "a22d8877c8017d1c69d64caf86aa0aeff97d9be1d3729e0bf6772334696f5997"
+    "key": "t=21&e=2757",
+    "url": "https://api.snooker.org/?t=21&e=2757",
+    "fetchedAtUtc": "2026-12-24T04:44:16Z",
+    "generatedAtUtc": "2026-12-24T04:44:16Z",
+    "bytes": 3883,
+    "sha256": "4a149427613a1ffbc8c33963692e0e3763613127e8ff08e5293e1011d10542fa"
    },
    {
-    "key": "inv_event_2800",
-    "url": "https://www.snooker.org/res/index.asp?event=2800",
-    "fetchedAtUtc": "2026-12-23T22:38:38Z",
-    "generatedAtUtc": "2026-12-21T15:46:00Z",
-    "bytes": 63481,
-    "sha256": "35929e0462c7e8c1fc33e58472d23a4dd8e21cc9b32d48374cf8ae5a7e8eb8f7"
+    "key": "t=21&e=2547",
+    "url": "https://api.snooker.org/?t=21&e=2547",
+    "fetchedAtUtc": "2026-12-24T04:44:50Z",
+    "generatedAtUtc": "2026-12-24T04:44:50Z",
+    "bytes": 3806,
+    "sha256": "7d07681d59de5f9a48fd6ccffb50421b76efbaad207702f3fe38f212498edbf2"
    },
    {
-    "key": "inv_event_2793",
-    "url": "https://www.snooker.org/res/index.asp?event=2793",
-    "fetchedAtUtc": "2026-12-23T22:38:41Z",
-    "generatedAtUtc": "2026-12-23T22:18:00Z",
-    "bytes": 211607,
-    "sha256": "425f439e929c232a5b85184a9244aa7b881ea224d05030ff8fe11a56e70059d6"
+    "key": "t=21&e=2546",
+    "url": "https://api.snooker.org/?t=21&e=2546",
+    "fetchedAtUtc": "2026-12-24T04:45:24Z",
+    "generatedAtUtc": "2026-12-24T04:45:24Z",
+    "bytes": 3808,
+    "sha256": "ebbe791ca7310d290db593228fb77f8865a9d200ec313517bf5d1eaf9fb4362b"
+   },
+   {
+    "key": "t=21&e=2761",
+    "url": "https://api.snooker.org/?t=21&e=2761",
+    "fetchedAtUtc": "2026-12-24T04:45:57Z",
+    "generatedAtUtc": "2026-12-24T04:45:57Z",
+    "bytes": 3883,
+    "sha256": "6e05326d7a73fd645eb87236304a055a23c21733a7f336ccb583ed7520037554"
+   },
+   {
+    "key": "t=21&e=2548",
+    "url": "https://api.snooker.org/?t=21&e=2548",
+    "fetchedAtUtc": "2026-12-24T04:46:31Z",
+    "generatedAtUtc": "2026-12-24T04:46:31Z",
+    "bytes": 3803,
+    "sha256": "32fea92226d657f4a82f13158ae8993b7ef51c277cc86be7d70905b91a08e649"
+   },
+   {
+    "key": "t=21&e=2762",
+    "url": "https://api.snooker.org/?t=21&e=2762",
+    "fetchedAtUtc": "2026-12-24T04:47:04Z",
+    "generatedAtUtc": "2026-12-24T04:47:04Z",
+    "bytes": 3912,
+    "sha256": "2170641d0ac6ac0c70893c661d2d49869b7c2b4d19064901a58ccfbc9271a569"
+   },
+   {
+    "key": "t=21&e=2561",
+    "url": "https://api.snooker.org/?t=21&e=2561",
+    "fetchedAtUtc": "2026-12-24T04:47:38Z",
+    "generatedAtUtc": "2026-12-24T04:47:38Z",
+    "bytes": 4351,
+    "sha256": "a4b184a3d324d89331a163ee5ae028a4badacb07935ce78cc021ac22ee035ee4"
+   },
+   {
+    "key": "t=21&e=2574",
+    "url": "https://api.snooker.org/?t=21&e=2574",
+    "fetchedAtUtc": "2026-12-24T04:48:13Z",
+    "generatedAtUtc": "2026-12-24T04:48:13Z",
+    "bytes": 3790,
+    "sha256": "ff0d340fd67029d35777da525680ea671219936435b038ad06a69d5205a710fc"
+   },
+   {
+    "key": "t=21&e=2756",
+    "url": "https://api.snooker.org/?t=21&e=2756",
+    "fetchedAtUtc": "2026-12-24T04:28:47Z",
+    "generatedAtUtc": "2026-12-24T04:28:47Z",
+    "bytes": 3852,
+    "sha256": "ef3bc0a4f2e784bbdb86aa5583b813b7341a8c8a2bd9bf4c6daf8fcf0cb0007c"
+   },
+   {
+    "key": "t=21&e=2763",
+    "url": "https://api.snooker.org/?t=21&e=2763",
+    "fetchedAtUtc": "2026-12-24T05:15:20Z",
+    "generatedAtUtc": "2026-12-24T05:15:20Z",
+    "bytes": 3781,
+    "sha256": "3aea0fb0b4d230da52e3e800f39b5132fd88f5ab143c42fa0f77d47f0eeb6754"
+   },
+   {
+    "key": "t=15&ds=2&tr=main",
+    "url": "https://api.snooker.org/?t=15&ds=2&tr=main",
+    "fetchedAtUtc": "2026-12-24T05:15:54Z",
+    "generatedAtUtc": "2026-12-24T05:15:54Z",
+    "bytes": 9880,
+    "sha256": "cc5054250e283d2138da7daa6783d554cf567c12fffb181d669262b8a2d22e83"
+   },
+   {
+    "key": "t=14&tr=main",
+    "url": "https://api.snooker.org/?t=14&tr=main",
+    "fetchedAtUtc": "2026-12-24T05:16:29Z",
+    "generatedAtUtc": "2026-12-24T05:16:29Z",
+    "bytes": 107466,
+    "sha256": "e22d17ae5b8bf1597316fe561207e20e0666eca3cd88be8d8175b02a6cdd1b7c"
+   },
+   {
+    "key": "t=7&tr=main",
+    "url": "https://api.snooker.org/?t=7&tr=main",
+    "fetchedAtUtc": "2026-12-24T05:17:03Z",
+    "generatedAtUtc": "2026-12-24T05:17:03Z",
+    "bytes": 2,
+    "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+   },
+   {
+    "key": "t=6&e=2764",
+    "url": "https://api.snooker.org/?t=6&e=2764",
+    "fetchedAtUtc": "2026-12-24T04:57:23Z",
+    "generatedAtUtc": "2026-12-24T04:57:23Z",
+    "bytes": 18893,
+    "sha256": "4cd2eb11c1a53fea4e4e1d98204194165f9d0064d687d03ca3bbb3bf21af42fc"
+   },
+   {
+    "key": "t=6&e=2723",
+    "url": "https://api.snooker.org/?t=6&e=2723",
+    "fetchedAtUtc": "2026-12-24T04:57:57Z",
+    "generatedAtUtc": "2026-12-24T04:57:57Z",
+    "bytes": 12323,
+    "sha256": "797c99ecfd45cfbe5e04948d12a88701a144466f849831615790f359a01e0339"
+   },
+   {
+    "key": "t=6&e=2794",
+    "url": "https://api.snooker.org/?t=6&e=2794",
+    "fetchedAtUtc": "2026-12-24T04:58:30Z",
+    "generatedAtUtc": "2026-12-24T04:58:30Z",
+    "bytes": 19752,
+    "sha256": "9060708ce99b0364a9461502ebba1496c2e45f7046f974ca69ca5ac3ca5fd8ea"
+   },
+   {
+    "key": "t=6&e=2560",
+    "url": "https://api.snooker.org/?t=6&e=2560",
+    "fetchedAtUtc": "2026-12-24T04:59:04Z",
+    "generatedAtUtc": "2026-12-24T04:59:04Z",
+    "bytes": 10484,
+    "sha256": "bb91c4f8a58705732642dd2f14497afa308b61c84285569c2a42106dbd52df79"
    }
   ],
-  "notes": [],
-  "requestedByConfigured": false
+  "notes": [
+   "字段派生说明：名次/积分变动由 MoneyRankings/PrevMoneyRankings 差值推算；liveChange=liveTotal-officialTotal；rankChange=officialRank-provisionalRank；seeding=officialRank；isCareerHigh=provisionalRank<HighestRanking；officialUpdatedAt 取最近已完赛排名赛结束日（API 不提供页面生成时间）；联赛历史待扣列在冷缓存时由上一版已发布聚合数据初始化（API t=21 仅覆盖当前/上一赛季）。",
+   "API 不提供的字段已安全退化：tourCardSafe/onCutoff=false，0* 与普通 0 分不作区分；赛事奖金仅在本地 event_prizes.json 有档位时填充，否则为空。"
+  ],
+  "requestedByConfigured": true
  },
  "apiAdapter": {
-  "configured": false,
-  "headerEnv": "SNOOKER_API_REQUESTED_BY",
-  "reachable": null,
-  "status": "not_configured",
-  "lastError": null,
+  "configured": true,
+  "reachable": true,
+  "status": "reachable",
+  "headerEnv": "SNOOKER_ORG_X_REQUESTED_BY",
   "endpoints": [
+   "?t=20",
    "?t=5&s=<season>&tr=main",
-   "?t=6&e=<event_id>",
-   "?rt=MoneyRankings&s=<season>"
-  ]
+   "?t=6&e=<event>",
+   "?t=7&tr=main",
+   "?t=10&st=p|a&s=<season>",
+   "?t=12&s|e=...",
+   "?t=14&tr=main",
+   "?t=15&ds=2&tr=main",
+   "?t=21&e=<event>",
+   "?rt=ProjectedMoneyRankings&s=<season>",
+   "?rt=ProjectedEndOfSeasonMoneySeedings&s=<season>",
+   "?rt=ProvOneYearMoneyRankings&s=<season>",
+   "?rt=MoneyRankings&s=<season>",
+   "?rt=PrevMoneyRankings&s=<season>"
+  ],
+  "initialisedFrom": "previous snapshot"
  },
  "reconciliation": {
   "ok": true,
@@ -248,9 +374,7 @@
     "tour-championship",
     "world-championship"
    ],
-   "expired": [
-    "scottish-open"
-   ],
+   "expired": [],
    "renamed": {}
   },
   "groups": {
@@ -382,7 +506,7 @@
   "nextSeasonEvents": 18,
   "nextSeasonDiscontinued": 1,
   "nextSeasonRenamed": 1,
-  "invitationalPages": 11,
+  "invitationalPages": 4,
   "chinaPlayers": 31
  },
  "names": {
@@ -419,35 +543,35 @@
    "Rory McLeod",
    "Vladislav Gradinari",
    "Alex Millington",
-   "Dermot Kelly",
    "Shaun Liu",
+   "Dermot Kelly",
    "Aaron Busuttil",
-   "Daniel Boyes",
-   "Krzysztof Czapnik",
+   "Ryan Davies",
    "Mark Lloyd",
    "Paul Deaville",
-   "Ryan Davies",
+   "Daniel Boyes",
    "Sebastian Milewski",
+   "Krzysztof Czapnik",
    "Wang Xinzhong",
    "Dong Zihao",
    "Li Jun",
    "Joel Connolly",
    "Su Jinxiong",
-   "Tang Hewen",
    "Guan Zhen",
+   "Tang Hewen",
    "Alfie Davies",
-   "Xu Jiarui",
    "Nattanapong Chaikul",
    "Zhou Yichen",
-   "Dylan Smith",
-   "Jeff Cundy"
+   "Xu Jiarui",
+   "Jeff Cundy",
+   "Dylan Smith"
   ]
  },
  "prevColumns": {
   "scottish-open": {
    "key": "scottish-open",
    "slug": "scottish-open",
-   "colIndex": 1,
+   "colIndex": 0,
    "code": "SO",
    "nameEn": "Scottish Open",
    "dateLabel": "9-15 Dec 2024",
@@ -456,7 +580,7 @@
   "german-masters": {
    "key": "german-masters",
    "slug": "german-masters",
-   "colIndex": 2,
+   "colIndex": 1,
    "code": "GM",
    "nameEn": "German Masters",
    "dateLabel": "27 Jan - 2 Feb 2025",
@@ -465,7 +589,7 @@
   "welsh-open": {
    "key": "welsh-open",
    "slug": "welsh-open",
-   "colIndex": 3,
+   "colIndex": 2,
    "code": "WO",
    "nameEn": "Welsh Open",
    "dateLabel": "10-16 Feb 2025",
@@ -474,8 +598,8 @@
   "world-open": {
    "key": "world-open",
    "slug": "world-open",
-   "colIndex": 4,
-   "code": "WOO",
+   "colIndex": 3,
+   "code": "WOOP",
    "nameEn": "World Open",
    "dateLabel": "23 Feb - 1 Mar 2025",
    "eventId": 1842
@@ -483,7 +607,7 @@
   "world-grand-prix": {
    "key": "world-grand-prix",
    "slug": "world-grand-prix",
-   "colIndex": 5,
+   "colIndex": 4,
    "code": "WGP",
    "nameEn": "World Grand Prix",
    "dateLabel": "4-9 Mar 2025",
@@ -492,7 +616,7 @@
   "players-championship": {
    "key": "players-championship",
    "slug": "players-championship",
-   "colIndex": 6,
+   "colIndex": 5,
    "code": "PC",
    "nameEn": "Players Championship",
    "dateLabel": "17-23 Mar 2025",
@@ -501,7 +625,7 @@
   "tour-championship": {
    "key": "tour-championship",
    "slug": "tour-championship",
-   "colIndex": 7,
+   "colIndex": 6,
    "code": "TC",
    "nameEn": "Tour Championship",
    "dateLabel": "31 Mar - 6 Apr 2025",
@@ -510,7 +634,7 @@
   "world-championship": {
    "key": "world-championship",
    "slug": "world-championship",
-   "colIndex": 8,
+   "colIndex": 7,
    "code": "WC",
    "nameEn": "World Championship",
    "dateLabel": "19 Apr - 5 May 2025",
@@ -518,6 +642,38 @@
   }
  },
  "currentColumns": {
+  "championship-league": {
+   "key": "championship-league",
+   "slug": "championship-league",
+   "code": "CLR",
+   "nameEn": "Championship League",
+   "dateLabel": "22 Jun - 15 Jul 2026",
+   "eventId": 2760
+  },
+  "china-open": {
+   "key": "china-open",
+   "slug": "china-open",
+   "code": "CO",
+   "nameEn": "China Open",
+   "dateLabel": "8-16 Aug 2026",
+   "eventId": 2755
+  },
+  "wuhan-open": {
+   "key": "wuhan-open",
+   "slug": "wuhan-open",
+   "code": "WUH",
+   "nameEn": "Wuhan Open",
+   "dateLabel": "23-29 Aug 2026",
+   "eventId": 2757
+  },
+  "british-open": {
+   "key": "british-open",
+   "slug": "british-open",
+   "code": "BO",
+   "nameEn": "British Open",
+   "dateLabel": "31 Aug - 6 Sep 2026",
+   "eventId": 2547
+  },
   "english-open": {
    "key": "english-open",
    "slug": "english-open",
@@ -529,7 +685,7 @@
   "shenzhen-open": {
    "key": "shenzhen-open",
    "slug": "shenzhen-open",
-   "code": "SZO",
+   "code": "XGP",
    "nameEn": "Shenzhen Open",
    "dateLabel": "28 Sep - 4 Oct 2026",
    "eventId": 2761
@@ -561,7 +717,7 @@
   "shoot-out": {
    "key": "shoot-out",
    "slug": "shoot-out",
-   "code": "SHO",
+   "code": "ShootOut",
    "nameEn": "Shoot Out",
    "dateLabel": "9-12 Dec 2026",
    "eventId": 2574

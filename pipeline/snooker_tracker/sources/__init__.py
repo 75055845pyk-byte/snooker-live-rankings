@@ -3,7 +3,9 @@
 from .api_source import ApiSource
 from .base import (
     ApiAdapterIncomplete,
+    ApiAuthError,
     ApiNotConfigured,
+    ApiResponseError,
     ApiUnavailable,
     DataSource,
     SourceBundle,
@@ -14,7 +16,9 @@ from .html_source import HtmlSource
 
 __all__ = [
     "ApiAdapterIncomplete",
+    "ApiAuthError",
     "ApiNotConfigured",
+    "ApiResponseError",
     "ApiSource",
     "ApiUnavailable",
     "DataSource",

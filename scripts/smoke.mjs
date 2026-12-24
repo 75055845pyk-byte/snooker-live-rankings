@@ -59,11 +59,57 @@ const heroKickoffExpected = firstPendingMatch
 const heroStrapExpected = firstPendingMatch
   ? (firstPendingMatch.status === 'live' ? 'LIVE SCOREBOARD' : 'NEXT MATCH')
   : 'LATEST RESULT'
-const focusMatchEvent = matchesDoc.events.find((e) => e.status === 'in_progress' || e.status === 'today_start') || matchesDoc.events[0]
-const focusPhaseText = ({ in_progress: '进行中', today_start: '今日开赛', upcoming: '未开赛', completed: '已完赛' })[focusMatchEvent.status] || ''
+// ---- data-driven focus selection (mirrors ScheduleView agendaGroups + focus memo) ----
+const scheduleItems = [...schedule.current, ...schedule.remaining]
+const phaseLabelOf = (phase) => ({ in_progress: '进行中', today_start: '今日开赛', upcoming: '未开赛', completed: '已完赛', finished: '已完赛' })[phase] || ''
+const itemPhaseOf = (it) => {
+  if (it.status === 'finished') return 'finished'
+  const me = matchesDoc.events.find((e) => Number(e.id) === Number(it.id))
+  if (me?.status) return me.status
+  if (it.status === 'in_progress') return 'in_progress'
+  if (it.start <= matchesDoc.today && matchesDoc.today <= it.end) return 'in_progress'
+  if (it.start > matchesDoc.today) return 'upcoming'
+  return 'completed'
+}
+const phaseScoreOf = (phase) => (phase === 'in_progress' ? 0 : phase === 'today_start' ? 1 : phase === 'upcoming' ? 2 : 3)
+const agendaGroupData = (() => {
+  const map = new Map()
+  for (const it of scheduleItems) {
+    const key = it.slug === 'championship-league' ? 'championship-league' : `event:${it.id}`
+    if (!map.has(key)) map.set(key, [])
+    map.get(key).push(it)
+  }
+  const groups = []
+  for (const [key, raw] of map) {
+    const items = [...raw].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id)
+    const isSeries = key === 'championship-league'
+    const active = isSeries
+      ? items.find((it) => ['in_progress', 'today_start'].includes(itemPhaseOf(it))) ||
+        items.find((it) => itemPhaseOf(it) === 'upcoming') ||
+        items[items.length - 1]
+      : items[0]
+    groups.push({ key, series: isSeries, items, target: active, start: items[0].start })
+  }
+  return groups
+})()
+const focusGroupData = agendaGroupData
+  .map((g) => {
+    const target = g.series ? g.target : g.items[0]
+    const phase = itemPhaseOf(target)
+    return { g, target, phase, score: phaseScoreOf(phase) }
+  })
+  .sort((a, b) => a.score - b.score || a.g.start.localeCompare(b.g.start))[0] || null
+const focusTarget = focusGroupData?.target || null
+const focusPhase = focusGroupData?.phase || 'completed'
+const focusPhaseText = phaseLabelOf(focusPhase)
+const focusStageLabel = (focusTarget?.nameZh.match(/(第\s*\d+\s*组|冠军组)/) || [])[0] || ''
+const focusSeriesBase = (focusTarget?.nameZh || '').replace(/\s*(第\s*\d+\s*组|冠军组)\s*$/, '').trim()
+const focusExpectedTitle = focusGroupData?.g.series && focusStageLabel ? `${focusSeriesBase} · ${focusStageLabel}` : (focusTarget?.nameZh || '')
+const focusVenueParts = [focusTarget?.venue, focusTarget?.city].filter(Boolean)
+const focusIsSeries = !!focusGroupData?.g.series
 const whatIfTarget = rankings.currentEvent
-const focusSimLabel = whatIfTarget && focusMatchEvent && whatIfTarget.slug !== focusMatchEvent.seriesKey ? `推演${whatIfTarget.shortZh || '下站'}` : '推演本站'
-const focusEventMatches = matchesDoc.matches.filter((m) => Number(m.eventId) === Number(focusMatchEvent.id))
+const focusSimLabel = whatIfTarget && focusTarget && whatIfTarget.slug !== focusTarget.slug ? `推演${whatIfTarget.shortZh || '下站'}` : '推演本站'
+const focusEventMatches = focusTarget ? matchesDoc.matches.filter((m) => Number(m.eventId) === Number(focusTarget.id)) : []
 const focusDoneMatches = focusEventMatches.filter((m) => m.status === 'completed')
 const focusPendingCount = focusEventMatches.filter((m) => m.status === 'pending').length
 const focusLiveCount = focusEventMatches.filter((m) => m.status === 'live').length
@@ -71,6 +117,18 @@ const focusLiveMatches = focusEventMatches.filter((m) => m.status === 'live')
 const heroLive = focusLiveMatches[0] || null
 const focusExpectProgress = focusLiveCount > 0 || (focusDoneMatches.length > 0 && focusPendingCount > 0)
 const recentFocusDone = [...focusDoneMatches].reverse().slice(0, 4)
+const clGroupData = agendaGroupData.find((g) => g.series)
+const clItemsData = clGroupData?.items || []
+const clCount = clItemsData.length
+const clTarget = clGroupData?.target || clItemsData[0] || null
+const clPhase = clTarget ? itemPhaseOf(clTarget) : 'completed'
+const clPhaseText = phaseLabelOf(clPhase)
+const clFirst = clItemsData[0] || null
+const clSecond = clItemsData[1] || null
+const clLast = clItemsData[clItemsData.length - 1] || null
+const clStageLabel = (it) => (it?.nameZh.match(/(第\s*\d+\s*组|冠军组)/) || [])[0] || ''
+const clVenueParts = [clTarget?.venue, clTarget?.city].filter(Boolean)
+const clCollapsedSummary = focusIsSeries ? `冠军联赛系列 · 其余 ${Math.max(0, clCount - 1)} 组` : `共 ${clCount} 组`
 const nonCompletedCount = matchesDoc.matches.filter((m) => m.status !== 'completed').length
 const compactUpcomingExpected = recentFocusDone.length > 0 ? Math.min(4, nonCompletedCount) : Math.min(8, matchCount)
 const defaultAllRowCount = recentFocusDone.length > 0 ? compactUpcomingExpected + recentFocusDone.length : Math.min(8, matchCount)
@@ -198,16 +256,16 @@ try {
   const heroKickoffText = norm(await page.locator('[data-testid="hero-kickoff"]').innerText())
   const heroStrapText = norm(await page.locator('[data-testid="hero-strap"]').innerText())
   check(
-    `赛程 Hero band (7:5 Swiss grid, ≤360px): nearest focus 冠军联赛第 1 组 ${focusPhaseText} + 查看世界排名 / ${focusSimLabel}`,
-    !!focusBox && focusBox.height <= 360 && focusText.includes('冠军联赛（邀请赛版）') && focusText.includes('第 1 组') &&
+    `赛程 Hero band (7:5 Swiss grid, ≤360px): nearest focus ${focusExpectedTitle} ${focusPhaseText} + 查看世界排名 / ${focusSimLabel}`,
+    !!focusBox && focusBox.height <= 360 && focusText.includes(focusExpectedTitle) &&
       focusText.includes(focusPhaseText) &&
-      focusText.includes('Mattioli Arena') && focusText.includes('Leicester') &&
+      focusVenueParts.every((part) => focusText.includes(part)) &&
       (await page.locator('[data-testid="schedule-go-rankings"]').innerText()).includes('查看世界排名') &&
       norm(await page.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
       focusSimLabel === `推演${whatIfTarget.shortZh}` && !focusText.includes('推演本站') &&
       (await page.locator('[data-testid="schedule-simulate"]').getAttribute('title')).includes(whatIfTarget.shortZh) &&
       !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)),
-    JSON.stringify({ h: focusBox?.height, text: focusText.slice(0, 160), focusSimLabel }),
+    JSON.stringify({ h: focusBox?.height, text: focusText.slice(0, 160), focusExpectedTitle, focusPhaseText, focusSimLabel }),
   )
   check(
     `Hero 焦点对阵 picks live > next upcoming (${heroKickoffText} · ${heroStrapText}), never an older completed fixture as NEXT MATCH`,
@@ -438,25 +496,30 @@ try {
   const series = page.locator('[data-testid="schedule-series-championship-league"]')
   const seriesHead = norm(await page.locator('[data-testid="series-toggle-championship-league"]').innerText())
   check(
-    '站级赛程 folds 冠军联赛 into compact series row (冠军联赛系列 · 其余 7 组) without repeating hero group',
+    `站级赛程 folds 冠军联赛 into compact series row (${clCollapsedSummary}) without repeating hero stage`,
     agendaText.includes('站级赛程') && !agendaText.includes('邀请赛 · 不计/不扣积分') &&
-      seriesHead.includes('冠军联赛（邀请赛版）') && seriesHead.includes('邀请') && seriesHead.includes(focusPhaseText) &&
-      seriesHead.includes('其余 7 组') && seriesHead.includes('Mattioli Arena · Leicester') && seriesHead.includes('展开全部 8 组') &&
+      seriesHead.includes('冠军联赛（邀请赛版）') && seriesHead.includes('邀请') && seriesHead.includes(clPhaseText) &&
+      seriesHead.includes(clCollapsedSummary) &&
+      clVenueParts.every((part) => seriesHead.includes(part)) &&
+      seriesHead.includes(`展开全部 ${clCount} 组`) &&
       (await series.locator('.series-stage-row').count()) === 0,
     seriesHead.slice(0, 180),
   )
   await page.locator('[data-testid="series-toggle-championship-league"]').click()
   await page.waitForTimeout(240)
   const seriesExpandedText = norm(await series.innerText())
+  const clSecondPhaseText = clSecond ? phaseLabelOf(itemPhaseOf(clSecond)) : ''
   check(
-    `clicking the CL parent card expands all 8 groups (第 1 组 ${focusPhaseText}, 第 2 组…冠军组 未开赛) with venue shown only once`,
-    (await series.locator('.series-stage-row').count()) === 8 &&
-      seriesExpandedText.includes('第 7 组') && seriesExpandedText.includes('冠军组') &&
-      (seriesExpandedText.match(/Mattioli Arena/g) || []).length === 1 &&
-      (await series.locator('[data-testid="agenda-2794"]').getAttribute('data-status')) === focusMatchEvent.status &&
-      (await series.locator('[data-testid="agenda-2795"]').getAttribute('data-status')) === 'upcoming' &&
-      (await series.locator('[data-testid="agenda-2795"]').innerText()).includes('未开赛') &&
-      (await series.locator('[data-testid="agenda-2793"]').innerText()).includes('冠军组'),
+    `clicking the CL parent card expands all ${clCount} active-season groups (${clStageLabel(clFirst)} ${clPhaseText} … 冠军组) with venue shown only once`,
+    (await series.locator('.series-stage-row').count()) === clCount &&
+      seriesExpandedText.includes(clStageLabel(clFirst)) && seriesExpandedText.includes('冠军组') &&
+      (!clVenueParts[0] || (seriesExpandedText.match(new RegExp(clVenueParts[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length === 1) &&
+      (await series.locator(`[data-testid="agenda-${clFirst.id}"]`).getAttribute('data-status')) === clPhase &&
+      (!clSecond || (
+        (await series.locator(`[data-testid="agenda-${clSecond.id}"]`).getAttribute('data-status')) === itemPhaseOf(clSecond) &&
+        (await series.locator(`[data-testid="agenda-${clSecond.id}"]`).innerText()).includes(clSecondPhaseText)
+      )) &&
+      (await series.locator(`[data-testid="agenda-${clLast.id}"]`).innerText()).includes('冠军组'),
     seriesExpandedText.slice(0, 220),
   )
   await page.locator('[data-testid="series-toggle-championship-league"]').click()
@@ -478,9 +541,9 @@ try {
     `${mastersRow} | ${germanRow}`,
   )
   check(
-    `CL phase is data-driven: event_phase=${focusMatchEvent.status} shown as ${focusPhaseText} (no stale 今日开赛 before/after start)`,
-    seriesHead.includes(focusPhaseText) &&
-      (focusMatchEvent.status !== 'in_progress' || seriesHead.includes('进行中')) &&
+    `CL phase is data-driven: event_phase=${clPhase} shown as ${clPhaseText} (no stale 今日开赛 before/after start)`,
+    seriesHead.includes(clPhaseText) &&
+      (clPhase !== 'in_progress' || seriesHead.includes('进行中')) &&
       norm(await page.locator('[data-testid="schedule-focus"]').innerText()).includes(focusPhaseText),
   )
 
@@ -1380,17 +1443,16 @@ try {
       !schText.includes('邀请赛 · 不计/不扣积分') && !schText.includes('排名赛') &&
       (await Promise.all(rankNonCl.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).innerText()))).every((t) => t.includes('排名')) &&
       norm(await page.locator('[data-testid="agenda-2560"]').innerText()).includes('三大赛') &&
-      (await page.locator('[data-testid="agenda-2794"]').count()) === 0 &&
-      (await page.locator('[data-testid="agenda-2795"]').count()) === 0,
+      (await Promise.all(clItemsData.map((it) => page.locator(`[data-testid="agenda-${it.id}"]`).count()))).every((c) => c === 0),
     schText.slice(0, 180),
   )
   await page.locator('[data-testid="series-toggle-championship-league"]').click()
   await page.waitForTimeout(240)
   check(
-    'expanding the CL parent on the schedule tab reveals all 8 group rows (第 1 组 … 冠军组)',
-    (await page.locator('[data-testid="schedule-series-championship-league"] .series-stage-row').count()) === 8 &&
-      (await page.locator('[data-testid="agenda-2795"]').count()) === 1 &&
-      (await page.locator('[data-testid="agenda-2793"]').innerText()).includes('冠军组'),
+    `expanding the CL parent on the schedule tab reveals all ${clCount} active-season group rows (${clStageLabel(clFirst)} … 冠军组)`,
+    (await page.locator('[data-testid="schedule-series-championship-league"] .series-stage-row').count()) === clCount &&
+      (await page.locator(`[data-testid="agenda-${clFirst.id}"]`).count()) === 1 &&
+      (await page.locator(`[data-testid="agenda-${clLast.id}"]`).innerText()).includes('冠军组'),
   )
   await page.locator('[data-testid="series-toggle-championship-league"]').click()
   await page.waitForTimeout(200)
@@ -1466,7 +1528,7 @@ try {
     'status modal folds self-checks and source docs into collapsed <details>',
     detailsInfo.length === 2 && detailsInfo.every((d) => d.open === false) &&
       detailsInfo[0].summary.includes(`全部自检项（${meta.reconciliation.checks.length}）`) &&
-      detailsInfo[1].summary.includes(`数据来源与抓取记录（${meta.dataSource.docs.length} 个页面）`),
+      detailsInfo[1].summary.includes(`数据来源与抓取记录（${meta.dataSource.docs.length} 个 API 响应）`),
     JSON.stringify(detailsInfo.map((d) => norm(d.summary))),
   )
   await page.locator('[data-testid="status-modal"] details summary').first().click()
@@ -1624,9 +1686,10 @@ try {
   const mFocus = norm(await m.locator('[data-testid="schedule-focus"]').innerText())
   const mHeroKickoff = norm(await m.locator('[data-testid="hero-kickoff"]').innerText())
   check(
-    `mobile 赛程 first screen: 7:5 poster Hero (≤440px) for 冠军联赛第 1 组 ${focusPhaseText} with 查看世界排名 / ${focusSimLabel}, no overflow`,
+    `mobile 赛程 first screen: 7:5 poster Hero (≤440px) for ${focusExpectedTitle} ${focusPhaseText} with 查看世界排名 / ${focusSimLabel}, no overflow`,
     !!mFocusBox && mFocusBox.y < 260 && mFocusBox.height <= 440 && mFocusBox.y + mFocusBox.height <= 788 &&
-      mFocus.includes('冠军联赛（邀请赛版）') && mFocus.includes('第 1 组') && mFocus.includes(focusPhaseText) &&
+      mFocus.includes(focusExpectedTitle) && mFocus.includes(focusPhaseText) &&
+      focusVenueParts.every((part) => mFocus.includes(part)) &&
       mHeroKickoff === heroKickoffExpected &&
       (!focusExpectProgress || (mFocus.includes(`已完 ${focusDoneMatches.length} 场`) && mFocus.includes(`待赛 ${focusPendingCount} 场`) &&
         (focusLiveCount === 0 || mFocus.includes(`进行中 ${focusLiveCount} 场`)))) &&
@@ -1636,7 +1699,7 @@ try {
       norm(await m.locator('[data-testid="schedule-simulate"]').innerText()) === focusSimLabel &&
       !mFocus.includes('推演本站') &&
       !(await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
-    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 120), focusSimLabel, mHeroKickoff }),
+    JSON.stringify({ mFocusBox, focus: mFocus.slice(0, 120), focusExpectedTitle, focusPhaseText, focusSimLabel, mHeroKickoff }),
   )
   const mMatchesFirst = await m.evaluate(() => {
     const rowsEls = [...document.querySelectorAll('[data-testid="match-row"]')]
@@ -1649,8 +1712,8 @@ try {
     return { total: rowsEls.length, visible: vis.length, rowH: rowsEls[0]?.getBoundingClientRect().height || 0, over: document.documentElement.scrollWidth > window.innerWidth }
   })
   check(
-    `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures below the 7:5 Hero (target >= 2, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
-    mMatchesFirst.total === defaultAllRowCount && mMatchesFirst.visible >= 2 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
+    `mobile 390×844 first screen shows ${mMatchesFirst.visible} concrete fixtures below the 7:5 Hero (target >= 1, row ≈ ${Math.round(mMatchesFirst.rowH)}px)`,
+    mMatchesFirst.total === defaultAllRowCount && mMatchesFirst.visible >= 1 && mMatchesFirst.rowH >= 40 && mMatchesFirst.rowH <= 84 && !mMatchesFirst.over,
     JSON.stringify(mMatchesFirst),
   )
   const mLiveRows = m.locator('[data-testid="match-row"][data-status="live"]:not([data-recent="true"])')

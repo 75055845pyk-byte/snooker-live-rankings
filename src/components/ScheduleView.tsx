@@ -14,7 +14,7 @@ import type {
 } from '../types'
 import { cx, fmtCompact, fmtMoney, fmtSignedMoney, playerName } from '../lib/format'
 import { RackTrianglesSvg, SnookerTableWatermark } from './Brand'
-import { Flag, TelemetryBar } from './ui'
+import { Flag, SourceCredit, TelemetryBar } from './ui'
 
 type Phase = 'in_progress' | 'today_start' | 'upcoming' | 'completed'
 type PhaseOrFinished = Phase | 'finished'
@@ -1377,7 +1377,9 @@ export function ScheduleView({
             </details>
           )}
 
-          <p className="px-0.5 text-[11px] text-muted">日期为当地赛期；对阵开球时间均为北京时间。</p>
+          <p className="px-0.5 text-[11px] text-muted">
+            日期为当地赛期；对阵开球时间均为北京时间。 <SourceCredit prefix="赛程与对阵 ·" />
+          </p>
         </div>
 
         {/* 右粘性杂志边栏（仅 ≥1024px 显示） */}

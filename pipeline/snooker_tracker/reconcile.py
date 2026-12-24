@@ -275,6 +275,10 @@ def reconcile_players(
         r_prev = rows42_prev.get(pid)
         live = r35["total"]
         floor = r42["total"] if r42 else None
+        prev_active_cell = None
+        if active_slug and active_slug in prev_cols:
+            r_prev_active = rows42_prev.get(pid)
+            prev_active_cell = cell_for_event(r_prev_active, prev_cols[active_slug]["eventId"]) if r_prev_active else None
 
         raw_def: dict[str, dict[str, Any]] = {}
         for slug in remaining_slugs:
@@ -304,7 +308,9 @@ def reconcile_players(
         def_sum = sum(v["points"] for v in raw_def.values())
         locked_sum = sum(locked.values())
 
-        points_reset = False
+        # the previous published snapshot marks eliminated old points with kind="reset";
+        # keep that signal when the historical columns were bootstrapped from aggregates
+        points_reset = bool(prev_active_cell and prev_active_cell.get("kind") == "reset")
         override_notes: list[dict[str, Any]] = []
         status = "ok"
         if floor is not None:
@@ -377,12 +383,7 @@ def reconcile_players(
         # later events only if any; here there are none) — the deduction two years ago counts 0.
         cur_cell = r35["cells"][0] if r35["cells"] else None
         cur_points = _cell_points(cur_cell) if cur_cell else 0
-        prev_active_cell = None
-        deducted_prev = 0
-        if active_slug and active_slug in prev_cols:
-            r_prev_active = rows42_prev.get(pid)
-            prev_active_cell = cell_for_event(r_prev_active, prev_cols[active_slug]["eventId"]) if r_prev_active else None
-            deducted_prev = _cell_points(prev_active_cell)
+        deducted_prev = _cell_points(prev_active_cell) if prev_active_cell else 0
         if not points_reset and deducted_prev > 0 and r35["pointsChange"] == cur_points:
             points_reset = True
             reset_players.append(pid)

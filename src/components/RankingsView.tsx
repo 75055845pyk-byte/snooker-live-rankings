@@ -5,7 +5,7 @@ import { cx, fmtCompact, fmtMoney, fmtSignedMoney, playerName } from '../lib/for
 import { modeDefendingTotal } from '../lib/simulate'
 import { NextStopStrip } from './CurrentEventBanner'
 import { OneYearView } from './OneYearView'
-import { EmptyState, Flag, TelemetryBar } from './ui'
+import { EmptyState, Flag, SourceCredit, TelemetryBar } from './ui'
 
 type Sub = 'world' | 'oneyear'
 
@@ -312,6 +312,10 @@ export function RankingsView({
           onResetFilters={onResetFilters}
         />
       )}
+
+      <p className="px-1 pt-1 text-[10.5px] text-muted">
+        <SourceCredit prefix="积分与榜单为 snooker.org 数据整理，排名以 WST 官方公布为准 ·" />
+      </p>
     </div>
   )
 }

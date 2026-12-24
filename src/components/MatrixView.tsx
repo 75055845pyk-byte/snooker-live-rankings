@@ -4,7 +4,7 @@ import type { DefendingCell, RankingsDoc, Player, RankMode } from '../types'
 import { cx, fmtCompact, fmtMoney, fmtMonthDay, fmtSignedMoney, heatLevel, playerName, rankDeltaMeta } from '../lib/format'
 import { cellDefending, cellLocked, modeEvents, nodeProjection } from '../lib/simulate'
 import { showToast } from '../lib/toast'
-import { EmptyState, Flag, RankDelta } from './ui'
+import { EmptyState, Flag, RankDelta, SourceCredit } from './ui'
 
 /** 中文短名：拉丁转写名取「·」后的姓，超过 5 字精简避免手机 98px 冻结列截断。 */
 function shortName(p: Player): string {
@@ -584,6 +584,10 @@ export function MatrixView({
           <span><span className="pill border border-gold/40 bg-gold/10 !text-[9px] text-gold">待定</span> 待确认到期</span>
         </div>
       </details>
+
+      <p className="px-1 pt-1 text-[10.5px] text-muted">
+        <SourceCredit prefix="逐站积分与历史列基于 snooker.org 数据整理 ·" />
+      </p>
     </div>
   )
 }

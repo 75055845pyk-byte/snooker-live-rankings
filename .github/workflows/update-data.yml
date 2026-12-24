@@ -1,27 +1,28 @@
 name: Refresh data & deploy
 
-# 刷新频率（比赛核心时段短周期 + 非核心时段低频保底）+ 三个触发钩子：
-#   schedule（比赛时段）   UTC 11:00–22:45 每 15 分钟一次（覆盖中国晚间 / 英国下午与晚间场次，跟进 template=21 实时局分）
-#   schedule（低频保底）   UTC 每 6 小时的第 23 分（北京时间 08:23 / 14:23 / 20:23 / 02:23）
-#   workflow_dispatch    手动：可选 force_deploy（默认 false）与 notify（默认 true）布尔参数
-#   repository_dispatch  外部 webhook / 脚本触发：event_type = refresh-rankings
+# 刷新频率：每 6 小时一次低频轮询（对 snooker.org 的承诺）+ 三个触发钩子：
+#   schedule              UTC 每 6 小时的第 23 分（北京时间 02:23 / 08:23 / 14:23 / 20:23）
+#   workflow_dispatch     手动：可选 force_deploy（默认 false）与 notify（默认 true）布尔参数
+#   repository_dispatch   外部 webhook / 脚本触发：event_type = refresh-rankings
 #
-# 流程：抓取 → £0 对账 → JSON Schema 校验（构建脚本内置）→ pytest
-#       → 业务 JSON 去重比较（忽略时间戳与 meta.json）
+# 比赛日如需更密集的局分更新，请用 workflow_dispatch / repository_dispatch 手动触发
+# （不要恢复高频 cron；官方 API 限流为 2 req/min，客户端强制 ≥32 秒串行间隔）。
+#
+# 流程：官方 JSON API 抓取（api.snooker.org，全局 ≥32s 节流）→ £0 对账 → JSON Schema 校验（构建脚本内置）
+#       → pytest → 业务 JSON 去重比较（忽略时间戳与 meta.json）
 #       → 仅当「有实质变化」才提交 data/*.json（force_deploy=true 时无变化也继续）
 #       → 通过 deploy.yml 的 workflow_call 链式部署 GitHub Pages
 #       （默认 GITHUB_TOKEN 的 push 不会触发下游 workflow，所以这里用 reusable workflow 直接串联）
 # 抓取失败 / 对账异常 / 测试失败：data/ 不会被覆盖、不会部署，refresh job 标红；notify job 发告警（若配置了 webhook）。
 # 可选 Secrets（零硬编码）：
+#   SNOOKER_ORG_X_REQUESTED_BY 向 webmaster@snooker.org 申请的官方 API X-Requested-By（必需；缺失时构建报错退出）
 #   NOTIFY_WEBHOOK_URL         通用 webhook（Bark / 飞书 / Slack / 钉钉 / 企业微信可按域名自动适配；不配则静默跳过）
-#   SNOOKER_API_REQUESTED_BY   申请到的官方 API X-Requested-By（不配则使用公开 HTML 页面）
+#
+# 原始 API 响应只缓存在 tmp/api-cache（.gitignore + actions/cache），绝不会进入 data/ 或 Pages 发布目录 dist/。
 
 on:
   schedule:
-    # 比赛核心时段（UTC 11:00–22:45，覆盖 11:00–22:00 主要场次）：每 15 分钟刷新一次实时比分
-    # 仅时间戳变动（generatedAtUtc / pageGeneratedAt）时 diff_data.py 判定无实质变化，自动跳过 commit & deploy
-    - cron: "*/15 11-22 * * *"
-    # 非核心时段低频保底：每 6 小时一次
+    # 低频保底：每 6 小时一次（与向 snooker.org 承诺的频率一致；API 限流 2 req/min）
     - cron: "23 */6 * * *"
   workflow_dispatch:
     inputs:
@@ -44,7 +45,8 @@ permissions:
   pages: write
   id-token: write
 
-# 并发：整个 run（含提交与链式调用的 deploy 作业）持有 pages 组，刷新/提交/部署全部串行，避免并发抢写 / 重复部署；
+# 并发：整个 run（含提交与链式调用的 deploy 作业）持有 pages 组，刷新/提交/部署全部串行，
+# cancel-in-progress=false 让后续触发排队而不是叠加并发轮询，避免多任务同时请求 api.snooker.org；
 # 被调用的 deploy.yml 在 workflow_call 场景下会自动改用本次 run 唯一的组名，不会与这里持有的 pages 组互相等待。
 concurrency:
   group: pages
@@ -53,6 +55,10 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # 冷缓存约 24 次真实请求 × (32s 间隔 + 响应耗时) ≈ 13–14 分钟；若遇到 429/5xx 退避重试
+    # （单次最多 +96s 退避）会进一步拉长。日常增量约 12–14 次 ≈ 7–8 分钟。
+    # 放宽到 30 分钟，为冷启动 + 偶发退避 + checkout / 测试 / 构建留足余量。
+    timeout-minutes: 30
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
       should_deploy: ${{ steps.diff.outputs.should_deploy }}
@@ -100,26 +106,29 @@ jobs:
           cp -f data/*.json tmp/prev-data/ 2>/dev/null || true
           ls -la tmp/prev-data
 
-      # 上次成功抓取的原始 HTML（tmp/cache）会作为可选历史页（template=42&season=S-1、事件页）的
-      # 瞬态失败回退缓存：站点偶发抖动时不阻断实时排名刷新，也不会让 historical_columns_covered 误报警
-      - name: Restore snooker.org fetch cache (transient-failure fallback)
+      # 官方 API 中间缓存（原始 JSON 响应、球员表 7 天 TTL、t=21 赛事积分缓存、t=6 签名与节流时间戳）。
+      # 仅作为中间产物缓存，绝不提交到 git 或发布到 Pages；恢复上次节流时间戳可避免新 run 立刻发请求。
+      # key 必须带 ${{ github.run_id }}（每次 run 唯一）：若用固定 key，精确命中后 actions/cache 不会再保存
+      # 新缓存，导致 t=6/t=21 增量签名、t=10 TTL 缓存与节流时间戳无法更新；restore-keys 前缀负责恢复最近一次。
+      - name: Restore api.snooker.org raw cache (intermediate only)
         uses: actions/cache@v4
         with:
-          path: tmp/cache
-          key: snooker-cache-${{ github.run_id }}
+          path: tmp/api-cache
+          key: snooker-api-cache-${{ github.run_id }}
           restore-keys: |
-            snooker-cache-
+            snooker-api-cache-
 
-      - name: Fetch snooker.org, reconcile at £0 and write data
+      - name: Fetch api.snooker.org, reconcile at £0 and write data
         working-directory: pipeline
         env:
-          SNOOKER_API_REQUESTED_BY: ${{ secrets.SNOOKER_API_REQUESTED_BY }}
-          SNOOKER_REQUEST_INTERVAL: "2.0"
+          SNOOKER_ORG_X_REQUESTED_BY: ${{ secrets.SNOOKER_ORG_X_REQUESTED_BY }}
+          SNOOKER_API_MIN_INTERVAL: "32"
           # 可选赛前参考赔率：仅透传 Secret；未配置时 pipeline 静默跳过（默认关闭、不抓取）
           ODDSPAPI_API_KEY: ${{ secrets.ODDSPAPI_API_KEY }}
         # 抓取/解析/完整性失败返回 2，£0 对账差异返回 3：两种失败都不会写入 data/（构建脚本先暂存后原子替换）
         # 任何非 0 退出都会把诊断写入 tmp/failed-build/failure.json（schema/对账失败另附暂存 JSON），由下方 artifact 留证
-        run: uv run python -m snooker_tracker.build --out ../data --failed-dir ../tmp/failed-build
+        # API 短时不可用 / 返回异常或空数据时：打印 warning、保留上一版 data/ 不变并以 0 退出（不破坏站点与 CI）
+        run: uv run python -m snooker_tracker.build --source api --out ../data --failed-dir ../tmp/failed-build
 
       - name: Keep staged output for inspection when the build fails
         if: failure()

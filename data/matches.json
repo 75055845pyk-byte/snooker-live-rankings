@@ -4,10 +4,10 @@
   "code": 2026,
   "label": "2026/27"
  },
- "generatedAtUtc": "2026-12-23T22:37:46Z",
+ "generatedAtUtc": "2026-12-24T05:10:09Z",
  "today": "2026-12-24",
  "attribution": "Data source: snooker.org",
- "provider": "snooker-org-html-eventpage+template21+template24+invitationals+draws",
+ "provider": "api.snooker.org t=6/7/14/15 + invitationals + draws",
  "noteZh": null,
  "errorZh": null,
  "events": [
@@ -28,7 +28,7 @@
    "city": "London",
    "countryZh": "英格兰",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2560",
-   "pageGeneratedAt": "2026-12-09T21:27:00Z",
+   "pageGeneratedAt": "2026-12-24T05:10:09Z",
    "matchCount": 8,
    "status": "upcoming"
   },
@@ -49,7 +49,7 @@
    "city": "Berlin",
    "countryZh": "德国",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2763",
-   "pageGeneratedAt": "2026-11-27T15:47:00Z",
+   "pageGeneratedAt": "2026-12-24T05:10:09Z",
    "matchCount": 16,
    "status": "upcoming"
   }
@@ -78,7 +78,7 @@
     "nameEn": "Wu Yize",
     "nameZh": "吴宜泽",
     "flag": "cn",
-    "seed": 2,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -86,7 +86,7 @@
     "nameEn": "Ali Carter",
     "nameZh": "阿里·卡特",
     "flag": "gb-eng",
-    "seed": 16,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -117,7 +117,7 @@
     "nameEn": "John Higgins",
     "nameZh": "约翰·希金斯",
     "flag": "gb-sct",
-    "seed": 7,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -125,7 +125,7 @@
     "nameEn": "Chang Bingyu",
     "nameZh": "常冰玉",
     "flag": "cn",
-    "seed": 15,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -156,7 +156,7 @@
     "nameEn": "Judd Trump",
     "nameZh": "贾德·特鲁姆普",
     "flag": "gb-eng",
-    "seed": 4,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -164,7 +164,7 @@
     "nameEn": "Mark J Williams",
     "nameZh": "马克·威廉姆斯",
     "flag": "gb-wls",
-    "seed": 9,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -195,7 +195,7 @@
     "nameEn": "Zhao Xintong",
     "nameZh": "赵心童",
     "flag": "cn",
-    "seed": 3,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -203,7 +203,7 @@
     "nameEn": "Xiao Guodong",
     "nameZh": "肖国栋",
     "flag": "cn",
-    "seed": 14,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -234,7 +234,7 @@
     "nameEn": "Mark Selby",
     "nameZh": "马克·塞尔比",
     "flag": "gb-eng",
-    "seed": 6,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -242,7 +242,7 @@
     "nameEn": "Barry Hawkins",
     "nameZh": "巴里·霍金斯",
     "flag": "gb-eng",
-    "seed": 10,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -273,7 +273,7 @@
     "nameEn": "Neil Robertson",
     "nameZh": "尼尔·罗伯逊",
     "flag": "au",
-    "seed": 5,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -281,7 +281,7 @@
     "nameEn": "Chris Wakelin",
     "nameZh": "克里斯·韦克林",
     "flag": "gb-eng",
-    "seed": 13,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -312,7 +312,7 @@
     "nameEn": "Shaun Murphy",
     "nameZh": "肖恩·墨菲",
     "flag": "gb-eng",
-    "seed": 8,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -320,7 +320,7 @@
     "nameEn": "Mark Allen",
     "nameZh": "马克·艾伦",
     "flag": "gb-nir",
-    "seed": 12,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -351,7 +351,7 @@
     "nameEn": "Kyren Wilson",
     "nameZh": "凯伦·威尔逊",
     "flag": "gb-eng",
-    "seed": 1,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -359,7 +359,7 @@
     "nameEn": "Ronnie O'Sullivan",
     "nameZh": "罗尼·奥沙利文",
     "flag": "gb-eng",
-    "seed": 11,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -390,7 +390,7 @@
     "nameEn": "Judd Trump",
     "nameZh": "贾德·特鲁姆普",
     "flag": "gb-eng",
-    "seed": 1,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -398,7 +398,7 @@
     "nameEn": "Martin O'Donnell",
     "nameZh": "马丁·奥唐纳",
     "flag": "gb-eng",
-    "seed": 57,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -429,7 +429,7 @@
     "nameEn": "Mark Allen",
     "nameZh": "马克·艾伦",
     "flag": "gb-nir",
-    "seed": 11,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -437,7 +437,7 @@
     "nameEn": "Marco Fu",
     "nameZh": "傅家俊",
     "flag": "hk",
-    "seed": 65,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -468,7 +468,7 @@
     "nameEn": "Mark J Williams",
     "nameZh": "马克·威廉姆斯",
     "flag": "gb-wls",
-    "seed": 9,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -476,7 +476,7 @@
     "nameEn": "Ricky Walden",
     "nameZh": "里奇·沃顿",
     "flag": "gb-eng",
-    "seed": 50,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -507,7 +507,7 @@
     "nameEn": "Mark Selby",
     "nameZh": "马克·塞尔比",
     "flag": "gb-eng",
-    "seed": 5,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -515,7 +515,7 @@
     "nameEn": "Luo Zetao",
     "nameZh": "罗泽涛",
     "flag": "cn",
-    "seed": 103,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -546,7 +546,7 @@
     "nameEn": "Ali Carter",
     "nameZh": "阿里·卡特",
     "flag": "gb-eng",
-    "seed": 15,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -554,7 +554,7 @@
     "nameEn": "Liam Pullen",
     "nameZh": "利亚姆·普伦",
     "flag": "gb-eng",
-    "seed": 71,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -585,7 +585,7 @@
     "nameEn": "Neil Robertson",
     "nameZh": "尼尔·罗伯逊",
     "flag": "au",
-    "seed": 4,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -593,7 +593,7 @@
     "nameEn": "Jamie Jones",
     "nameZh": "杰米·琼斯",
     "flag": "gb-wls",
-    "seed": 64,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -624,7 +624,7 @@
     "nameEn": "Ronnie O'Sullivan",
     "nameZh": "罗尼·奥沙利文",
     "flag": "gb-eng",
-    "seed": 13,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -632,7 +632,7 @@
     "nameEn": "Sam Craigie",
     "nameZh": "山姆·克雷吉",
     "flag": "gb-eng",
-    "seed": 63,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -663,7 +663,7 @@
     "nameEn": "Kyren Wilson",
     "nameZh": "凯伦·威尔逊",
     "flag": "gb-eng",
-    "seed": 8,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -671,7 +671,7 @@
     "nameEn": "Liu Hongyu",
     "nameZh": "刘宏宇",
     "flag": "cn",
-    "seed": 53,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -702,7 +702,7 @@
     "nameEn": "Zhao Xintong",
     "nameZh": "赵心童",
     "flag": "cn",
-    "seed": 3,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -710,7 +710,7 @@
     "nameEn": "Craig Steadman",
     "nameZh": "克雷格·斯特德曼",
     "flag": "gb-eng",
-    "seed": 122,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -741,7 +741,7 @@
     "nameEn": "Xiao Guodong",
     "nameZh": "肖国栋",
     "flag": "cn",
-    "seed": 14,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -749,7 +749,7 @@
     "nameEn": "Ishpreet Singh Chadha",
     "nameZh": "伊什普里特·辛格·查达",
     "flag": "in",
-    "seed": 67,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -780,7 +780,7 @@
     "nameEn": "John Higgins",
     "nameZh": "约翰·希金斯",
     "flag": "gb-sct",
-    "seed": 6,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -788,7 +788,7 @@
     "nameEn": "Cheung Ka Wai",
     "nameZh": "张家玮",
     "flag": "hk",
-    "seed": 100,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -819,7 +819,7 @@
     "nameEn": "Chang Bingyu",
     "nameZh": "常冰玉",
     "flag": "cn",
-    "seed": 16,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -827,7 +827,7 @@
     "nameEn": "Long Zehuang",
     "nameZh": "龙泽煌",
     "flag": "cn",
-    "seed": 56,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -858,7 +858,7 @@
     "nameEn": "Barry Hawkins",
     "nameZh": "巴里·霍金斯",
     "flag": "gb-eng",
-    "seed": 10,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -866,7 +866,7 @@
     "nameEn": "Jiang Jun",
     "nameZh": "江俊",
     "flag": "cn",
-    "seed": 61,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -897,7 +897,7 @@
     "nameEn": "Shaun Murphy",
     "nameZh": "肖恩·墨菲",
     "flag": "gb-eng",
-    "seed": 7,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -905,7 +905,7 @@
     "nameEn": "Robbie Williams",
     "nameZh": "罗比·威廉姆斯",
     "flag": "gb-eng",
-    "seed": 55,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -936,7 +936,7 @@
     "nameEn": "Chris Wakelin",
     "nameZh": "克里斯·韦克林",
     "flag": "gb-eng",
-    "seed": 12,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -944,7 +944,7 @@
     "nameEn": "Chatchapong Nasa",
     "nameZh": "查差蓬·纳萨",
     "flag": "th",
-    "seed": 101,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",
@@ -975,7 +975,7 @@
     "nameEn": "Wu Yize",
     "nameZh": "吴宜泽",
     "flag": "cn",
-    "seed": 2,
+    "seed": null,
     "inRankings": true
    },
    "player2": {
@@ -983,7 +983,7 @@
     "nameEn": "Jamie Clarke",
     "nameZh": "杰米·克拉克",
     "flag": "gb-wls",
-    "seed": 93,
+    "seed": null,
     "inRankings": true
    },
    "status": "pending",

@@ -5,18 +5,18 @@
   "label": "2026/27",
   "labelZh": "2026/27 赛季"
  },
- "officialUpdatedAt": "2026-12-20T21:10:00Z",
+ "officialUpdatedAt": "2026-12-20T21:00:00Z",
  "officialNote": "Updated after the Scottish Open",
  "snapshot": {
-  "generatedAtUtc": "2026-12-20T21:32:00Z",
-  "generatedAtBeijing": "2026-12-21T05:32:00+08:00",
+  "generatedAtUtc": "2026-12-24T05:10:09Z",
+  "generatedAtBeijing": "2026-12-24T13:10:09+08:00",
   "officialListUpdatedAfter": {
    "eventId": 2756,
    "nameEn": "Scottish Open",
    "nameZh": "苏格兰公开赛",
-   "generatedAtUtc": "2026-12-20T21:10:00Z"
+   "generatedAtUtc": "2026-12-20T21:00:00Z"
   },
-  "officialUpdatedAt": "2026-12-20T21:10:00Z",
+  "officialUpdatedAt": "2026-12-20T21:00:00Z",
   "officialNote": "Updated after the Scottish Open",
   "prevSnapshot": {
    "generatedAtUtc": "2026-12-20T14:17:00Z",
@@ -397,7 +397,7 @@
   {
    "id": 2766,
    "slug": "world-open",
-   "code": "WOO",
+   "code": "WOOP",
    "nameEn": "World Open",
    "nameZh": "世界公开赛",
    "shortZh": "世界公开赛",
@@ -421,7 +421,7 @@
    "originalDatesLabel": "23 Feb - 1 Mar 2025",
    "deducts": {
     "eventId": 1842,
-    "code": "WOO",
+    "code": "WOOP",
     "season": 2024,
     "seasonLabel": "2024/25",
     "nameEn": "World Open",
@@ -557,7 +557,7 @@
    "city": "Sheffield",
    "country": "England",
    "countryZh": "英格兰",
-   "prizeWinner": 625000,
+   "prizeWinner": 500000,
    "status": "upcoming",
    "discontinued": false,
    "estimated": false,
@@ -664,7 +664,7 @@
    {
     "id": 2337,
     "slug": "championship-league",
-    "code": "CL",
+    "code": "CLR",
     "nameEn": "Championship League",
     "nameZh": "冠军联赛（排名赛版）",
     "shortZh": "冠军联赛",
@@ -688,7 +688,7 @@
     "originalDatesLabel": "30 Jun - 23 Jul 2025",
     "deducts": {
      "eventId": 2337,
-     "code": "CL",
+     "code": "CLR",
      "season": 2025,
      "seasonLabel": "2025/26",
      "nameEn": "Championship League",
@@ -778,7 +778,7 @@
    {
     "id": 2333,
     "slug": "wuhan-open",
-    "code": "WUO",
+    "code": "WUH",
     "nameEn": "Wuhan Open",
     "nameZh": "武汉公开赛",
     "shortZh": "武汉公开赛",
@@ -802,7 +802,7 @@
     "originalDatesLabel": "24-30 Aug 2025",
     "deducts": {
      "eventId": 2333,
-     "code": "WUO",
+     "code": "WUH",
      "season": 2025,
      "seasonLabel": "2025/26",
      "nameEn": "Wuhan Open",
@@ -1015,7 +1015,7 @@
    {
     "id": 2310,
     "slug": "shoot-out",
-    "code": "SHO",
+    "code": "ShootOut",
     "nameEn": "Shoot Out",
     "nameZh": "单局限时赛",
     "shortZh": "限时赛",
@@ -1039,7 +1039,7 @@
     "originalDatesLabel": "10-13 Dec 2025",
     "deducts": {
      "eventId": 2310,
-     "code": "SHO",
+     "code": "ShootOut",
      "season": 2025,
      "seasonLabel": "2025/26",
      "nameEn": "Shoot Out",
@@ -1243,7 +1243,7 @@
    {
     "id": 2351,
     "slug": "world-open",
-    "code": "WOO",
+    "code": "WOOP",
     "nameEn": "World Open",
     "nameZh": "世界公开赛",
     "shortZh": "世界公开赛",
@@ -1267,7 +1267,7 @@
     "originalDatesLabel": "16-22 Mar 2026",
     "deducts": {
      "eventId": 2351,
-     "code": "WOO",
+     "code": "WOOP",
      "season": 2025,
      "seasonLabel": "2025/26",
      "nameEn": "World Open",
@@ -12535,7 +12535,7 @@
    "pointsReset": false,
    "isNewcomer": false,
    "isCareerHigh": false,
-   "tourCardSafe": true,
+   "tourCardSafe": false,
    "onCutoff": false,
    "highestCareer": 22
   },
@@ -13227,7 +13227,7 @@
    "isNewcomer": false,
    "isCareerHigh": false,
    "tourCardSafe": false,
-   "onCutoff": true,
+   "onCutoff": false,
    "highestCareer": 66
   },
   {
@@ -13744,7 +13744,7 @@
    "pointsReset": false,
    "isNewcomer": false,
    "isCareerHigh": false,
-   "tourCardSafe": true,
+   "tourCardSafe": false,
    "onCutoff": false,
    "highestCareer": 68
   },
@@ -13916,7 +13916,7 @@
    "pointsReset": false,
    "isNewcomer": false,
    "isCareerHigh": false,
-   "tourCardSafe": true,
+   "tourCardSafe": false,
    "onCutoff": false,
    "highestCareer": 72
   },
@@ -14260,7 +14260,7 @@
    "pointsReset": false,
    "isNewcomer": false,
    "isCareerHigh": false,
-   "tourCardSafe": true,
+   "tourCardSafe": false,
    "onCutoff": false,
    "highestCareer": 74
   },
@@ -15476,7 +15476,7 @@
   },
   {
    "id": 3192,
-   "nameEn": "Michal Szubarczyk",
+   "nameEn": "Michał Szubarczyk",
    "nameZh": "米哈尔·舒巴奇克",
    "hasZh": true,
    "pinyin": "mihaershubaqike",
@@ -18413,7 +18413,7 @@
   },
   {
    "id": 216,
-   "nameEn": "T Tirapongpaiboon",
+   "nameEn": "Thanawat Tirapongpaiboon",
    "nameZh": "塔纳瓦特·提拉蓬派本",
    "hasZh": true,
    "pinyin": "tanawatetilapengpaiben",

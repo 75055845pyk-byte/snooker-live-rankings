@@ -319,12 +319,11 @@ def _load_workflow(name: str) -> dict:
 def test_update_workflow_triggers_and_guards():
     wf = _load_workflow("update-data.yml")
     on = wf["on"]
-    # schedule: match-window cron every 15 min (UTC 11:00–22:45) + low-frequency 6-hour fallback
+    # schedule: single low-frequency cron every 6 hours (no high-frequency match-window cron;
+    # snooker.org API is limited to 2 req/min with a global >=32 s client-side throttle)
     crons = [c["cron"] for c in on["schedule"]]
-    assert crons == ["*/15 11-22 * * *", "23 */6 * * *"]
-    match_min, match_hour, match_dom, match_month, match_dow = crons[0].split()
-    assert match_min == "*/15" and match_hour == "11-22" and (match_dom, match_month, match_dow) == ("*", "*", "*")
-    minute, hour, dom, month, dow = crons[1].split()
+    assert crons == ["23 */6 * * *"]
+    minute, hour, dom, month, dow = crons[0].split()
     assert minute.isdigit() and hour == "*/6" and dom == month == dow == "*"
     # workflow_dispatch: optional boolean inputs with required defaults
     inputs = on["workflow_dispatch"]["inputs"]
@@ -354,7 +353,7 @@ def test_update_workflow_jobs_and_chaining():
                 return i
         raise AssertionError("expected step not found")
 
-    i_build = step_pos(lambda st: str(st.get("name", "")).startswith("Fetch snooker.org"))
+    i_build = step_pos(lambda st: str(st.get("name", "")).startswith("Fetch api.snooker.org"))
     i_tests = step_pos(lambda st: str(st.get("name", "")).startswith("Run pipeline tests"))
     i_diff = step_pos(lambda st: st.get("id") == "diff")
     i_commit = step_pos(lambda st: st.get("id") == "commit")
@@ -365,8 +364,10 @@ def test_update_workflow_jobs_and_chaining():
     assert commit_step["if"] == "success() && steps.diff.outputs.changed == 'true'"
     assert "git add data/rankings.json data/one_year.json data/schedule.json data/meta.json data/history.json data/invitationals.json data/draws.json data/matches.json data/odds.json" in commit_step["run"]
     # optional OddsPapi key is passed through from Secrets only (never hardcoded)
-    build_step = next(s for s in steps if str(s.get("name", "")).startswith("Fetch snooker.org"))
+    build_step = next(s for s in steps if str(s.get("name", "")).startswith("Fetch api.snooker.org"))
     assert build_step["env"]["ODDSPAPI_API_KEY"] == "${{ secrets.ODDSPAPI_API_KEY }}"
+    assert build_step["env"]["SNOOKER_ORG_X_REQUESTED_BY"] == "${{ secrets.SNOOKER_ORG_X_REQUESTED_BY }}"
+    assert "--source api" in build_step["run"]
     # force_deploy=true & changed=false: commit is skipped, ref step falls back to HEAD so deploy still runs safely
     ref_step = next(s for s in steps if s.get("id") == "ref")
     assert ref_step["if"] == "success()"
@@ -380,7 +381,7 @@ def test_update_workflow_jobs_and_chaining():
     assert all(("if" not in s) or ("success()" in s["if"] or "failure()" in s["if"]) for s in steps)
     # secrets are referenced, never literal values
     envs = "\n".join(json.dumps(s.get("env", {}), ensure_ascii=False) for s in steps)
-    assert "secrets.SNOOKER_API_REQUESTED_BY" in envs
+    assert "secrets.SNOOKER_ORG_X_REQUESTED_BY" in envs
     assert "secrets.NOTIFY_WEBHOOK_URL" in "\n".join(json.dumps(s.get("env", {}), ensure_ascii=False) for s in jobs["notify"]["steps"])
     # deploy is a chained reusable-workflow call, only after a successful refresh with should_deploy
     deploy = jobs["deploy"]
@@ -400,13 +401,18 @@ def test_update_workflow_jobs_and_chaining():
     assert upload["if"] == "failure()"
     assert upload["with"]["path"] == "tmp/failed-build"
     assert upload["with"]["if-no-files-found"] == "warn"
-    # fetch cache restored across runs so optional historical pages (template=42&season=S-1)
-    # can fall back to the last successful copy on a transient snooker.org failure
+    # raw API cache (intermediate only; gitignored locally, actions/cache in CI) is restored
+    # across runs: raw payloads, 7-day player cache, t=6/t=21 signatures and throttle state
     cache_step = next((s for s in steps if str(s.get("uses", "")).startswith("actions/cache")), None)
     assert cache_step is not None
-    assert cache_step["with"]["path"] == "tmp/cache"
-    assert cache_step["with"]["key"].startswith("snooker-cache-")
-    assert "snooker-cache-" in cache_step["with"]["restore-keys"]
+    assert cache_step["with"]["path"] == "tmp/api-cache"
+    # dynamic save key (unique per run) + restore-keys prefix: a fixed key would hit exactly
+    # and stop saving refreshed signatures / 7-day player cache / throttle timestamp
+    key = cache_step["with"]["key"]
+    assert key.startswith("snooker-api-cache-${{") and ("github.run_id" in key or "github.run_number" in key)
+    assert "snooker-api-cache-" in cache_step["with"]["restore-keys"]
+    # job timeout must cover >=32 s/request throttle + 429/5xx backoff on a cold cache
+    assert refresh["timeout-minutes"] == 30
 
 
 def test_deploy_workflow_supports_push_dispatch_and_workflow_call():
@@ -434,9 +440,13 @@ def test_deploy_workflow_supports_push_dispatch_and_workflow_call():
     assert checkout["with"]["ref"] == "${{ inputs.ref || github.sha }}"
     used = [str(s.get("uses", "")) for s in steps]
     assert any("actions/configure-pages" in u for u in used)
-    assert any("actions/upload-pages-artifact" in u for u in used)
+    upload = next(s for s in steps if "actions/upload-pages-artifact" in str(s.get("uses", "")))
+    assert upload["with"]["path"] == "dist"  # only Vite's aggregated dist/ is published, never tmp/api-cache
     assert any("actions/deploy-pages" in u for u in used)
     assert wf["jobs"]["build-deploy"]["environment"]["name"] == "github-pages"
+    # update-data.yml must not trigger on push (no duplicate data-refresh run after pushing to main)
+    update_on = _load_workflow("update-data.yml")["on"]
+    assert "push" not in update_on
 
 
 def test_workflows_contain_no_hardcoded_secrets_or_local_paths():

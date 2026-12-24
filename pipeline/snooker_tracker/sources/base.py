@@ -6,21 +6,21 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..api_client import (
+    ApiAuthError,
+    ApiError,
+    ApiNotConfigured,
+    ApiResponseError,
+    ApiUnavailable,
+)
+
 
 class SourceError(RuntimeError):
     pass
 
 
-class ApiNotConfigured(SourceError):
-    pass
-
-
-class ApiUnavailable(SourceError):
-    pass
-
-
 class ApiAdapterIncomplete(SourceError):
-    """API responded, but the JSON shape has not been mapped to our normalised docs yet."""
+    """Legacy marker kept for backwards-compatible imports."""
 
 
 @dataclass
@@ -29,12 +29,12 @@ class SourceBundle:
 
     mode: str                                   # "html" | "api"
     season: int
-    provisional: dict[str, Any]                 # template 35 / rt=MoneyRankings
-    end_of_season: dict[str, Any]               # template 42
-    one_year: dict[str, Any]                    # template 43
+    provisional: dict[str, Any]                 # template 35 / rt=ProjectedMoneyRankings
+    end_of_season: dict[str, Any]               # template 42 / rt=ProjectedEndOfSeasonMoneySeedings
+    one_year: dict[str, Any]                    # template 43 / rt=OneYearMoneyRankings
     prev2_end_of_season: dict[str, Any]         # template 42 for season-2
     prev1_one_year: dict[str, Any]              # template 43 for season-1
-    official: dict[str, Any]                    # template 31
+    official: dict[str, Any]                    # template 31 / rt=MoneyRankings
     calendar_current: dict[str, Any]
     calendar_next: dict[str, Any]
     current_event: dict[str, Any] | None
