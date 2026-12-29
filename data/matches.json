@@ -4,8 +4,8 @@
   "code": 2026,
   "label": "2026/27"
  },
- "generatedAtUtc": "2026-12-29T07:17:49Z",
- "today": "2026-12-29",
+ "generatedAtUtc": "2026-12-29T20:04:11Z",
+ "today": "2026-12-30",
  "attribution": "Data source: snooker.org",
  "provider": "api.snooker.org t=6/7/14/15 + invitationals + draws",
  "noteZh": null,
@@ -28,7 +28,7 @@
    "city": "London",
    "countryZh": "英格兰",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2560",
-   "pageGeneratedAt": "2026-12-29T07:17:49Z",
+   "pageGeneratedAt": "2026-12-29T20:04:11Z",
    "matchCount": 8,
    "status": "upcoming"
   },
@@ -49,7 +49,7 @@
    "city": "Berlin",
    "countryZh": "德国",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2763",
-   "pageGeneratedAt": "2026-12-29T07:17:49Z",
+   "pageGeneratedAt": "2026-12-29T20:04:11Z",
    "matchCount": 16,
    "status": "upcoming"
   }
