@@ -4,7 +4,7 @@
   "code": 2026,
   "label": "2026/27"
  },
- "builtAtUtc": "2026-12-31T19:56:25Z",
+ "builtAtUtc": "2027-01-01T19:57:04Z",
  "attribution": "Data source: snooker.org",
  "event": {
   "id": 2763,
@@ -20,7 +20,7 @@
   "city": "Berlin",
   "countryZh": "德国",
   "sourceUrl": "https://www.snooker.org/res/index.asp?event=2763",
-  "pageGeneratedAt": "2026-12-31T19:56:25Z"
+  "pageGeneratedAt": "2027-01-01T19:57:04Z"
  },
  "mode": "bracket",
  "randomDraw": false,

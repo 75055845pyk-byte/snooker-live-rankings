@@ -4,8 +4,8 @@
   "code": 2026,
   "label": "2026/27"
  },
- "generatedAtUtc": "2026-12-31T19:56:25Z",
- "today": "2027-01-01",
+ "generatedAtUtc": "2027-01-01T19:57:04Z",
+ "today": "2027-01-02",
  "attribution": "Data source: snooker.org",
  "provider": "api.snooker.org t=6/7/14/15 + invitationals + draws",
  "noteZh": null,
@@ -28,9 +28,9 @@
    "city": "Leicester",
    "countryZh": "英格兰",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2795",
-   "pageGeneratedAt": "2026-12-31T19:56:25Z",
+   "pageGeneratedAt": "2027-01-01T19:57:04Z",
    "matchCount": 21,
-   "status": "upcoming"
+   "status": "today_start"
   },
   {
    "id": 2560,
@@ -49,7 +49,7 @@
    "city": "London",
    "countryZh": "英格兰",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2560",
-   "pageGeneratedAt": "2026-12-31T19:56:25Z",
+   "pageGeneratedAt": "2027-01-01T19:57:04Z",
    "matchCount": 8,
    "status": "upcoming"
   },
@@ -70,7 +70,7 @@
    "city": "Berlin",
    "countryZh": "德国",
    "sourceUrl": "https://www.snooker.org/res/index.asp?event=2763",
-   "pageGeneratedAt": "2026-12-31T19:56:25Z",
+   "pageGeneratedAt": "2027-01-01T19:57:04Z",
    "matchCount": 16,
    "status": "upcoming"
   }
