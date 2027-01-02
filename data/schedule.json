@@ -1,13 +1,12 @@
 {
  "schemaVersion": 1,
- "today": "2027-01-01",
+ "today": "2027-01-02",
  "season": {
   "code": 2026,
   "label": "2026/27"
  },
  "attribution": "Data source: snooker.org",
- "current": [],
- "remaining": [
+ "current": [
   {
    "id": 2795,
    "nameEn": "Championship League - Group 2",
@@ -21,14 +20,15 @@
    "countryZh": "英格兰",
    "prizeWinner": null,
    "slug": "championship-league",
-   "status": "upcoming",
    "type": "invitational",
    "typeLabelZh": "邀请赛",
    "countsForRanking": false,
-   "tagZh": "邀请赛 · 不计/不扣积分",
-   "noteZh": "邀请赛不计入世界排名，也不产生待扣积分，仅作日历提醒。",
-   "deducts": null
-  },
+   "status": "in_progress",
+   "tagZh": "进行中 · 邀请赛 · 不计/不扣积分",
+   "noteZh": "邀请赛不计入世界排名，也不产生待扣积分，仅作日历提醒。"
+  }
+ ],
+ "remaining": [
   {
    "id": 2796,
    "nameEn": "Championship League - Group 3",
